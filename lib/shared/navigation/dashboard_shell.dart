@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../auth/session.dart';
 
 import '../../app/routes.dart';
 import '../../core/models/finsight_profile.dart';
@@ -46,6 +49,39 @@ class DashboardShell extends StatelessWidget {
         final isMobile = formFactor == FinFormFactor.mobile;
 
         return Scaffold(
+          appBar: backendMode
+              ? AppBar(
+                  title: Consumer(
+                    builder: (context, ref, _) => Text(
+                      'Personal · ${ref.watch(sessionProvider).value?['name'] ?? ''}',
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                  ),
+                  actions: [
+                    Consumer(
+                      builder: (context, ref, _) => TextButton.icon(
+                        icon: const Icon(Icons.logout),
+                        label: const Text('Log out'),
+                        onPressed: () async {
+                          try {
+                            await ref.read(sessionProvider.notifier).logout();
+                          } catch (_) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Could not log out. Reconnect and retry.',
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                        },
+                      ),
+                    ),
+                  ],
+                )
+              : null,
           body: FinsightBackdrop(
             showBottomWaves: false,
             child: SafeArea(
@@ -123,7 +159,7 @@ class DashboardShell extends StatelessWidget {
                     ],
                   ),
                 ),
-                _buildRailFooter(context, extended: extended),
+                if (!backendMode) _buildRailFooter(context, extended: extended),
               ],
             ),
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/personal/account_setup.dart';
 import '../../finance/domain/ledger.dart';
 import '../../finance/state/finance.dart';
 
@@ -18,7 +19,21 @@ class FinancialView extends ConsumerWidget {
         .watch(snapshotProvider)
         .when(
           skipLoadingOnRefresh: false,
-          data: (data) => builder(data, demo),
+          data: (data) => !demo && data.accounts.isEmpty
+              ? const Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(20),
+                    child: Column(
+                      spacing: 16,
+                      children: [
+                        Text('Start your personal ledger'),
+                        Text('Create a bank or cash account to get started.'),
+                        AddAccount(),
+                      ],
+                    ),
+                  ),
+                )
+              : builder(data, demo),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => Center(
             child: TextButton(

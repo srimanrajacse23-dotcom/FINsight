@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../auth/session.dart';
 import '../core/models/finsight_profile.dart';
 import '../features/dashboard/dashboard_tab_placeholder.dart';
 import '../features/onboarding/onboarding_screen.dart';
@@ -19,10 +20,20 @@ import 'routes.dart';
 /// Location the router starts on. Tests override this to simulate deep links.
 final initialLocationProvider = Provider<String>((ref) => AppRoutes.home);
 
-final goRouterProvider = Provider<GoRouter>((ref) {
+final goRouterProvider = Provider<GoRouter>(buildRouter);
+
+GoRouter buildRouter(Ref ref) {
   final router = GoRouter(
     initialLocation: ref.read(initialLocationProvider),
-    redirect: _redirectInvalidProfile,
+    redirect: (context, state) {
+      if (backendMode &&
+          !state.uri.path.startsWith(
+            '${AppRoutes.profileDashboard("personal")}/',
+          )) {
+        return AppRoutes.profileTab('personal', AppRoutes.tabHome);
+      }
+      return _redirectInvalidProfile(context, state);
+    },
     routes: [
       GoRoute(
         path: AppRoutes.home,
@@ -96,7 +107,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
 
   return router;
-});
+}
 
 /// Sends dashboard URLs with an unknown profile name to profile selection.
 String? _redirectInvalidProfile(BuildContext context, GoRouterState state) {

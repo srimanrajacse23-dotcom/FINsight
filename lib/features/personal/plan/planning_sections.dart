@@ -274,7 +274,7 @@ class PlanningSections extends StatelessWidget {
       context,
       'New policy',
       (f) => [
-        const Text('Use fictional data only. Image stays in this session.'),
+        const Text('Use fictional data only. PNG or JPEG only.'),
         f.text('Provider'),
         f.text('Policy type'),
         f.text('Policy number', private: true),
@@ -307,7 +307,7 @@ class PlanningSections extends StatelessWidget {
         spacing: 12,
         children: [
           const Text(
-            'Demo policies only. Reloading clears records and images. Premiums are informational and do not create bills.',
+            'Use fictional policies only. Premiums are informational and do not create bills.',
           ),
           FilledButton(onPressed: add, child: const Text('Add policy')),
           for (final p in data.plan.policies) ...[

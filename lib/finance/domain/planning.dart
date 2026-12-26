@@ -15,6 +15,7 @@ class Payment {
     this.amount,
     this.date, {
     this.billId,
+    this.entryId,
     this.status = PaymentStatus.pending,
   }) {
     if ([id, account, recipient, description].any((s) => s.trim().isEmpty) ||
@@ -23,7 +24,7 @@ class Payment {
     }
   }
   final String id, account, recipient, description;
-  final String? billId;
+  final String? billId, entryId;
   final MonetaryAmount amount;
   final DateTime date;
   final PaymentStatus status;
@@ -35,6 +36,7 @@ class Payment {
     amount,
     date,
     billId: billId,
+    entryId: entryId,
     status: value,
   );
 }

@@ -1,0 +1,158 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+
+typedef Json = Map<String, dynamic>;
+
+abstract interface class Credentials {
+  Future<String?> read();
+  Future<void> save(String? value);
+}
+
+class NativeCredentials implements Credentials {
+  NativeCredentials(this.key);
+  final String key;
+  final storage = const FlutterSecureStorage();
+  @override
+  Future<String?> read() => storage.read(key: key);
+  @override
+  Future<void> save(String? value) => value == null
+      ? storage.delete(key: key)
+      : storage.write(key: key, value: value);
+}
+
+class ApiClient {
+  ApiClient(this.base, {http.Client? client, this.credentials})
+    : _client = client ?? http.Client();
+  factory ApiClient.configured() {
+    const url = String.fromEnvironment('API_URL');
+    final base = url.isEmpty && kIsWeb ? Uri.base.origin : url;
+    if (!base.startsWith('https://') &&
+        !RegExp(r'^http://(127\.0\.0\.1|localhost|10\.0\.2\.2)(:\d+)?$')
+            .hasMatch(base)) {
+      throw StateError(
+        'Configure API_URL using HTTPS or a local development host.',
+      );
+    }
+    return ApiClient(
+      base,
+      credentials: kIsWeb ? null : NativeCredentials('finsight.refresh.$base'),
+    );
+  }
+  final String base;
+  final http.Client _client;
+  final Credentials? credentials;
+  String? _access;
+  Json? user;
+  VoidCallback? expired;
+  Future<bool>? _refresh;
+
+  Future<http.Response> _send(String method, String path, Json? body) async {
+    final req = http.Request(method, Uri.parse('$base/api/v1/$path'))
+      ..headers.addAll({
+        'Content-Type': 'application/json',
+        if (credentials != null) 'X-Client': 'native',
+        if (_access != null) 'Authorization': 'Bearer $_access',
+      });
+    if (body != null) req.bodyBytes = utf8.encode(jsonEncode(body));
+    try {
+      return await _client
+          .send(req)
+          .then(http.Response.fromStream)
+          .timeout(const Duration(seconds: 20));
+    } on Exception {
+      throw StateError(
+        'Cannot reach FINsight. Check the connection and reload before retrying a save.',
+      );
+    }
+  }
+
+  Json _decode(http.Response response) {
+    if (response.statusCode == 401) {
+      throw StateError('Incorrect credentials or expired session.');
+    }
+    if (response.statusCode >= 400) {
+      if (response.statusCode == 409) {
+        throw StateError(
+          (jsonDecode(response.body)['detail'] as String?) ?? 'Record conflict',
+        );
+      }
+      throw StateError(
+        response.statusCode == 422
+            ? 'Check the supplied fields.'
+            : 'Request failed (${response.statusCode}).',
+      );
+    }
+    return jsonDecode(utf8.decode(response.bodyBytes)) as Json;
+  }
+
+  Future<void> _accept(Json result) async {
+    await credentials?.save(result['refresh']);
+    _access = result['access'];
+    user = result['user'];
+  }
+
+  Future<void> login(String email, String password, {String? name}) async {
+    final body = {'email': email.trim(), 'password': password};
+    if (name != null) {
+      _decode(
+        await _send('POST', 'auth/register', {...body, 'name': name.trim()}),
+      );
+    }
+    await _accept(_decode(await _send('POST', 'auth/login', body)));
+  }
+
+  Future<void> _clear() async {
+    _access = null;
+    user = null;
+    await credentials?.save(null);
+  }
+
+  Future<bool> restore() =>
+      _refresh ??= _rotate().whenComplete(() => _refresh = null);
+  Future<bool> _rotate() async {
+    final token = await credentials?.read();
+    if (credentials != null && token == null) return false;
+    final response = await _send('POST', 'auth/refresh', {'refresh': ?token});
+    if (response.statusCode == 401 || response.statusCode == 204) {
+      await _clear();
+      expired?.call();
+      return false;
+    }
+    final result = _decode(response);
+    if (user != null && user!['id'] != result['user']['id']) {
+      await _clear();
+      expired?.call();
+      return false;
+    }
+    await _accept(result);
+    return true;
+  }
+
+  Future<Json> call(String path, {String method = 'GET', Json? body}) async {
+    final owner = user?['id'];
+    final before = _access;
+    if (before == null) throw StateError('Sign in first.');
+    var response = await _send(method, path, body);
+    if (response.statusCode == 401) {
+      if (before == _access && !await restore()) {
+        throw StateError('Session expired.');
+      }
+      if (_access == null || owner != user?['id']) {
+        throw StateError('Session expired.');
+      }
+      response = await _send(method, path, body);
+    }
+    return _decode(response);
+  }
+
+  Future<void> logout() async {
+    await call('auth/logout', method: 'POST');
+    await _clear();
+  }
+
+  void close() => _client.close();
+}

@@ -1,0 +1,181 @@
+import 'dart:convert';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:finsight/auth/api_client.dart';
+import 'package:finsight/auth/session.dart';
+import 'package:finsight/auth/gate.dart';
+import 'package:finsight/finance/data/remote_repository.dart';
+import 'package:finsight/finance/domain/money.dart';
+import 'package:finsight/finance/domain/transactions.dart';
+import 'package:finsight/finance/domain/ledger.dart';
+
+class MemoryCredentials implements Credentials {
+  String? value;
+  @override
+  Future<String?> read() async => value;
+  @override
+  Future<void> save(String? v) async {
+    value = v;
+  }
+}
+
+http.Response json(Json value) => http.Response(jsonEncode(value), 200);
+http.Response tokens(String access, [String id = 'u']) => json({
+  'access': access,
+  'refresh': 'r$access',
+  'user': {'id': id, 'name': 'Sample'},
+});
+Json snapshot() => {
+  'uid': 'u',
+  'start': '2026-01-01T00:00:00Z',
+  'end': '2026-02-01T00:00:00Z',
+  'accounts': [
+    {
+      'id': 'a',
+      'name': 'Bank',
+      'opening': 2000,
+      'balance': 1400,
+      'kind': 'bank',
+    },
+  ],
+  'transactions': [
+    {
+      'id': 't',
+      'account': 'a',
+      'kind': 'expense',
+      'amount': 600,
+      'date': '2026-01-04T00:00:00Z',
+      'category': 'Other',
+      'description': 'Example',
+      'merchant': '',
+      'revision': 0,
+      'source': 'manual',
+      'status': 'posted',
+    },
+  ],
+  'goals': [],
+  'policies': [],
+  'bills': [],
+  'budgets': [],
+  'payments': [],
+  'images': {},
+};
+
+void main() {
+  test('session restores, refreshes concurrent requests once and clears credentials', () async {
+    final storage = MemoryCredentials()..value = 'old';
+    var count = 0;
+    final api = ApiClient(
+      'https://example.test',
+      credentials: storage,
+      client: MockClient((r) async {
+        if (r.url.path.endsWith('refresh')) {
+          count++;
+          await Future<void>.delayed(const Duration(milliseconds: 4));
+          return tokens('$count');
+        }
+        return r.headers['Authorization'] == 'Bearer 1'
+            ? http.Response('', 401)
+            : json({});
+      }),
+    );
+    final container = ProviderContainer(
+      overrides: [apiProvider.overrideWithValue(api)],
+    );
+    addTearDown(container.dispose);
+    expect((await container.read(sessionProvider.future))!['id'], 'u');
+    await Future.wait([api.call('snapshot'), api.call('snapshot')]);
+    expect(count, 2);
+    expect(storage.value, 'r2');
+    await container.read(sessionProvider.notifier).logout();
+    expect(storage.value, isNull);
+    expect(container.read(sessionProvider).value, isNull);
+    await expectLater(api.call('snapshot'), throwsStateError);
+  });
+  test('different user after refresh cannot replay an old write', () async {
+    int writes = 0;
+    final api = ApiClient(
+      'https://example.test',
+      client: MockClient((r) async {
+        if (r.url.path.endsWith('login')) return tokens('first');
+        if (r.url.path.endsWith('refresh')) return tokens('next', 'v');
+        writes++;
+        return http.Response('', 401);
+      }),
+    );
+    await api.login('user@example.com', 'ignored');
+    await expectLater(api.call('payments', method: 'POST'), throwsStateError);
+    expect(writes, 1);
+    expect(api.user, isNull);
+  });
+  test('remote repository reconciles balances and sends exact paise', () async {
+    final data = snapshot();
+    final api = ApiClient(
+      'https://example.test',
+      client: MockClient((r) async {
+        if (r.url.path.endsWith('login')) return tokens('first');
+        if (r.url.path.endsWith('snapshot')) return json(data);
+        final body = jsonDecode(r.body);
+        expect(body['amount'], 99);
+        expect(body['account'], 'a');
+        expect(body.containsKey('uid'), false);
+        return json({});
+      }),
+    );
+    await api.login('user@example.com', 'ignored');
+    final repo = RemoteRepository(api);
+    expect((await repo.snapshot()).totalBalance.minor, 1400);
+    await repo.create(
+      TransactionDraft(
+        type: TransactionType.expense,
+        amount: MonetaryAmount(99),
+        accountId: 'Bank',
+        category: 'Other',
+        date: DateTime.now(),
+        description: 'Test',
+      ),
+      requestId: 'unique',
+    );
+    data['accounts'][0]['balance'] = 1000;
+    await expectLater(repo.snapshot(), throwsStateError);
+  });
+  test('network and validation failures never create a session', () async {
+    for (final status in [0, 422]) {
+      final api = ApiClient(
+        'https://example.test',
+        client: MockClient((r) async {
+          if (status == 0) throw http.ClientException('offline');
+          return http.Response('', status);
+        }),
+      );
+      await expectLater(api.login('test', 'ignored'), throwsStateError);
+      expect(api.user, isNull);
+    }
+  });
+  testWidgets(
+    'loading and unauthenticated users cannot see financial navigation',
+    (tester) async {
+      final response = Completer<http.Response>();
+      final api = ApiClient(
+        'https://example.test',
+        client: MockClient((_) => response.future),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [apiProvider.overrideWithValue(api)],
+          child: const AuthGate(),
+        ),
+      );
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      response.complete(http.Response('', 204));
+      await tester.pumpAndSettle();
+      expect(find.text('Log in'), findsOneWidget);
+      expect(find.text('Track'), findsNothing);
+    },
+  );
+}

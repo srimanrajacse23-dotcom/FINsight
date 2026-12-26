@@ -1,13 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/session.dart';
 import '../data/demo_repository.dart';
 import '../domain/ledger.dart';
 import '../domain/repositories.dart';
 
-/// Personal scope only until authenticated profile resolution is available.
-final financeRepositoryProvider = Provider<FinanceRepository>(
-  (ref) => DemoRepository(DateTime.now()),
-);
+/// AuthGate provides an isolated override for the entire signed-in subtree.
+final financeRepositoryProvider = Provider<FinanceRepository>((ref) {
+  if (backendMode) throw StateError('Missing authenticated scope');
+  return DemoRepository(DateTime.now());
+});
 final snapshotProvider = FutureProvider<FinancialSnapshot>(
   (ref) => ref.watch(financeRepositoryProvider).snapshot(),
   retry: (_, _) => null,

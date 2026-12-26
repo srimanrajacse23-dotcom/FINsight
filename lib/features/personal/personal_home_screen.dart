@@ -7,6 +7,7 @@ import '../../core/constants/app_spacing.dart';
 import '../../finance/domain/insights.dart';
 import '../../shared/widgets/dashboard_design.dart';
 import '../../shared/widgets/financial_view.dart';
+import 'account_setup.dart';
 import 'transaction_dialog.dart';
 import 'widgets/balance_card.dart';
 import 'widgets/budget_progress_card.dart';
@@ -57,6 +58,11 @@ class PersonalHomeScreen extends StatelessWidget {
                     const SizedBox(height: AppSpacing.lg),
 
                     QuickActions(snapshot: dashboard),
+                    if (!demo)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: AddAccount(),
+                      ),
 
                     const SizedBox(height: AppSpacing.xl),
 

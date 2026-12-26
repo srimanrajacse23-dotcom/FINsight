@@ -28,7 +28,7 @@ Future<void> paymentFlow(
       context,
       bill == null ? 'Simulate payment' : 'Pay ${bill.name}',
       (f) => [
-        const Text(demoNote),
+        const Text("Simulation only · No real money moves"),
         f.choice('Source', data.balances.keys),
         if (bill == null) ...[
           f.choice('Recipient', _recipients, initial: recipient),
@@ -95,7 +95,9 @@ Future<void> paymentFlow(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(result),
-        content: Text('${formatRupees(p.amount)} · ${p.recipient}\n$demoNote'),
+        content: Text(
+          '${formatRupees(p.amount)} · ${p.recipient}\nSimulation only',
+        ),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(c),
@@ -123,7 +125,7 @@ class PayScreen extends StatelessWidget {
               spacing: 16,
               children: [
                 const Text('Simulated payments', style: AppTypography.headline),
-                const Text(demoNote),
+                const Text("Simulation only · No real money moves"),
                 const Text('Send money to', style: AppTypography.title),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,7 +203,7 @@ class PayScreen extends StatelessWidget {
                                   data,
                                   TransactionType.expense,
                                   record: data.history.singleWhere(
-                                    (t) => t.id == p.id,
+                                    (t) => t.id == (p.entryId ?? p.id),
                                   ),
                                 )
                               : null,

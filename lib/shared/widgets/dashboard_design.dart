@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../auth/session.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_typography.dart';
@@ -46,15 +47,16 @@ class BrandHeader extends StatelessWidget {
           ),
         ),
       ),
-      IconButton.filledTonal(
-        tooltip: 'Choose profile',
-        style: IconButton.styleFrom(
-          backgroundColor: AppColors.mint,
-          foregroundColor: AppColors.forest,
+      if (!backendMode)
+        IconButton.filledTonal(
+          tooltip: 'Choose profile',
+          style: IconButton.styleFrom(
+            backgroundColor: AppColors.mint,
+            foregroundColor: AppColors.forest,
+          ),
+          icon: const Icon(Icons.person),
+          onPressed: () => context.go(AppRoutes.profileSelection),
         ),
-        icon: const Icon(Icons.person),
-        onPressed: () => context.go(AppRoutes.profileSelection),
-      ),
     ],
   );
 }

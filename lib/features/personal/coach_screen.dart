@@ -118,8 +118,10 @@ class _CoachState extends State<CoachScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 8,
                     children: [
-                      const Text(
-                        'Rule-based answers from the demo ledger.',
+                      Text(
+                        demo
+                            ? 'Rule-based answers from the demo ledger.'
+                            : 'Rule-based answers from your ledger.',
                         style: AppTypography.caption,
                       ),
                       Wrap(
