@@ -2,7 +2,18 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
-## Connected milestone
+## Milestone 03 · Personal intelligence
+
+Connected mode adds a dedicated report from Home and Track, a monthly outlook, scoring factors, save and dismiss actions, planning alerts, seven read-only scenarios and supported English Coach intents. The independent demo retains its local views and simulator. New intelligence services require PostgreSQL and a signed-in Personal session.
+
+### Verification
+
+- All 14 backend tests and 94 Flutter tests passed. One Starlette test client deprecation warning remains. Ruff and Flutter analysis passed. Both release web builds succeeded. Alembic upgraded development and test databases to 1203 and detected no schema drift.
+- A separate Chrome window used a fictional seven-month ledger on the isolated test database at 1200 × 820 and 390 × 844. Login, Home, Track reports, week and quarter filters, merchant and category values, Plan, Coach, health details, saved insight restoration, dismissal and logout were exercised. No console or network failures were observed. Custom date boundaries and all scenario types have automated coverage. The browser check used the purchase scenario.
+- Income ₹50,000 less expenses ₹24,250 gave ₹25,750 current net. Prior full-month spending was ₹21,850. Quarter-to-date net was ₹81,950. The model estimated ₹27,450 monthly expenses with a ₹27,350–₹27,550 range, including an unpaid ₹1,000 bill. The budget was ₹27,000. Shopping used ₹6,000 of ₹4,000. The budget factor was 93 and the illustrative overall score was 98. The ₹10,000 preview changed available headroom from ₹1,750 to −₹8,250. Coach reproduced the forecast. QA records stayed in finsight_test.
+- The sample size and rule thresholds are engineering heuristics. There is no trained predictor, validated risk score, live financial integration or external model. Monthly evidence and comparisons are calendar-based. Sparse months can still be incomplete. The full operational snapshot and distinct-merchant report size remain scalability limits. Native devices were not tested.
+
+## Previous connected milestone
 
 Backend and Flutter are integrated in a separate connected build. All five Personal tabs use the same authenticated snapshot. The [runbook](backend/README.md) includes exact build, start, migration, configuration and test commands. The default Flutter mode retains the independent demo.
 

@@ -6,7 +6,11 @@ The Personal milestone adds simulated Pay, editable monthly allocations, recurri
 
 Connected Personal now implements the identity and persistence foundations of phases 2–4. FastAPI serves an authenticated Flutter release. PostgreSQL stores owner-scoped records. See [verification and remaining release gaps](PROJECT_STATUS.md).
 
-Next, exercise native secure storage, recover a synthetic backup, add rate limits and move large snapshots to paginated history and on-demand documents. Finish native validation and operational security before using private data.
+Milestone 03 implements deterministic Personal intelligence, reporting, transparent heuristics and an optional provider interface. See [the architecture](ARCHITECTURE.md#personal-intelligence-engine). No model is deployed.
+
+Next, backtest monthly estimates on chronological synthetic histories, compare absolute forecast errors with simple baselines, calibrate ranges, and evaluate missing-history and irregular-income behaviour. Add paginated drill-downs and a dated score history before proposing any learned model. Keep the provider disabled until user consent and privacy controls have been reviewed.
+
+Also exercise native secure storage, recover a synthetic backup, add rate limits and move large snapshots to paginated history and on-demand documents. Finish native validation and operational security before using private data.
 
 Each phase includes tests and a reviewed Git checkpoint. Start integration as soon as each contract is available.
 

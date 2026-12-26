@@ -122,3 +122,23 @@ flutter build web --release --dart-define=BACKEND=false --no-web-resources-cdn
 ## Limits
 
 The full snapshot includes all posted and reversed rows and active policy images. This is intended for small ledgers. Add paginated UI queries and on-demand private image loading before scaling. Archived accounts remain available for historical reconciliation, and the API rejects inactive account writes. Connected mode supports one Personal profile per user. Other profiles remain demo placeholders. Transfers, refunds, password changes and several administrative edits are API-only. There is no bank connectivity, live payment, password recovery, email verification, MFA, rate limiting, offline queue or trained model. Before public exposure add deployment controls, key management, backup and restore drills, independent security review and production monitoring.
+
+## Milestone 03 intelligence API
+
+Apply `alembic upgrade head` before serving. Revision `1203` adds only insight_history. The owner and deterministic insight fingerprint form its primary key. A saved row holds dated evidence. Dismissal hides that fingerprint for the month. A change in severity or title creates a fresh signal. Live reports are recalculated from the ledger, never from old bookmarks. There is no background financial writer.
+
+All endpoints require the current bearer session. The prefix is `/api/v1`. Use the authenticated Swagger session at /docs to experiment with fictional records.
+
+| Method and path | Inputs and result |
+|---|---|
+| GET /analytics/overview | period defaults to month. week, quarter, year and custom select other windows. Custom requires inclusive start and end in YYYY-MM-DD, at most 366 days. Returns one consistent comparison, breakdown and chart payload. Current month includes forecast, health, commitments, goals-based recommendations and signals. |
+| GET /intelligence/insights | Current visible signals with title, supporting description, confidence, period, creation time, severity, action and saved state. |
+| POST /intelligence/insights/{key}/save | Save evidence from an owner-scoped calculation. No client-supplied amounts or text are accepted as evidence. |
+| POST /intelligence/insights/{key}/dismiss | Persist dismissal. A changed severity can reappear. |
+| GET /intelligence/saved | Historical bookmarks for the signed-in user. Treat saved evidence as dated. |
+| POST /coach/query | JSON body `{"question":"What changed last month?"}`. Returns a calculated answer and source. |
+| POST /what-if/simulate | JSON body `{"kind":"purchase","amount":1000000}`. Use positive integer paise. Kinds are purchase, unexpected, recurring, commitment, savings, income_gain and income_loss. Returns an explanation and impact values. |
+
+Read [the design and methods](../ARCHITECTURE.md#personal-intelligence-engine) for interpretation. Authentication, the owner lock and scoped SQL queries are reused. The engine selects only relevant posted activity, without tokens, policy numbers or documents. The refund join requires both owner and original expense ID. It aggregates current balances in SQL. It does not issue queries per merchant or transaction. Intelligence queries use the existing owner/date ledger index and calendar windows. The report can still be large when a user has many distinct merchants. Frontend bars start with five rows and expand on demand.
+
+Run `python -m pytest -q tests/test_engine.py tests/test_api.py` from the activated backend environment. The test harness migrates finsight_test. Tests use ephemeral identities, clock-relative expenses and fixed calendar examples. Browser checks use a separate test-server process with DATABASE_URL pointing at finsight_test, WEB_ORIGIN matching its loopback port and WEB_DIR pointing at the connected build. Never seed a personal account with QA transactions.

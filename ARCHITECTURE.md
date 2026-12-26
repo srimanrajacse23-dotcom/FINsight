@@ -60,3 +60,45 @@ The same snapshot exposes accounts, period, bill schedule, reserves, goal and po
 ## Next engineering work
 
 Add on-demand document retrieval, paginated history in Flutter and rollover invalidation. Test backups, credential rotation and native secure storage. Extend idempotency to all mutations, including savings contributions. Use the existing domain tests to compare analytical outputs before adding any model or new profile.
+
+## Personal intelligence engine
+
+The FastAPI package `app/intelligence` splits the protected API and schemas (api.py), owner-scoped context (context.py), calendar aggregations (analytics.py), forecasting and scoring (forecast.py), signals (detection.py), and Coach and simulations (coach.py). The same context supplies the current monthly report, Coach and simulator. Only explicit save and dismiss commands write insight state. The financial ledger stays read-only for this entire layer.
+
+### Reporting conventions
+
+- Asia/Kolkata calendar boundaries, Monday weeks and calendar quarters. Compare the elapsed current period with the full previous calendar period. A custom range compares with the immediately preceding interval of equal length. The UI labels the periods. Monthly history includes up to six earlier months plus this month. In other views, monthly rows are clipped to the selection.
+- Posted income minus net expenses gives cash flow. Original and reversed rows follow the posted-status rule. Transfers and pending or failed payments are excluded. Refunds reduce spending on the refund date under the original category and merchant. Merchants match exact recorded names. Counts and average purchase sizes use gross purchases. Net totals include refunds. Negative distributions suppress the ring. Daily bars show active spending dates.
+- Money uses integer paise. Rates are integer basis points, truncated toward zero. Nonpositive comparison bases and zero income produce unavailable rates. Daily averages divide by elapsed calendar days, weekly pace scales by seven, and monthly averages divide by calendar months touched. Monetary averages use integer floor division. Housing, Utilities and Health are labelled essential. Shopping and Entertainment are discretionary. Other categories remain unclassified.
+
+### Signals and projections
+
+Pattern checks include three purchases at an identical merchant, three matching charges 25–35 days apart, five purchases of at most ₹200, a discretionary purchase exceeding a third of gross purchases with at least five records, and weekend active-day spending above 1.5 times the weekday average with at least three weekend and five weekday observations. Merchant frequency alerts require at least four current purchases and at least twice each of three observed previous months. Repeated allocation pressure compares actual history against today's limit.
+
+Unusual amounts compare current purchases to at least six earlier purchases in that category or merchant across three months. The cutoff is the lower median plus the larger of four lower median absolute deviations and the median itself. The same test compares a peak net day with prior gross spending days. Category spikes exceed twice the maximum of three positive earlier totals. These are review prompts. They do not establish fraud, intent or lifestyle.
+
+The forecast requires expenses in all three preceding months. For each month it sums ordinary activity after today's day number, excluding previously scheduled charges. Negative future spending samples are floored at zero. Remaining known bills, including projected recurrences and overdue amounts, are added once. Income tails require income in all three months. At month end future ordinary activity is zero. Point estimates average tails. Ranges combine historical minima and maxima conservatively. They are illustrative scenarios without calibrated statistical coverage. Per-category estimates use independent nonnegative tails and rounding, so their sum can differ from the overall estimate. The model assumes continued recording and cannot infer unrecorded bills or income.
+
+Critical means already over limit or a cash-coverage shortfall. Warning denotes a forecast overrun. Attention flags at least 80% use or usage more than 20 percentage points ahead of elapsed days. Unused allocations after midmonth are informational. Savings suggestions take at most half the minimum of current surplus, safe-to-spend cash and lower projected balance after goals, capped further by the upper spending scenario against any budget. They never exceed the earliest eligible goal's outstanding target. No positive headroom or insufficient forecast history suppresses suggestions.
+
+### Illustrative health score
+
+Average available components with equal weights, clamp components to 0–100 and round down. Omit missing factors. Return an unavailable score if none qualify. This is an illustrative product heuristic without external validation.
+
+| Component | Calculation |
+|---|---|
+| Budget | Start at 100 and subtract one point per whole percent of the monthly limit exceeded overall or summed across allocations, whichever excess is larger. |
+| Savings | Monthly cash surplus divided by income, scaled to full points at 20%. |
+| Cash flow | Percentage of three earlier months with nonnegative cash flow, requiring income in each. |
+| Commitments | Unreserved balance as a percentage of unpaid obligations through month end. |
+| Reserve | Free balance after goals and bills as a percentage of three-month average net spending, requiring three positive expense months. |
+
+Income, new purchases, reversals, contributions, bill settlement and a change of history window can all change the score. The selected denominator also changes when evidence becomes available. Monthly cash-flow and savings history are available. The system does not reconstruct historical score snapshots from today's balances.
+
+### Client and AI boundary
+
+The signed-in Riverpod scope shares a report per filter and watches the snapshot dependency. Ledger command invalidation causes a fresh read. Explicit insight actions refresh the monthly provider. A report request excludes the full history and policy documents. The older operational snapshot still retrieves full history. Home and Track open reports within their existing navigation branches. Chart components use Flutter SDK bars, text and the existing ring painter. No chart dependency was added.
+
+Coach matches supported English intents and uses deterministic amounts. Session questions stay in the mounted UI. The one-time and recurring cost scenarios apply one charge now. Other scenarios model a savings reserve or a signed income adjustment. The simulation shows current and projected balances, headroom, budget, goals and limits. It cannot execute a payment. The forecast does not model multiple future months.
+
+The optional provider protocol is disabled. Its consent gate accepts only preselected signal labels and restricts output to an approved explanation key. Invalid output and errors produce no extra text. No credentials, account identifiers, amounts or private prompts go to a model. No external AI connection, training, paid service or machine learning inference is enabled. A real integration requires a separate explicit opt-in UI and privacy review.
