@@ -2,6 +2,16 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Milestone 05 · Forecast and score history
+
+The connected Personal app now supports explicit daily snapshots, comparisons with closed months, paginated report details and historical range coverage by income pattern. Revision 1205 adds forecast_history.
+
+- 21 backend and 98 Flutter tests passed. Ruff, Flutter analysis, both web release builds and Alembic check passed. The existing Starlette test client deprecation warning remains.
+- Separate Google Chrome QA at 1200 × 820 and 390 × 844 exercised sign-in, empty history, save, duplicate save, sign-out and restoration on a new login, quarter details, page two, Food & Dining filtering and variable-income coverage. No console errors or failed requests were observed. The saved example contained a 98/100 score, ₹27,450 forecast and ₹1,000 in unpaid bills.
+- On alternating income and steadily declining spending, all 11 scored months fell below the reconstructed ranges. Mean width was ₹200. Flat spending fixtures had 100% coverage. The tests also cover gaps, missing income, simulated month close, later corrections and cross-user isolation.
+- An offline synthetic spending-mix experiment compared the production category rule with multinomial naive Bayes using category and description tokens. The rule matched 6 of 12 examples, abstained on five and missed one. The classifier matched 11 of 12. Its richer input and tiny hand-labelled sample preclude a production decision. Classification remains rule-based.
+- Native platforms, real-data readiness, large operational snapshot pagination and automated daily capture are outside this checkpoint.
+
 ## Milestone 04 · Forecast evaluation and local Coach
 
 Connected Personal includes on-demand forecast accuracy in Reports and opt-in local Ollama in Coach. No schema migration is required. The production forecasting rule remains unchanged.

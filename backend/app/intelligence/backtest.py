@@ -15,6 +15,7 @@ class Fold(BaseModel):
     month: date
     actual: int
     predictions: dict[str, int]
+    income_pattern: str
     training_months: int
     low: int
     high: int
@@ -28,7 +29,37 @@ class Metric(BaseModel):
     wape: int | None
 
 
+class Calibration(BaseModel):
+    pattern: str
+    count: int
+    below: int
+    above: int
+    coverage: int
+    width: int
+
+
+def calibration(rows):
+    result = []
+    for pattern in sorted({r.income_pattern for r in rows}):
+        group = [r for r in rows if r.income_pattern == pattern]
+        n = len(group)
+        below = sum(r.actual < r.low for r in group)
+        above = sum(r.actual > r.high for r in group)
+        result.append(
+            Calibration(
+                pattern=pattern,
+                count=n,
+                below=below,
+                above=above,
+                coverage=ratio(n - below - above, n),
+                width=sum(r.high - r.low for r in group) // n,
+            )
+        )
+    return result
+
+
 class Evaluation(BaseModel):
+    calibration: list[Calibration]
     folds: list[Fold]
     metrics: list[Metric]
     paired: int
@@ -63,7 +94,10 @@ def metrics(folds, key):
 def evaluate(events: list[Event], first: date) -> Evaluation:
     """first is the first day of the open month. Use only closed months."""
     groups = defaultdict(list)
+    incomes = Counter()
     for e in events:
+        if e.day < first and e.kind == "income":
+            incomes[e.day.replace(day=1)] += e.amount
         if e.day < first and not e.scheduled and e.kind in ("expense", "refund"):
             groups[e.day.replace(day=1)].append(e)
     folds = []
@@ -94,9 +128,18 @@ def evaluate(events: list[Event], first: date) -> Evaluation:
         if len(samples) >= 6:
             predictions["Nearest neighbours"] = base + nearest(samples, features)
         actual = summary(current)["expenses"]
+        income = [incomes[shift(month, -lag, 1)] for lag in (1, 2, 3)]
+        pattern = (
+            "No income recorded"
+            if not max(income)
+            else "Variable income"
+            if max(income) * 4 > min(income) * 5
+            else "Steady income"
+        )
         folds.append(
             Fold(
                 month=month,
+                income_pattern=pattern,
                 actual=actual,
                 predictions=predictions,
                 training_months=len(samples),
@@ -123,6 +166,7 @@ def evaluate(events: list[Event], first: date) -> Evaluation:
         )
     return Evaluation(
         folds=folds,
+        calibration=calibration(scored),
         metrics=scores,
         paired=len(paired),
         coverage=ratio(sum(r.low <= r.actual <= r.high for r in scored), len(scored)),

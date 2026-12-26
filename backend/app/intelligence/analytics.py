@@ -86,6 +86,14 @@ def group(rows, key="category"):
     return totals
 
 
+def spending_class(category):
+    if category in ("Housing", "Utilities", "Health"):
+        return "Essential"
+    if category in ("Shopping", "Entertainment"):
+        return "Discretionary"
+    return "Unclassified"
+
+
 def report(rows, a, b, prior, limits):
     current = [e for e in rows if a <= e.day < b]
     previous = [e for e in rows if prior <= e.day < a]
@@ -104,13 +112,7 @@ def report(rows, a, b, prior, limits):
     gross = group([e for e in current if e.kind == "expense"], "merchant")
     classes = Counter()
     for k, v in cats.items():
-        classes[
-            "Essential"
-            if k in ("Housing", "Utilities", "Health")
-            else "Discretionary"
-            if k in ("Shopping", "Entertainment")
-            else "Unclassified"
-        ] += v
+        classes[spending_class(k)] += v
     monthly = []
     m = a.replace(day=1)
     while m < b:

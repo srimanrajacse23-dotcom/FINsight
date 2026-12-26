@@ -43,8 +43,8 @@ def events(s, start, end):
     ]
 
 
-def build(s, period="month", start=None, end=None):
-    instant = now().astimezone(zone)
+def build(s, period="month", start=None, end=None, *, as_of=None):
+    instant = (as_of or now()).astimezone(zone)
     today = instant.date()
     first = today.replace(day=1)
     stop = shift(first, 1, 1)

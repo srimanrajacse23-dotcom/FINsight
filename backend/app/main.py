@@ -13,9 +13,10 @@ from . import api, auth
 from .database import engine
 from .documents import limit
 from .intelligence.api import router as intelligence
+from .intelligence.history import router as history
 
 app = FastAPI(title="FINsight", version="1.0")
-for routes in (auth.router, api.router, intelligence):
+for routes in (auth.router, api.router, intelligence, history):
     app.include_router(routes, prefix="/api/v1")
 
 

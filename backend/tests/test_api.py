@@ -524,3 +524,65 @@ def test_invalid_ollama_output(user, monkeypatch):
     )
     assert reply["answer"] == "No budget set."
     assert "unavailable" in reply["source"]
+
+
+def test_history_and_details(user, monkeypatch):
+    from app.intelligence import history
+    from app.ledger import shift, zone
+
+    c, _ = user
+    path = "analytics/history"
+    assert client().get(path).status_code == 401
+    assert c.post(path).status_code == 409
+    a = account(c)
+    first = datetime.now(zone).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    for i in range(1, 4):
+        ok(
+            c.post(
+                "transactions",
+                json=dict(
+                    account=a,
+                    kind="expense",
+                    amount=100,
+                    date=shift(first, -i, 1).isoformat(),
+                    category="Shopping",
+                    merchant="Store",
+                    description="Fixture",
+                ),
+            )
+        )
+    for i in range(11):
+        e = entry(c, a, 100 + i, merchant="Cafe")
+    entry(c, a, 10, "refund", expense=e["id"])
+    entry(c, a, 999, status="pending")
+    entry(c, a, 5000, "income")
+    ok(
+        c.post(
+            "bills",
+            json=dict(name="Phone", amount=500, due=shift(first, 0, 28).isoformat()),
+        )
+    )
+    assert ok(c.post(path))["created"]
+    saved = ok(c.get(path))["items"][0]
+    assert saved["actual"] is None and saved["bills"] == 500
+    assert saved["spent"] == 1145 and saved["estimate"]["value"] == 1645
+    assert saved["score"] is not None
+    entry(c, a, 120)
+    assert not ok(c.post(path))["created"]
+    assert ok(c.get(path))["items"] == [saved]
+    today = datetime.now(zone).date()
+    detail = f"analytics/entries?start={today}&end={today}"
+    assert c.get(detail + "&page=-1").status_code == 422
+    one = ok(c.get(detail))
+    two = ok(c.get(detail + "&page=1"))
+    assert one["more"] and not two["more"] and len(two["items"]) == 4
+    assert len({r["amount"] for r in one["items"] + two["items"]}) == 14
+    assert not ok(c.get(detail + "&category=Housing"))["items"]
+    other = client()
+    login(other, register(other))
+    assert not ok(other.get(path))["items"] and not ok(other.get(detail))["items"]
+    monkeypatch.setattr(history, "now", lambda: shift(first, 1, 1))
+    closed = ok(c.get(path))["items"][0]
+    assert closed["actual"] == 1265 and closed["error"] == 380 and not closed["inside"]
+    entry(c, a, 380)
+    assert ok(c.get(path))["items"][0]["inside"]

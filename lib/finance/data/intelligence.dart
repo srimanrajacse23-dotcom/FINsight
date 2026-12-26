@@ -34,6 +34,22 @@ class IntelligenceRepository {
     await client.call('intelligence/insights/$id/$action', method: 'POST');
   }
 
+  Future<bool> capture() async =>
+      (await client.call('analytics/history', method: 'POST'))['created'];
+  Future<ReportPage> page(PageRequest request) async {
+    final report = request.range;
+    final query = {
+      'page': request.index.toString(),
+      if (report != null) ...{'start': report.start, 'end': report.end},
+      if (request.category != null) 'category': request.category!,
+    };
+    final uri = Uri(
+      path: report == null ? 'analytics/history' : 'analytics/entries',
+      queryParameters: query,
+    );
+    return ReportPage(await client.call(uri.toString()), report == null);
+  }
+
   Future<Backtest> backtest() async =>
       Backtest(await client.call('analytics/backtest'));
   Future<({String answer, String? topic, String? followUp})> askLocal(
@@ -76,6 +92,7 @@ class IntelligenceRepository {
 }
 
 class Report {
+  late final ReportRange dates;
   late final String range, prior, net, summary, extremes, method, estimate;
   late final bool empty;
   int? score;
@@ -86,6 +103,7 @@ class Report {
   final allocation = <String, String>{};
   final distribution = <MapEntry<String, MonetaryAmount>>[];
   Report.decode(Json data) {
+    dates = (start: data["start"] as String, end: data["end"] as String);
     range = "${data['start']} – ${data['end']}";
     prior =
         "Compared with ${data['prior']} through the day before ${data['start']}";
@@ -207,6 +225,7 @@ class Report {
 }
 
 class Backtest {
+  final calibration = <String>[];
   final String conclusion;
   final int paired, skipped;
   final String coverage;
@@ -217,6 +236,11 @@ class Backtest {
       paired = data['paired'],
       skipped = data['skipped'],
       coverage = percent(data['coverage']) {
+    for (final c in data['calibration'] ?? []) {
+      calibration.add(
+        "${c['pattern']} · ${c['count']} months\n${percent(c['coverage'])} inside · ${c['below']} below · ${c['above']} above\nAverage range width ${rupees(c['width'])}",
+      );
+    }
     for (final m in data['metrics']) {
       models.add((
         m['name'] as String,
@@ -233,6 +257,46 @@ class Backtest {
             "${e.key}   ${rupees(e.value)}",
           "Rolling range   ${rupees(f['low'])} – ${rupees(f['high'])}",
           "Earlier training examples   ${f['training_months']}",
+        ].join('\n'),
+      ));
+    }
+  }
+}
+
+typedef ReportRange = ({String start, String end});
+typedef PageRequest = ({ReportRange? range, String? category, int index});
+
+class ReportPage {
+  final bool more;
+  final items = <(String, String)>[];
+  ReportPage(Json data, bool history) : more = data['more'] {
+    for (final r in data['items']) {
+      if (!history) {
+        items.add((
+          "${r['kind']} · ${rupees(r['amount'])}",
+          [
+            r['day'],
+            r['category'],
+            r['merchant'],
+          ].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
+        ));
+        continue;
+      }
+      final f = r['estimate'];
+      items.add((
+        "${r['day']} · Score ${r['score'] == null ? 'unavailable' : "${r['score']}/100"}",
+        [
+          if (f != null)
+            "Forecast ${rupees(f['value'])}  (${rupees(f['low'])} – ${rupees(f['high'])})"
+          else
+            'Insufficient forecast history',
+          "Spent ${rupees(r['spent'])} · Bills due ${rupees(r['bills'])}",
+          if (r['actual'] == null)
+            'Month still open'
+          else
+            "Actual ${rupees(r['actual'])}",
+          if (r['error'] != null)
+            "Forecast minus actual ${rupees(r['error'])} · ${r['inside'] ? 'Inside' : 'Outside'} range",
         ].join('\n'),
       ));
     }

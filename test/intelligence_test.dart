@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:finsight/auth/api_client.dart';
+import 'package:finsight/features/personal/report_history.dart';
 import 'package:finsight/features/personal/reports.dart';
 import 'package:finsight/finance/data/intelligence.dart';
 import 'package:finsight/finance/domain/money.dart';
@@ -64,6 +65,76 @@ Json sample() => {
 };
 
 void main() {
+  testWidgets('narrow history shows original estimate and later error', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 760));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          reportPageProvider.overrideWith(
+            (ref, key) async => ReportPage({
+              'more': false,
+              'items': [
+                {
+                  'day': '2026-01-01',
+                  'score': 76,
+                  'estimate': {'low': 100, 'value': 200, 'high': 300},
+                  'actual': 250,
+                  'inside': true,
+                  'error': -50,
+                  'spent': 100,
+                  'bills': 50,
+                },
+              ],
+            }, true),
+          ),
+        ],
+        child: const MaterialApp(home: ReportHistory()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('76/100'), findsOneWidget);
+    expect(find.textContaining('Inside range'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('entries page and category filters', (tester) async {
+    final keys = <PageRequest>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          reportPageProvider.overrideWith((ref, key) async {
+            keys.add(key);
+            return ReportPage({
+              'more': key.index == 0,
+              'items': [
+                {
+                  'kind': 'expense',
+                  'amount': 200,
+                  'day': '2026-02-01',
+                  'category': 'Cafe',
+                },
+              ],
+            }, false);
+          }),
+        ],
+        child: MaterialApp(
+          home: ReportHistory(report: Report.decode(sample())),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Next page'));
+    await tester.pumpAndSettle();
+    expect(keys.last.index, 1);
+    await tester.tap(find.text('All categories'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cafe').last);
+    await tester.pumpAndSettle();
+    expect(keys.last.category, 'Cafe');
+    expect(keys.last.index, 0);
+  });
   test(
     'report mapping supports signed paise, missing baselines and estimates',
     () {

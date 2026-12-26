@@ -8,6 +8,7 @@ import '../../finance/state/intelligence.dart';
 import '../../shared/widgets/dashboard_design.dart';
 import '../../shared/widgets/finsight_section_card.dart';
 import 'widgets/category_chart.dart';
+import 'report_history.dart';
 
 class ReportLink extends StatelessWidget {
   const ReportLink({super.key});
@@ -207,6 +208,15 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
                     ),
                   ),
                 ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.history),
+                  label: const Text('Forecast & score history'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ReportHistory(),
+                    ),
+                  ),
+                ),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -239,6 +249,16 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
                       if (r.empty)
                         const Text(
                           'No posted income or spending for this period.',
+                        ),
+                      if (!r.empty)
+                        FilledButton.tonalIcon(
+                          icon: const Icon(Icons.receipt_long_outlined),
+                          label: const Text('View transactions'),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ReportHistory(report: r),
+                            ),
+                          ),
                         ),
                       Text(r.prior, style: AppTypography.caption),
                       Bars(
@@ -481,6 +501,20 @@ class AccuracyScreen extends ConsumerWidget {
                         Text(
                           'Actual spending fell inside the rolling range in ${r.coverage} of scored months.',
                         ),
+                        if (r.calibration.isNotEmpty)
+                          FinsightSectionCard(
+                            title: 'Range coverage by income',
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 12,
+                              children: [
+                                for (final line in r.calibration) Text(line),
+                                const Text(
+                                  'Income is variable if the highest of the three prior months exceeds the lowest by more than 25%. These historical ranges have no guaranteed coverage.',
+                                ),
+                              ],
+                            ),
+                          ),
                         const ExpansionTile(
                           title: Text('How to read these results'),
                           children: [

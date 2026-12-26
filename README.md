@@ -8,6 +8,12 @@ Follow the [backend setup, database and test guide](backend/README.md) for first
 
 Build from the project root with `flutter build web --release --dart-define=BACKEND=true --no-web-resources-cdn --output=build/connected`. Serve that directory through FastAPI on the same origin. View the [API explorer](http://127.0.0.1:8018/docs) and [engineering results](PROJECT_STATUS.md).
 
+## Milestone 05 · Forecast and score history
+
+Apply `alembic upgrade head` in the activated backend environment. Open **Reports & analytics → Forecast & score history** and choose **Save today’s snapshot**. This keeps the first observation of each India calendar day, including the illustrative score and any available spending estimate. Returning after month-end shows actual net spending and the difference. No historical scores are invented.
+
+Use **View transactions** under a period summary to page through posted activity or select a spending category. **Forecast accuracy** groups historical range coverage by prior income pattern.
+
 ## Milestone 04 · Forecast accuracy and local Coach
 
 Open **Track → Reports & analytics → Forecast accuracy** in connected mode. Expand a month to compare reconstructed predictions with actual spending. Four consecutive closed expense months unlock baseline results. Ten unlock the first paired machine learning comparison. The experiment leaves the live forecast unchanged.

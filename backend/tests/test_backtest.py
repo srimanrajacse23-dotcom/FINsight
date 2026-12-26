@@ -45,3 +45,29 @@ def test_gaps_and_refunds():
     r = evaluate(history(4) + [Event(date(2026, 2, 24), "refund", 400)], FIRST)
     assert r.folds[0].actual == 0
     assert r.metrics[0].wape is None and len(r.metrics) == 2
+
+
+def test_income_calibration():
+    rows = [Event(shift(FIRST, -i, 21), "expense", 100) for i in range(1, 16)]
+    for mode, pattern in [
+        (0, "No income recorded"),
+        (1, "Steady income"),
+        (2, "Variable income"),
+    ]:
+        income = (
+            [
+                Event(
+                    shift(FIRST, -i, 2), "income", 1000 if mode == 1 or i % 2 else 2000
+                )
+                for i in range(1, 16)
+            ]
+            if mode
+            else []
+        )
+        result = evaluate(rows + income, FIRST)
+        (group,) = result.calibration
+        assert group.pattern == pattern and group.count == 6 and group.coverage == 10000
+        assert group.width == group.below == group.above == 0
+    gap = evaluate(rows[:2] + rows[3:], FIRST)
+    assert gap.skipped == 5
+    assert len(gap.folds) == 9

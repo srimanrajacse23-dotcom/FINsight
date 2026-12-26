@@ -112,3 +112,13 @@ Scores use the shared test months when ML is available. MAE and RMSE measure err
 ### Local Coach
 
 The optional local adapter sends the digit-masked question, prior topic and qualitative signals to the loopback Ollama chat API only with per-request consent. Masking cannot remove names or amounts written in words. A validated plan selects topic, explanation perspective and follow-up. Deterministic rules handle explicit intents and compute all financial statements. The API discards unrecognised model fields by rejecting the entire plan. Timeouts and malformed replies fall back to calculated answers. The adapter has no database tools. Read locks are released before inference. Conversation history remains in the mounted Coach screen.
+
+### Daily evidence and drill-downs
+
+An explicit authenticated write takes the existing owner lock and computes a monthly report at one server instant. Revision 1205 keys observations by owner and ISO date in Asia/Kolkata. Retrying returns the first observation. Reading never captures a snapshot. Only score, spending, unpaid commitments and the monthly forecast range and estimate are stored. Account identifiers, merchants, prompts and documents are excluded from the payload. The table has no automatic expiry. Data retention and deletion need review before real use.
+
+After month close a grouped query sums posted expenses less refunds, including paid bills. Transfers and reversals are excluded. A closed month with no spending has zero actual spend. Late edits change actuals and forecast error while the original observation stays fixed. Positive error means the forecast exceeded actual spending. Unavailable predictions have no error or range verdict.
+
+The historical backtest remains separate. Each scored month uses its prior three monthly income totals. A zero maximum means no recorded income. A maximum over 125% of the minimum means variable income. Other histories count as steady. Each group reports sample size, inclusive coverage, counts below and above, and average width. Missing expense months prevent folds across gaps. These observed frequencies do not establish a confidence level.
+
+Report details use inclusive calendar dates and a server-side half-open interval. Refunds inherit the original owner-scoped expense category. Data is ordered by descending transaction date and then ID. Offset pages can shift under concurrent edits. Refresh after changes. API replies use no-store and route-only access logging. Neither history nor drill-down data is sent to Ollama.

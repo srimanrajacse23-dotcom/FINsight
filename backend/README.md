@@ -151,3 +151,12 @@ For live Coach testing, run Ollama on the backend machine at `127.0.0.1:11434`. 
 
 - Authenticated `POST /api/v1/coach/query` accepts `{"question":"Why?","local_ai":true,"previous":"forecast"}`. Omit previous for the first message. Only explicit true enables inference. Successful plans return answer, explanation, source, topic and follow_up.
 - Authenticated `GET /api/v1/analytics/backtest` returns folds, metrics, paired and skipped counts, coverage and a conclusion. See [evaluation methods](../ARCHITECTURE.md#forecast-evaluation).
+
+## Milestone 05 history API
+
+Apply `alembic upgrade head` before running the connected build. Revision 1205 creates forecast_history. Downgrading drops saved observations. Run `python -m pytest -qs` to include the offline classifier comparison.
+
+- `POST /api/v1/analytics/history` saves the first server-calculated observation for today and returns day and created. An empty profile without a score or forecast returns 409.
+- `GET /api/v1/analytics/history?page=0` returns dated observations newest first. Actual, error and inside are nullable until measurable.
+- `GET /api/v1/analytics/entries?start=2026-01-01&end=2026-01-31&page=0` accepts up to 366 days through today and an optional category. Both lists return items and more, ten records per page.
+- `GET /api/v1/analytics/backtest` includes calibration groups. See [daily evidence and drill-downs](../ARCHITECTURE.md#daily-evidence-and-drill-downs).
