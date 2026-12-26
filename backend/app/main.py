@@ -9,14 +9,14 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
 
-from . import api, auth
+from . import api, auth, work
 from .database import engine
 from .documents import limit
 from .intelligence.api import router as intelligence
 from .intelligence.history import router as history
 
 app = FastAPI(title="FINsight", version="1.0")
-for routes in (auth.router, api.router, intelligence, history):
+for routes in (auth.router, api.router, intelligence, history, work.router):
     app.include_router(routes, prefix="/api/v1")
 
 

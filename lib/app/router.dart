@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../auth/session.dart';
 import '../core/models/finsight_profile.dart';
 import '../features/dashboard/dashboard_tab_placeholder.dart';
+import '../features/dashboard/work_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/personal/coach_screen.dart';
 import '../features/personal/pay_screen.dart';
@@ -27,8 +28,12 @@ GoRouter buildRouter(Ref ref) {
     initialLocation: ref.read(initialLocationProvider),
     redirect: (context, state) {
       if (backendMode &&
-          !state.uri.path.startsWith(
-            '${AppRoutes.profileDashboard("personal")}/',
+          !ProfileType.values.any(
+            (p) =>
+                state.uri.path == AppRoutes.profileDashboard(p.name) ||
+                state.uri.path.startsWith(
+                  '${AppRoutes.profileDashboard(p.name)}/',
+                ),
           )) {
         return AppRoutes.profileTab('personal', AppRoutes.tabHome);
       }
@@ -88,7 +93,13 @@ GoRouter buildRouter(Ref ref) {
                               DashboardTab.coach => const CoachScreen(),
                             };
                           }
-                          // Other tabs and profiles retain placeholders.
+                          if (backendMode) {
+                            return WorkScreen(
+                              profile: profile,
+                              tab: tab,
+                              key: ValueKey((profile, tab)),
+                            );
+                          }
                           return DashboardTabPlaceholder(
                             tab: tab,
                             profile: profile,

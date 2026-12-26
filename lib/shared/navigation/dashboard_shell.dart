@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/session.dart';
+import '../../finance/domain/work.dart';
 
 import '../../app/routes.dart';
 import '../../core/models/finsight_profile.dart';
@@ -53,11 +54,26 @@ class DashboardShell extends StatelessWidget {
               ? AppBar(
                   title: Consumer(
                     builder: (context, ref, _) => Text(
-                      'Personal · ${ref.watch(sessionProvider).value?['name'] ?? ''}',
+                      '${profile.title} · ${ref.watch(sessionProvider).value?['name'] ?? ''}',
                       style: const TextStyle(fontSize: 16),
                     ),
                   ),
                   actions: [
+                    PopupMenuButton<ProfileType>(
+                      tooltip: 'Switch profile',
+                      icon: const Icon(Icons.swap_horiz_rounded),
+                      onSelected: (p) => context.go(
+                        AppRoutes.profileTab(p.name, AppRoutes.tabHome),
+                      ),
+                      itemBuilder: (_) => [
+                        for (final p in ProfileType.values)
+                          CheckedPopupMenuItem(
+                            value: p,
+                            checked: p == profile,
+                            child: Text(p.title),
+                          ),
+                      ],
+                    ),
                     Consumer(
                       builder: (context, ref, _) => TextButton.icon(
                         icon: const Icon(Icons.logout),

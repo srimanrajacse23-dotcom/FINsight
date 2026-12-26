@@ -648,3 +648,68 @@ def test_saved_performance_and_retention(user, monkeypatch):
     assert ok(remove(c, day))["removed"] == 0
     after = ok(c.get(path))["performance"]
     assert after["months"][0]["error"] == 0 and after["coverage"] == 3333
+
+
+def test_work_profiles(user):
+    from app.ledger import shift, zone
+
+    c, _ = user
+    other = client()
+    cred = register(other)
+    login(other, cred)
+    day = datetime.now(zone).date()
+
+    def add(profile, key, kind, amount, sale=None, owner=c, when=day):
+        return owner.post(
+            f"work/{profile}/entries",
+            json=dict(
+                id=key,
+                kind=kind,
+                amount=amount,
+                day=when.isoformat(),
+                sale=sale,
+                label="Fixture",
+            ),
+        )
+
+    def read(profile, owner=c):
+        return ok(owner.get(f"work/{profile}"))
+
+    assert client().get("work/business").status_code == 401
+    assert c.get("work/personal").status_code == 422
+    assert add("business", "bad", "sale", 1).status_code == 409
+    assert add("business", "bad", "receipt", 1.5).status_code == 422
+    ok(add("business", "invoice", "receipt", 12345))
+    ok(add("business", "invoice", "receipt", 12345))
+    assert add("business", "invoice", "receipt", 9999).status_code == 409
+    ok(add("business", "rent", "payment", 345))
+    ok(add("freelancer", "job", "receipt", 7700, when=shift(day, -1, 1)))
+    ok(add("freelancer", "tool", "expense", 1200))
+    ok(add("merchant", "sale", "sale", 500))
+    assert add("merchant", "foreign", "refund", 10, "sale", other).status_code == 404
+    assert add("merchant", "invalid", "refund", 10, "job").status_code == 409
+    assert (
+        add(
+            "merchant", "early", "refund", 10, "sale", when=shift(day, -1, 1)
+        ).status_code
+        == 409
+    )
+    ok(add("merchant", "return", "refund", 200, "sale"))
+    assert add("merchant", "over", "refund", 301, "sale").status_code == 409
+    assert read("merchant")["daily"] == 300
+    assert read("freelancer")["months"][1]["incoming"] == 7700
+    assert read("freelancer")["months"][0]["net"] == -1200
+    assert read("business")["months"][0]["net"] == 12000
+    assert ok(c.get("analytics/overview"))["summary"]["count"] == 0
+    for i, p in enumerate(["business", "freelancer", "merchant"], 1):
+        ok(c.post(f"work/{p}/target", json={"amount": 100 * i}))
+        assert not read(p, other)["entries"]
+        assert read(p, other)["target"] is None
+    assert read("business")["target"] == 100
+    assert not read("business", other)["shared"]
+    ok(c.post("work/business/viewer", json={"email": cred["email"]}))
+    assert read("business", other)["shared"] == [dict(name="Fixture", net=12000)]
+    assert not read("freelancer", other)["shared"]
+    assert not read("business", other)["entries"]
+    ok(c.post("work/business/viewer", json={"email": None}))
+    assert not read("business", other)["shared"]

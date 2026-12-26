@@ -201,3 +201,19 @@ Index("due_dates", bills.c.uid, bills.c.due)
 insight_history = owned("insight_history", col("payload", JSONB), state("saved"))
 
 forecast_history = owned("forecast_history", col("payload", JSONB))
+
+work_entries = owned(
+    "work_entries",
+    col("profile"),
+    col("kind"),
+    col("label"),
+    *amount(),
+    col("posted", time),
+    C("sale", String),
+    link("sale", "work_entries"),
+    CheckConstraint(
+        "(profile='business' and kind in ('receipt','payment')) or (profile='freelancer' and kind in ('receipt','expense')) or (profile='merchant' and kind in ('sale','refund'))"
+    ),
+    CheckConstraint("(kind='refund') = (sale is not null)"),
+)
+Index("work_dates", work_entries.c.uid, work_entries.c.profile, work_entries.c.posted)

@@ -131,3 +131,19 @@ The first page of history includes up to 12 closed calendar months of evidence, 
 The separate day-15 comparison uses the same scored folds as the existing backtest. For three strictly increasing or decreasing prior spending tails it extrapolates one step using half the difference between newest and oldest, retaining the historical spread subject to a zero floor on remaining spend. Other patterns use the original range. Mean miss averages distance outside the interval across all folds, counting hits as zero.
 
 Deletion requires an explicit confirmed authenticated command scoped to the current owner. Bulk cleanup is restricted to dates strictly before the 12-month window or an earlier cutoff. No read or retrying provider initiates removal. Deleting a selected observation promotes the next eligible observation for that month. Removing today's snapshot permits a fresh capture. The command removes active database rows only. Backups may retain copies.
+
+## Connected work profiles
+
+The connected shell uses profile-specific routes and a session-scoped Riverpod repository. Work reads are keyed by profile. Sign-out disposes the authenticated subtree. GET requests do not create records. Profile settings are created on the first target or viewer command. The three work profiles share work_entries and use the same owner lock, integer paise and Asia/Kolkata calendar as Personal. They cannot post to Personal accounts or alter its analytics. Commands use a per-form ID. Replaying the same payload returns the stored ID and conflicting reuse fails.
+
+| Profile | Contract | Boundary |
+|---|---|---|
+| Business | Receipts less payments give monthly net. Only the owner posts or changes the target. | The optional viewer receives only account name and current monthly net. Removing the grant excludes it from subsequent reads. |
+| Freelancer | Receipts count toward the target. Expenses reduce net. | Five prior calendar months include zero for missing receipts. Recorded variation is descriptive. |
+| Merchant | A refund debits its posting date and references an owned sale. | A refund cannot predate the sale or exceed its unrefunded amount. A negative daily net is possible. |
+
+No work data is sent to the Personal Coach or Ollama. Work Coach reads the same profile figures as Home and Plan. These are lightweight record-keeping views for synthetic use.
+
+### Proposed retention lifecycle
+
+These are design targets for release review, not active deletion jobs. Keep active ledger records and snapshots while the account exists unless an available deletion control is used. For verified erasure requests, revoke sessions and sharing immediately, purge the account and dependent records including documents within 30 days, expire backup copies within 30 further days and replay outstanding erasures before reopening a restored system. Limit operational logs to 14 days and exclude payloads and credentials. Test purge and restore with synthetic accounts before any real-data rollout. The current development database retains records until explicitly removed.

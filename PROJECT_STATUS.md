@@ -2,6 +2,14 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Milestone 07 · Connected work profiles
+
+Revision 1207 adds a separate work ledger. Existing Personal accounts, forecasts and balances remain independent. The three new connected profiles share navigation and use deterministic Coach summaries. The offline demo retains its previous placeholders.
+
+- 116 Flutter tests and 24 backend tests passed. The suite covers all 15 work tab combinations at 320 pixels, duplicate writes, ownership, invalid activity, refund bounds, target isolation and viewer revocation. Flutter analysis, Ruff, Alembic check and both web releases passed. One Starlette test-client deprecation warning remains.
+- A new Google Chrome window at 1200 × 820 and 390 × 844 exercised profile switching, all five tabs, data entry, sign-out and two synthetic identities. A ₹60 payment reduced Business net to ₹650. A ₹125.25 client receipt brought recorded income to ₹645.25 against a ₹1,000 target. A ₹30 refund reduced net sales to ₹300. Personal retained ₹3,93,750. The viewer saw a separate ₹0 ledger and the shared ₹650 net. The owner revoked access. No browser console errors or failed requests were observed.
+- Scope is one workspace of each type per account. No multi-company team editing, invoice lifecycle, tax calculation, real settlement, automatic account erasure or native device qualification. Work history currently loads in full. Outstanding retention controls are documented in ARCHITECTURE.md.
+
 ## Milestone 06 · Saved forecast accuracy and history controls
 
 The connected Personal app compares saved estimates with closed-month actuals, evaluates trend ranges and supports confirmed snapshot deletion. Existing revision 1205 suffices.

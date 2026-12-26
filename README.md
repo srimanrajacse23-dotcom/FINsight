@@ -8,6 +8,18 @@ Follow the [backend setup, database and test guide](backend/README.md) for first
 
 Build from the project root with `flutter build web --release --dart-define=BACKEND=true --no-web-resources-cdn --output=build/connected`. Serve that directory through FastAPI on the same origin. View the [API explorer](http://127.0.0.1:8018/docs) and [engineering results](PROJECT_STATUS.md).
 
+## Milestone 07 · Connected work profiles
+
+Run `alembic upgrade head` in the activated backend environment and rebuild connected web. Sign in, then use **Switch profile** beside Log out. Each profile opens its own Home, Pay, Track, Plan and Coach tabs.
+
+| Profile | Record in Pay | Review and plan |
+|---|---|---|
+| Business | Receipts and payments | Monthly net cash flow and one optional read-only viewer in Plan |
+| Freelancer | Dated client receipts and expenses | Monthly receipt target and variation over the preceding five months |
+| Merchant | Sales and partial refunds against a sale | Daily and monthly net sales, refundable amounts and net sales target |
+
+Track shows six months and the underlying activity. Coach uses each profile’s own figures. Entries are append-only records, and targets repeat monthly. Business sharing reveals your account name and current monthly net to the selected registered account until revoked. Use fictional accounts only.
+
 ## Milestone 06 · Saved forecast accuracy and history controls
 
 Open **Reports & analytics → Forecast & score history → Monthly errors**. The first saved spending forecast from each of the last 12 closed months counts once. Months without an estimate are skipped. Under **Manage saved history**, confirm removal of observations older than that window, or delete a single dated snapshot on its card. Deletion is permanent for the active history. Ledger transactions remain unchanged.

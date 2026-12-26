@@ -121,7 +121,7 @@ flutter build web --release --dart-define=BACKEND=false --no-web-resources-cdn
 
 ## Limits
 
-The full snapshot includes all posted and reversed rows and active policy images. This is intended for small ledgers. Add paginated UI queries and on-demand private image loading before scaling. Archived accounts remain available for historical reconciliation, and the API rejects inactive account writes. Connected mode supports one Personal profile per user. Other profiles remain demo placeholders. Transfers, refunds, password changes and several administrative edits are API-only. There is no bank connectivity, live payment, password recovery, email verification, MFA, rate limiting, offline queue or trained model. Before public exposure add deployment controls, key management, backup and restore drills, independent security review and production monitoring.
+The full snapshot includes all posted and reversed rows and active policy images. This is intended for small ledgers. Add paginated UI queries and on-demand private image loading before scaling. Archived accounts remain available for historical reconciliation, and the API rejects inactive account writes. Connected mode supports one Personal ledger and three work profiles per user. Transfers, refunds, password changes and several administrative edits are API-only. There is no bank connectivity, live payment, password recovery, email verification, MFA, rate limiting, offline queue or trained model. Before public exposure add deployment controls, key management, backup and restore drills, independent security review and production monitoring.
 
 ## Milestone 03 intelligence API
 
@@ -166,3 +166,12 @@ Apply `alembic upgrade head` before running the connected build. Revision 1205 c
 No additional migration is required. The first page of `GET /api/v1/analytics/history` returns performance with selected months, MAE, RMSE, bias and coverage when data exists. The response also supplies cutoff, the first day of the earliest eligible month. `GET /api/v1/analytics/backtest` adds ranges and per-fold trend bounds.
 
 Authenticated `POST /api/v1/analytics/history/remove` requires day (ISO calendar date), before (boolean) and confirm (true). With before false it removes the named observation. With before true it deletes only observations strictly earlier than day and rejects cutoffs later than the reporting window's start. It returns removed, the number of deleted records. Use fictional data for testing.
+
+
+## Milestone 07 work API
+
+Upgrade to revision 1207. The authenticated prefix is `/api/v1/work/{profile}` where profile is business, freelancer or merchant. All writes derive the owner from the active session. A GET returns entries, daily net, six monthly aggregates, recurring target and applicable viewer information.
+
+- POST `/entries` accepts id, label, kind, day (India calendar date), positive amount in integer paise and optional sale ID. Business supports receipt/payment, Freelancer receipt/expense and Merchant sale/refund. Use the original sale ID for a refund. Retry an unchanged request with the same id.
+- POST `/target` accepts a positive amount in paise.
+- POST `/api/v1/work/business/viewer` accepts email for one registered viewer or null to revoke. The viewer refreshes Business Plan to obtain current shared totals. Already displayed values cannot be recalled. Test with fictional accounts. Email verification and rate limits remain release prerequisites.

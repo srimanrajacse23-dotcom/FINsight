@@ -14,7 +14,9 @@ Milestone 05 adds opt-in daily forecast and score history, closed-month actuals,
 
 Milestone 06 measures saved forecast errors over 12 closed months, compares experimental trend ranges with rolling ranges and adds confirmed single-date and older-history deletion. See [verification](PROJECT_STATUS.md).
 
-Next, validate profile requirements and isolation contracts for integration. Define retention periods, backup deletion and account erasure before using real data.
+Milestone 07 introduces connected Business, Freelancer and Merchant profiles across all five tabs. The [profile contracts and proposed retention lifecycle](ARCHITECTURE.md#connected-work-profiles) define access and remaining limits.
+
+Next, qualify the integrated profiles for release. Exercise work-ledger pagination, account erasure, backup expiry and viewer access on refresh before considering real data.
 
 Also exercise native secure storage, recover a synthetic backup, add rate limits and move large snapshots to paginated history and on-demand documents. Finish native validation and operational security before using private data.
 

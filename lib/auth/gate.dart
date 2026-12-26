@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/app.dart';
+import '../finance/data/work_repository.dart';
+import '../finance/state/work.dart';
 import '../app/router.dart';
 import '../finance/data/remote_repository.dart';
 import '../finance/state/finance.dart';
@@ -21,6 +23,9 @@ class AuthGate extends ConsumerWidget {
         key: ValueKey(session.value!['id']),
         overrides: [
           goRouterProvider.overrideWith(buildRouter),
+          workRepositoryProvider.overrideWith(
+            (ref) => WorkRepository(ref.watch(apiProvider)),
+          ),
           financeRepositoryProvider.overrideWith(
             (ref) => RemoteRepository(ref.read(apiProvider)),
           ),
