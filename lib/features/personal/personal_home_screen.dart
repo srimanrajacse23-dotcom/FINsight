@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../shared/widgets/financial_view.dart';
+import 'transaction_dialog.dart';
 import 'widgets/balance_card.dart';
 import 'widgets/budget_progress_card.dart';
 import 'widgets/cashflow_summary.dart';
@@ -49,7 +50,7 @@ class PersonalHomeScreen extends StatelessWidget {
 
                     const SizedBox(height: AppSpacing.lg),
 
-                    const QuickActions(),
+                    QuickActions(snapshot: dashboard),
 
                     const SizedBox(height: AppSpacing.xl),
 
@@ -75,6 +76,12 @@ class PersonalHomeScreen extends StatelessWidget {
                     RecentTransactions(
                       transactions: dashboard.recentTransactions,
                       maxItems: 5,
+                      onTransactionTap: (t) => openTransaction(
+                        context,
+                        dashboard,
+                        t.type,
+                        record: t,
+                      ),
                       onSeeAll: () => context.go(
                         AppRoutes.profileTab('personal', AppRoutes.tabTrack),
                       ),

@@ -12,3 +12,24 @@ final snapshotProvider = FutureProvider<FinancialSnapshot>(
   (ref) => ref.watch(financeRepositoryProvider).snapshot(),
   retry: (_, _) => null,
 );
+
+final transactionCommandsProvider = Provider((ref) => TransactionCommands(ref));
+
+class TransactionCommands {
+  TransactionCommands(this.ref);
+  final Ref ref;
+  bool _busy = false;
+
+  Future<void> submit(
+    Future<void> Function(TransactionRepository) command,
+  ) async {
+    if (_busy) throw StateError('Save in progress');
+    _busy = true;
+    try {
+      await command(ref.read(financeRepositoryProvider));
+      if (ref.mounted) ref.invalidate(snapshotProvider);
+    } finally {
+      _busy = false;
+    }
+  }
+}

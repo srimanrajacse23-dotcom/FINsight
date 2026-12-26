@@ -1,3 +1,4 @@
+import '../domain/transactions.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
 import '../domain/profile.dart';
@@ -12,7 +13,7 @@ class DemoRepository implements FinanceRepository {
   );
   @override
   bool get isDemo => true;
-  final List<Transaction> _entries = [];
+  List<Transaction> _entries = [];
   late final Budget _period;
   DemoRepository(DateTime now) {
     final today = now.toLocal();
@@ -61,21 +62,17 @@ class DemoRepository implements FinanceRepository {
     );
     add('Rent', 'Housing', 3589050, const Duration(days: 6));
   }
-  @override
-  Future<List<FinancialAccount>> accounts() async => List.unmodifiable([
+
+  late final List<FinancialAccount> _accounts = List.unmodifiable([
     FinancialAccount(
       'bank',
       profile.id,
       AccountType.bank,
       MonetaryAmount(16070000),
     ),
+    FinancialAccount('cash', profile.id, AccountType.cash, MonetaryAmount(0)),
   ]);
-  @override
-  Future<List<Transaction>> transactions() async => List.unmodifiable(_entries);
-  @override
-  Future<Budget> budget() async => _period;
-  @override
-  Future<List<BillOccurrence>> bills() async => List.unmodifiable([
+  late final List<BillOccurrence> _bills = List.unmodifiable([
     BillOccurrence(
       'utilities',
       profile.id,
@@ -84,11 +81,64 @@ class DemoRepository implements FinanceRepository {
     ),
   ]);
   @override
-  Future<FinancialSnapshot> snapshot() async => FinancialSnapshot.calculate(
-    profile: profile,
-    accounts: await accounts(),
-    transactions: await transactions(),
-    period: await budget(),
-    bills: await bills(),
-  );
+  Future<List<FinancialAccount>> accounts() async => _accounts;
+  @override
+  Future<List<Transaction>> transactions({
+    TransactionQuery query = const TransactionQuery(),
+  }) async => query.apply(_entries);
+  @override
+  Future<Transaction> transaction(String id) async =>
+      _entries.singleWhere((t) => t.id == id);
+  @override
+  Future<Budget> budget() async => _period;
+  @override
+  Future<List<BillOccurrence>> bills() async => _bills;
+
+  FinancialSnapshot _validate(List<Transaction> rows) =>
+      FinancialSnapshot.calculate(
+        profile: profile,
+        accounts: _accounts,
+        transactions: rows,
+        period: _period,
+        bills: _bills,
+      );
+  @override
+  Future<FinancialSnapshot> snapshot() async => _validate(_entries);
+
+  // No await between reading the current revision and publishing the validated copy.
+  void _commit(List<Transaction> candidate) {
+    _validate(candidate);
+    _entries = candidate;
+  }
+
+  @override
+  Future<void> create(
+    TransactionDraft draft, {
+    required String requestId,
+  }) async {
+    if (requestId.trim().isEmpty) throw ArgumentError('Missing request ID');
+    final id = 'manual-$requestId';
+    if (_entries.any((t) => t.id == id)) throw StateError('Already submitted');
+    _commit([..._entries, draft.post(id)]);
+  }
+
+  void _replace(
+    Transaction original,
+    Transaction Function(Transaction) change,
+  ) {
+    final rows = [..._entries];
+    final index = rows.indexWhere((t) => t.id == original.id);
+    if (index < 0 || rows[index].revision != original.revision) {
+      throw StateError('Record changed');
+    }
+    rows[index] = change(rows[index]);
+    _commit(rows);
+  }
+
+  @override
+  Future<void> edit(Transaction original, TransactionDraft draft) async =>
+      _replace(original, (row) => draft.post(row.id, previous: row));
+  @override
+  Future<void> reverse(Transaction original) async =>
+      _replace(original, (row) => row.reverse());
 }

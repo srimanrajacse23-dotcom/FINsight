@@ -1,10 +1,14 @@
 # FINsight development roadmap
 
-The current checkpoint delivers a shared read-only Personal demo. Each phase includes tests and a reviewed Git checkpoint. Start integration as soon as each contract is available.
+Milestone 01 delivers in-memory Personal income and expense creation, editing, confirmed reversal, details, search, filters, sorting and shared Home and Plan updates. Persistence and backend integration remain pending.
+
+Next, use the shared ledger for editable monthly budgets and bill scheduling. Verify that changing a limit immediately updates Plan and Home and that settling a bill never reserves its amount twice.
+
+Each phase includes tests and a reviewed Git checkpoint. Start integration as soon as each contract is available.
 
 | Phase | Dependencies and work | Exit evidence |
 |---|---|---|
-| 1. Personal workflows | Extend the shared repository with in-memory commands. Build Track entry, edits, corrections, filters, categories and details. Connect Home actions. Add budget, bill, insurance and simulated Pay forms. Show Coach availability honestly. | One edit updates Track, Home and Plan. Empty, loading, failure, retry, keyboard and narrow-screen flows pass. |
+| 1. Personal workflows | Keep the transaction regression suite green. Add budget, bill, insurance and simulated Pay forms. Show Coach availability honestly. | One edit updates Track, Home and Plan. Empty, loading, failure, retry, keyboard and narrow-screen flows pass. |
 | 2. Service and identity | Agree on money, error and ownership contracts. Implement FastAPI sessions, profile authorisation, validation and documented REST commands. | Endpoint tests reject foreign resources and duplicate writes. No private data in logs. |
 | 3. Persistence | Map contracts to PostgreSQL using SQLAlchemy and versioned Alembic migrations. Add constraints, transactions, indexes and synthetic fixtures. | Restart, migration, rollback or recovery, cross-profile and restore tests pass. |
 | 4. Financial management | Connect API repositories. Add account reconciliation, refund corrections, transfers, budget allocations, targets, schedules, alerts, simulated payments and private policy documents. | Reconcile ledger, budgets, settled bills and simulator through restart and retry. Simulations never move real funds. |

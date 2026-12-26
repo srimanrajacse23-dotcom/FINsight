@@ -4,49 +4,48 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/constants/app_spacing.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../../app/routes.dart';
+import '../../../finance/domain/ledger.dart';
+import '../transaction_dialog.dart';
+
 class QuickActions extends StatelessWidget {
-  const QuickActions({super.key});
-
-  void _showDemoMessage(BuildContext context, String action) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            '$action is a demo action. No real money is transferred.',
-          ),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.forestDeep,
-        ),
-      );
-  }
-
+  const QuickActions({super.key, required this.snapshot});
+  final FinancialSnapshot snapshot;
   @override
   Widget build(BuildContext context) {
     final actions = [
       _QuickActionData(
-        label: 'Send',
-        icon: Icons.arrow_upward_rounded,
-        color: AppColors.forest,
-        background: AppColors.mint,
-      ),
-      _QuickActionData(
-        label: 'Receive',
+        label: 'Add Income',
         icon: Icons.arrow_downward_rounded,
         color: AppColors.positive,
         background: AppColors.positiveSoft,
-      ),
-      _QuickActionData(
-        label: 'Bills',
-        icon: Icons.receipt_long_outlined,
-        color: AppColors.gold,
-        background: AppColors.goldSoft,
+        onTap: () => openTransaction(context, snapshot, TransactionType.income),
       ),
       _QuickActionData(
         label: 'Add Expense',
         icon: Icons.add_rounded,
-        color: AppColors.forestMid,
-        background: AppColors.surface,
+        color: AppColors.expense,
+        background: AppColors.expenseSoft,
+        onTap: () =>
+            openTransaction(context, snapshot, TransactionType.expense),
+      ),
+      _QuickActionData(
+        label: 'History',
+        icon: Icons.receipt_long_outlined,
+        color: AppColors.forest,
+        background: AppColors.mint,
+        onTap: () =>
+            context.go(AppRoutes.profileTab('personal', AppRoutes.tabTrack)),
+      ),
+      _QuickActionData(
+        label: 'What if',
+        icon: Icons.calculate_outlined,
+        color: AppColors.warningText,
+        background: AppColors.goldSoft,
+        onTap: () =>
+            context.go(AppRoutes.profileTab('personal', AppRoutes.tabPlan)),
       ),
     ];
 
@@ -57,7 +56,7 @@ class QuickActions extends StatelessWidget {
           Expanded(
             child: _QuickActionButton(
               action: actions[index],
-              onTap: () => _showDemoMessage(context, actions[index].label),
+              onTap: actions[index].onTap,
             ),
           ),
         ],
@@ -69,11 +68,13 @@ class QuickActions extends StatelessWidget {
 class _QuickActionData {
   const _QuickActionData({
     required this.label,
+    required this.onTap,
     required this.icon,
     required this.color,
     required this.background,
   });
 
+  final VoidCallback onTap;
   final String label;
   final IconData icon;
   final Color color;
@@ -109,7 +110,7 @@ class _QuickActionButton extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 action.label,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: AppTypography.caption.copyWith(

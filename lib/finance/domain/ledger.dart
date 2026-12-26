@@ -26,6 +26,8 @@ class Transaction {
     required DateTime date,
     required this.title,
     required this.category,
+    this.merchant = '',
+    this.revision = 0,
     this.destinationId,
     this.expenseId,
     this.occurrenceId,
@@ -43,7 +45,34 @@ class Transaction {
       throw ArgumentError('Invalid transaction');
     }
   }
-  final String id, accountId, title, category;
+  final String id, accountId, title, category, merchant;
+  final int revision;
+  bool get editable =>
+      status == TransactionStatus.posted &&
+      source != TransactionSource.recurring &&
+      (type == TransactionType.income || type == TransactionType.expense);
+  Transaction reverse() {
+    if (status != TransactionStatus.posted) {
+      throw StateError('Only posted transactions can be reversed');
+    }
+    return Transaction(
+      id: id,
+      accountId: accountId,
+      type: type,
+      amount: amount,
+      date: date,
+      title: title,
+      category: category,
+      merchant: merchant,
+      source: source,
+      expenseId: expenseId,
+      destinationId: destinationId,
+      occurrenceId: occurrenceId,
+      status: TransactionStatus.reversed,
+      revision: revision + 1,
+    );
+  }
+
   final String? destinationId, expenseId, occurrenceId;
   final DateTime date;
   final MonetaryAmount amount;
@@ -110,13 +139,14 @@ class FinancialSnapshot {
     this.budget,
     this.safeToSpend,
     this.recentTransactions,
+    this.history,
   );
   final FinancialProfile profile;
   final Map<String, MonetaryAmount> balances;
   final MonetaryAmount totalBalance, safeToSpend;
   final CashflowSummaryData cashflow;
   final BudgetData budget;
-  final List<Transaction> recentTransactions;
+  final List<Transaction> recentTransactions, history;
 
   /// All supplied records belong to a single profile. Reversed originals
   /// are excluded, restating history. Refunds reduce spend on the refund date.
@@ -137,11 +167,7 @@ class FinancialSnapshot {
       balances[a.id] = a.opening;
     }
     if (period.profileId != profile.id) throw ArgumentError('Foreign budget');
-    final entries = [...transactions]
-      ..sort((a, b) {
-        final order = b.date.compareTo(a.date);
-        return order == 0 ? a.id.compareTo(b.id) : order;
-      });
+    final entries = [...transactions]..sort(compareTransactions);
     final byId = {for (final t in entries) t.id: t};
     if (byId.length != entries.length) {
       throw ArgumentError('Duplicate transaction');
@@ -214,6 +240,12 @@ class FinancialSnapshot {
       budget,
       available - reserved,
       List.unmodifiable(posted),
+      List.unmodifiable(entries),
     );
   }
+}
+
+int compareTransactions(Transaction a, Transaction b) {
+  final order = b.date.compareTo(a.date);
+  return order == 0 ? a.id.compareTo(b.id) : order;
 }

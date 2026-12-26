@@ -1,6 +1,6 @@
 # FINsight — Unified Intelligent Financial Management Platform
 
-FINsight is a Flutter engineering project for understanding spending, commitments and affordability. The current application runs entirely on synthetic data. No money moves and no personal records are stored.
+FINsight is a Flutter engineering project for understanding spending, commitments and affordability. The current application runs entirely on synthetic data. No money moves and edits live only in memory until reload or restart.
 
 ## Run locally
 
@@ -18,11 +18,15 @@ For a release web build run `flutter build web --release`. Android, iOS and macO
 ## Try the Personal demo
 
 1. Select Personal. Home shows ₹1,84,250 from ₹1,60,700 opening balance plus ₹62,000 income less ₹38,450 spending.
-2. Choose See all to inspect seven posted transactions in Track. History is read-only.
+2. Choose See all to inspect seven initial transactions in Track. Search by description or merchant, combine filters, or change the date order.
 3. Open Plan. A ₹50,000 budget leaves ₹11,550. Reserving ₹1,750 for utilities leaves ₹9,800 safe to spend.
 4. Enter `12000.25`. The preview leaves ₹1,72,249.75 in the account and shows a ₹450.25 budget shortfall. It creates no record.
 
-Home quick actions and health score are illustrative. Pay, Coach and the other three profiles' tabs are placeholders. Authentication, durable records, intelligent categorisation, forecasts and live integrations are absent. No backend or model installation is needed.
+## Test a transaction
+
+From Home or Track choose Add Expense. Enter `500`, a description and optionally a merchant. Choose Bank or Cash, a category and a date. Save with today's date. Home now shows ₹1,83,750 balance and ₹38,950 expenses. Plan shows ₹11,050 of budget and ₹9,300 safe to spend. Open the record in Track to edit it or confirm Reverse. Reversal restores the totals and retains a marked record. Add Income credits the selected account.
+
+Use only fictional data. This demo has no persistence or backend integration. A page reload resets all changes. The health score is illustrative. Pay, Coach and the other three profiles' tabs are placeholders. Authentication, durable records, intelligent categorisation, forecasts and live integrations are absent. No backend or model installation is needed.
 
 ## Engineering references
 

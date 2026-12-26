@@ -100,14 +100,16 @@ class TransactionTile extends StatelessWidget {
                   children: [
                     Text(
                       transaction.title,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.subtitle.copyWith(fontSize: 14),
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${transaction.category} · $date',
-                      maxLines: 1,
+                      transaction.status == TransactionStatus.posted
+                          ? '${transaction.category} · $date'
+                          : '${transaction.status.name.toUpperCase()} · $date',
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.caption,
                     ),
@@ -115,13 +117,23 @@ class TransactionTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Text(
-                '$sign${formatRupees(transaction.amount)}',
-                maxLines: 1,
-                style: AppTypography.subtitle.copyWith(
-                  color: color,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 128),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '$sign${formatRupees(transaction.amount)}',
+                    maxLines: 1,
+                    style: AppTypography.subtitle.copyWith(
+                      decoration:
+                          transaction.status == TransactionStatus.reversed
+                          ? TextDecoration.lineThrough
+                          : null,
+                      color: color,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
             ],

@@ -15,12 +15,18 @@ class WhatIfScreen extends StatefulWidget {
 }
 
 class _WhatIfScreenState extends State<WhatIfScreen> {
-  String amount = '';
+  final input = TextEditingController();
+  @override
+  void dispose() {
+    input.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return FinancialView(
       builder: (data, demo) {
+        final amount = input.text;
         final cost = parseAmount(amount);
         final result = cost == null ? null : PurchaseImpact(data, cost);
         return SingleChildScrollView(
@@ -46,7 +52,8 @@ class _WhatIfScreenState extends State<WhatIfScreen> {
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          onChanged: (value) => setState(() => amount = value),
+                          controller: input,
+                          onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
                             labelText: 'Purchase amount',
                             prefixText: '₹ ',

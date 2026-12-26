@@ -9,14 +9,24 @@ ProfileType is a pure Dart enum. FinsightProfile adds UI metadata. The selection
 ## Read path
 
 1. `lib/finance/state/finance.dart` binds a profile-scoped FinanceRepository. The only implementation, `data/demo_repository.dart`, seeds a synthetic monthly ledger once per provider lifetime. Replacing this binding is the integration point for an API adapter.
-2. The five asynchronous read contracts in `domain/repositories.dart` expose accounts, transactions, budget, bill occurrences and a consistent snapshot. Their aggregate ensures the reads use the same profile. There are no write methods yet.
+2. The five asynchronous repository contracts in `domain/repositories.dart` expose accounts, transactions, budget, bill occurrences and a consistent snapshot. Their aggregate ensures the reads use the same profile. TransactionRepository also accepts explicit create, edit and reverse commands.
 3. `domain/ledger.dart` validates references and builds immutable balance and posted-history collections. The current implementation reads the entire small ledger, sorts newest first with ID as tie-breaker and calculates monthly cash flow.
 4. Riverpod caches the same snapshot for all three tabs. FinancialView presents loading, data or a retry action. The simulator keeps only text input locally. Refresh invalidates the snapshot. Recreate the demo repository to change the seeded month.
-5. Home shows five rows and See all opens Track with the full posted list. Plan passes the shared snapshot to PurchaseImpact without writing a transaction. The illustrative health card is gated on demo mode.
+5. Home shows five rows and See all opens Track with all statuses, including reversals. Plan passes the shared snapshot to PurchaseImpact without writing a transaction. The illustrative health card is gated on demo mode.
+
+## Milestone 01 command path
+
+Home and Track open the same transaction dialog. The widget owns only input, validation feedback and a per-form request key. TransactionDraft enforces allowed income or expense categories, a required description, optional merchant, a positive INR amount and dates from 1900 through today. Bank and Cash share the Personal ledger. A backdated entry outside the seeded month affects the account but does not change current-month spending.
+
+Riverpod's transactionCommandsProvider serialises submissions by rejecting overlapping requests. DemoRepository checks create keys and compares revisions for edits and reversals. It validates a candidate ledger synchronously before replacing the previous list. Failures preserve the last snapshot. Success invalidates snapshotProvider and refreshes Home, Track and Plan together. Reversals remain in history with the original amount and an incremented revision. No destructive delete or repeated reversal is available.
+
+TransactionQuery is shared by repository lookups and local history display. It combines case-insensitive text, account, category, type and date predicates. The inclusive date picker maps to local midnight through the next calendar day exclusive. Date and ID determine stable ordering. Keep selection and sorting local until server pagination is introduced.
+
+The demo repository lasts one ProviderScope lifetime. A future FastAPI adapter must apply request keys and expected revisions atomically in the authenticated profile, enforce ownership, and publish consistent summary and history reads. Local guards cannot provide cross-device concurrency control.
 
 ## Accounting contract
 
-- MonetaryAmount represents INR only. Store signed integer paise within ±9,007,199,254,740,991 including intermediate results for exact web interchange. Parse up to ten whole digits and two fractional digits for purchases. Reject excess precision, signs and grouping separators. No implicit rounding or currency conversion. Use explicit INR codes on the wire, Python integers and PostgreSQL BIGINT with matching checks. Reject unsupported currencies.
+- MonetaryAmount represents INR only. Store signed integer paise within ±9,007,199,254,740,991 including intermediate results for exact web interchange. Parse up to ten whole digits and two fractional digits for transactions and purchases. Reject excess precision, signs and grouping separators. No implicit rounding or currency conversion. Use explicit INR codes on the wire, Python integers and PostgreSQL BIGINT with matching checks. Reject unsupported currencies.
 - Transaction values are positive. Opening balances, net amounts and shortfalls may be signed. Only posted entries move money. Pending and failed rows remain available in repository history. Reversed status removes the original effect retrospectively. Resolve linked refunds before reversing their original.
 - Income credits the account. Expense debits it. A single transfer debits its source and credits a distinct owned destination without affecting income or spending. A refund must link to a posted expense on the same account at or before the refund date. Cumulative refunds cannot exceed the original. Reduce spending on the refund date, even if that produces negative period spend.
 - Store UTC instants. Construct the demo month from device-local calendar boundaries, inclusive start and exclusive end. Use all posted entries for balances, only period entries for cash flow. Future adapters must supply posted history as of the read time and keep scheduled entries unposted.
