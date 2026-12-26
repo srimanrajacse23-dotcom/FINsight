@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../core/models/finsight_profile.dart';
 import '../features/dashboard/dashboard_tab_placeholder.dart';
 import '../features/onboarding/onboarding_screen.dart';
+import '../features/personal/personal_home_screen.dart';
+import '../features/personal/plan/what_if_screen.dart';
 import '../features/profile_selection/profile_selection_screen.dart';
 import '../shared/navigation/app_shell.dart';
 import '../shared/navigation/dashboard_shell.dart';
@@ -61,6 +63,17 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                         path: tab.pathSegment,
                         name: 'dashboard-${profile.name}-${tab.name}',
                         builder: (context, state) {
+                          // Personal profile Home dashboard.
+                          if (profile == ProfileType.personal &&
+                              tab == DashboardTab.home) {
+                            return const PersonalHomeScreen();
+                          }
+
+                          if (profile == ProfileType.personal &&
+                              tab == DashboardTab.plan) {
+                            return const WhatIfScreen();
+                          }
+                          // Other tabs and profiles retain placeholders.
                           return DashboardTabPlaceholder(
                             tab: tab,
                             profile: profile,

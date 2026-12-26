@@ -1,5 +1,6 @@
 import 'package:finsight/app/routes.dart';
 import 'package:finsight/core/models/finsight_profile.dart';
+import 'package:finsight/features/personal/personal_home_screen.dart';
 import 'package:finsight/shared/components/finsight_primary_button.dart';
 import 'package:finsight/shared/navigation/dashboard_tab.dart';
 import 'package:flutter/material.dart';
@@ -53,9 +54,10 @@ void main() {
       currentPath(tester),
       AppRoutes.profileTab('personal', AppRoutes.tabHome),
     );
-    expectPlaceholder(ProfileType.personal, DashboardTab.home);
-    expect(find.text('Personal dashboard'), findsOneWidget);
-    expect(find.text('FINsight · Simulated environment'), findsOneWidget);
+
+    expectDashboardDestination(ProfileType.personal, DashboardTab.home);
+
+    expect(find.byType(PersonalHomeScreen), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

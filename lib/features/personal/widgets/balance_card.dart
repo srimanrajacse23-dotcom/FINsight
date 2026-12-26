@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+
+import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_typography.dart';
+import '../../../core/constants/app_spacing.dart';
+import '../data/personal_dashboard_data.dart';
+
+class BalanceCard extends StatefulWidget {
+  const BalanceCard({
+    super.key,
+    required this.totalBalance,
+    required this.safeToSpend,
+    this.initiallyVisible = true,
+  });
+
+  final double totalBalance;
+  final double safeToSpend;
+  final bool initiallyVisible;
+
+  @override
+  State<BalanceCard> createState() => _BalanceCardState();
+}
+
+class _BalanceCardState extends State<BalanceCard> {
+  late bool _isBalanceVisible;
+
+  @override
+  void initState() {
+    super.initState();
+    _isBalanceVisible = widget.initiallyVisible;
+  }
+
+  String _displayAmount(double amount) {
+    return _isBalanceVisible ? formatRupees(amount) : '₹ ••••••';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      decoration: BoxDecoration(
+        gradient: AppColors.heroGradient,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.forestDeep.withValues(alpha: 0.18),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.account_balance_wallet_outlined,
+                color: AppColors.textOnDarkMuted,
+                size: 18,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'Total balance',
+                  style: AppTypography.body.copyWith(
+                    color: AppColors.textOnDarkMuted,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: () {
+                  setState(() {
+                    _isBalanceVisible = !_isBalanceVisible;
+                  });
+                },
+                tooltip: _isBalanceVisible ? 'Hide balance' : 'Show balance',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  _isBalanceVisible
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  color: AppColors.textOnDark,
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              _displayAmount(widget.totalBalance),
+              maxLines: 1,
+              style: AppTypography.display.copyWith(
+                color: AppColors.textOnDark,
+                fontSize: 34,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Container(
+            height: 1,
+            color: AppColors.textOnDark.withValues(alpha: 0.16),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Safe to spend',
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.textOnDarkMuted,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        _displayAmount(widget.safeToSpend),
+                        maxLines: 1,
+                        style: AppTypography.title.copyWith(
+                          color: AppColors.textOnDark,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.textOnDark.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Text(
+                  'DEMO',
+                  style: AppTypography.overline.copyWith(
+                    color: AppColors.textOnDark,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            PersonalDashboardData.simulatedNote,
+            style: AppTypography.caption.copyWith(
+              color: AppColors.textOnDarkMuted,
+              fontSize: 10,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

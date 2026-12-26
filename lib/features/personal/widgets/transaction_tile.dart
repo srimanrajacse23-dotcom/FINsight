@@ -1,0 +1,120 @@
+import 'package:flutter/material.dart';
+
+import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_typography.dart';
+import '../../../core/constants/app_spacing.dart';
+import '../data/personal_dashboard_data.dart';
+import '../models/dashboard_transaction.dart';
+
+class TransactionTile extends StatelessWidget {
+  const TransactionTile({
+    super.key,
+    required this.transaction,
+    this.now,
+    this.onTap,
+  });
+
+  final DashboardTransaction transaction;
+  final DateTime? now;
+  final VoidCallback? onTap;
+
+  String _formatDate(DateTime date, DateTime reference) {
+    final transactionDay = DateTime(date.year, date.month, date.day);
+    final currentDay = DateTime(reference.year, reference.month, reference.day);
+
+    if (transactionDay == currentDay) return 'Today';
+
+    if (transactionDay == currentDay.subtract(const Duration(days: 1))) {
+      return 'Yesterday';
+    }
+
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    return '${date.day} ${months[date.month - 1]}'
+        '${date.year != reference.year ? ' ${date.year}' : ''}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isIncome = transaction.isIncome;
+    final color = isIncome ? AppColors.positive : AppColors.expense;
+    final backgroundColor = isIncome
+        ? AppColors.positiveSoft
+        : AppColors.expenseSoft;
+
+    final icon = isIncome
+        ? Icons.arrow_downward_rounded
+        : Icons.arrow_upward_rounded;
+
+    final sign = isIncome ? '+' : '−';
+    final date = _formatDate(transaction.date, now ?? DateTime.now());
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: backgroundColor,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Icon(icon, color: color, size: 21),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      transaction.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.subtitle.copyWith(fontSize: 14),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${transaction.category} · $date',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                '$sign${formatRupees(transaction.amount, decimals: 2)}',
+                maxLines: 1,
+                style: AppTypography.subtitle.copyWith(
+                  color: color,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

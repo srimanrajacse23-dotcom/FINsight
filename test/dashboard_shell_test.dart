@@ -1,6 +1,7 @@
 import 'package:finsight/app/routes.dart';
 import 'package:finsight/core/models/finsight_profile.dart';
 import 'package:finsight/features/dashboard/dashboard_tab_placeholder.dart';
+import 'package:finsight/features/personal/personal_home_screen.dart';
 import 'package:finsight/shared/navigation/dashboard_shell.dart';
 import 'package:finsight/shared/navigation/dashboard_tab.dart';
 import 'package:flutter/widgets.dart';
@@ -22,13 +23,12 @@ void main() {
           initialLocation: AppRoutes.profileDashboard(profile.name),
         );
 
-        // Bare route redirects to Home.
         expect(currentPath(tester), _tabPath(profile, DashboardTab.home));
 
         for (final tab in DashboardTab.values) {
           await tapTab(tester, tab);
 
-          expectPlaceholder(profile, tab);
+          expectDashboardDestination(profile, tab);
           expect(currentPath(tester), _tabPath(profile, tab));
           expect(selectedNavIndex(tester), tab.index);
           expect(tester.takeException(), isNull);
@@ -51,9 +51,10 @@ void main() {
       ]) {
         await tapTab(tester, tab);
 
-        expectPlaceholder(ProfileType.freelancer, tab);
+        expectDashboardDestination(ProfileType.freelancer, tab);
         expect(currentPath(tester), _tabPath(ProfileType.freelancer, tab));
       }
+
       expect(tester.takeException(), isNull);
     });
 
@@ -69,14 +70,23 @@ void main() {
       await tapTab(tester, DashboardTab.track);
       await tapTab(tester, DashboardTab.home);
 
-      // Home, Pay and Track are all kept in the IndexedStack, while only
-      // the active one is visible.
+      // Personal Home is a real screen. Pay and Track are
+      // retained as placeholders in the IndexedStack.
+      expect(
+        find.byType(PersonalHomeScreen, skipOffstage: false),
+        findsOneWidget,
+      );
+
       expect(
         find.byType(DashboardTabPlaceholder, skipOffstage: false),
-        findsAtLeastNWidgets(3),
+        findsNWidgets(2),
       );
-      expect(find.byType(DashboardTabPlaceholder), findsOneWidget);
-      expectPlaceholder(ProfileType.personal, DashboardTab.home);
+
+      expect(find.byType(DashboardTabPlaceholder), findsNothing);
+      expect(find.byType(PersonalHomeScreen), findsOneWidget);
+
+      expectDashboardDestination(ProfileType.personal, DashboardTab.home);
+
       expect(tester.takeException(), isNull);
     });
   });
@@ -92,7 +102,7 @@ void main() {
         );
 
         expect(currentPath(tester), _tabPath(profile, DashboardTab.home));
-        expectPlaceholder(profile, DashboardTab.home);
+        expectDashboardDestination(profile, DashboardTab.home);
         expect(tester.takeException(), isNull);
       });
     }
@@ -110,6 +120,7 @@ void main() {
         expect(currentPath(tester), AppRoutes.profileSelection);
         expect(find.text('Choose your profile'), findsOneWidget);
         expect(find.byType(DashboardTabPlaceholder), findsNothing);
+        expect(find.byType(PersonalHomeScreen), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
@@ -120,7 +131,7 @@ void main() {
           await pumpFinSight(tester, initialLocation: _tabPath(profile, tab));
 
           expect(currentPath(tester), _tabPath(profile, tab));
-          expectPlaceholder(profile, tab);
+          expectDashboardDestination(profile, tab);
           expect(selectedNavIndex(tester), tab.index);
           expect(tester.takeException(), isNull);
         });
@@ -139,8 +150,10 @@ void main() {
         await tapTab(tester, tab);
 
         expect(currentPath(tester), _tabPath(ProfileType.merchant, tab));
-        expectPlaceholder(ProfileType.merchant, tab);
+
+        expectDashboardDestination(ProfileType.merchant, tab);
       }
+
       expect(tester.takeException(), isNull);
     });
   });
@@ -189,16 +202,19 @@ void main() {
 
       await tapTab(tester, DashboardTab.pay);
       await tapTab(tester, DashboardTab.coach);
-      expectPlaceholder(ProfileType.personal, DashboardTab.coach);
+
+      expectDashboardDestination(ProfileType.personal, DashboardTab.coach);
 
       // Switch to Business.
       await tester.tap(find.byKey(DashboardShell.switchProfileKey));
       await tester.pumpAndSettle();
+
       expect(find.text('Choose your profile'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Business'));
       await tester.tap(find.text('Business'));
       await tester.pumpAndSettle();
+
       await tester.ensureVisible(find.text('Continue'));
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
@@ -207,19 +223,22 @@ void main() {
         currentPath(tester),
         _tabPath(ProfileType.business, DashboardTab.home),
       );
-      expectPlaceholder(ProfileType.business, DashboardTab.home);
+
+      expectDashboardDestination(ProfileType.business, DashboardTab.home);
+
       expect(
         tester.widget<Text>(find.byKey(DashboardShell.profileLabelKey)).data,
         'Business',
       );
 
-      // Tabs visited under Personal must not leak into Business.
       for (final tab in [DashboardTab.pay, DashboardTab.coach]) {
         await tapTab(tester, tab);
 
         expect(currentPath(tester), _tabPath(ProfileType.business, tab));
-        expectPlaceholder(ProfileType.business, tab);
+
+        expectDashboardDestination(ProfileType.business, tab);
       }
+
       expect(tester.takeException(), isNull);
     });
   });
