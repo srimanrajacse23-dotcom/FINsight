@@ -12,13 +12,18 @@ import '../../shared/widgets/finsight_section_card.dart';
 import 'widgets/category_chart.dart';
 import 'widgets/coach_art.dart';
 
-class CoachScreen extends StatefulWidget {
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../auth/session.dart';
+import '../../finance/state/intelligence.dart';
+
+class CoachScreen extends ConsumerStatefulWidget {
   const CoachScreen({super.key});
   @override
-  State<CoachScreen> createState() => _CoachState();
+  ConsumerState<CoachScreen> createState() => _CoachState();
 }
 
-class _CoachState extends State<CoachScreen> {
+class _CoachState extends ConsumerState<CoachScreen> {
   final answerKey = GlobalKey();
   final input = TextEditingController();
   final history = <(String, String)>[];
@@ -28,10 +33,33 @@ class _CoachState extends State<CoachScreen> {
     super.dispose();
   }
 
-  void ask(GuidanceService service, String value) {
+  bool busy = false;
+  String? error;
+  Future<void> ask(GuidanceService service, String value) async {
+    if (busy) return;
     if (value.trim().isEmpty) return;
     setState(() {
-      history.insert(0, (value.trim(), service.answer(value)));
+      busy = true;
+      error = null;
+    });
+    String response;
+    try {
+      response = backendMode
+          ? await ref.read(intelligenceProvider).ask(value.trim())
+          : service.answer(value);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          busy = false;
+          error = 'Could not get an answer. Try again.';
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      history.insert(0, (value.trim(), response));
       input.clear();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final target = answerKey.currentContext;
@@ -43,7 +71,7 @@ class _CoachState extends State<CoachScreen> {
   @override
   Widget build(BuildContext context) => FinancialView(
     builder: (data, demo) {
-      final service = Insights(data);
+      final service = Insights(data, includeDemoForecast: demo);
       return SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Center(
@@ -84,6 +112,8 @@ class _CoachState extends State<CoachScreen> {
                     () => ask(service, 'How much did I save?'),
                   ),
                 ]),
+                if (busy) const LinearProgressIndicator(),
+                if (error != null) Text(error!),
                 if (history.isNotEmpty)
                   Semantics(
                     key: answerKey,
@@ -133,6 +163,13 @@ class _CoachState extends State<CoachScreen> {
                             'Can I afford ₹10,000?',
                             'What bills are upcoming?',
                             'Spending forecast',
+                            if (backendMode) ...[
+                              'How much can I safely save?',
+                              'Which category is increasing?',
+                              'What changed last month?',
+                              'How can I improve my health score?',
+                              'Any unusual patterns?',
+                            ],
                           ])
                             ActionChip(
                               label: Text(q, maxLines: 4),
@@ -146,6 +183,7 @@ class _CoachState extends State<CoachScreen> {
                 ),
                 TextField(
                   controller: input,
+                  enabled: !busy,
                   maxLength: 200,
                   onSubmitted: (v) => ask(service, v),
                   decoration: InputDecoration(

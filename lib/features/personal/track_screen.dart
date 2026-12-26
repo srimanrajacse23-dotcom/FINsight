@@ -10,6 +10,8 @@ import 'transaction_dialog.dart';
 import 'widgets/category_chart.dart';
 import 'widgets/recent_transactions.dart';
 
+import 'reports.dart';
+
 class TrackScreen extends StatefulWidget {
   const TrackScreen({super.key});
   @override
@@ -99,6 +101,7 @@ class _TrackState extends State<TrackScreen> {
               children: [
                 const Text('Transactions', style: AppTypography.headline),
                 if (demo) const Text(demoNote, style: AppTypography.caption),
+                if (!demo) const ReportLink(),
                 ExpansionTile(
                   leading: const Icon(Icons.donut_large_rounded),
                   title: const Text('Monthly spending'),

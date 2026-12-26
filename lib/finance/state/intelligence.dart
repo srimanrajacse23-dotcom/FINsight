@@ -1,0 +1,19 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../auth/session.dart';
+import '../data/intelligence.dart';
+import 'finance.dart';
+
+final intelligenceProvider = Provider(
+  (ref) => IntelligenceRepository(ref.watch(apiProvider)),
+);
+final reportProvider = FutureProvider.autoDispose.family<Report, String>(
+  (ref, filter) async {
+    final repo = ref.watch(intelligenceProvider);
+    await ref.watch(snapshotProvider.future);
+    if (!ref.mounted) throw StateError('Report closed');
+    return repo.overview(filter);
+  },
+  dependencies: [snapshotProvider],
+  retry: (_, _) => null,
+);

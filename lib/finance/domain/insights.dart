@@ -8,7 +8,8 @@ abstract interface class GuidanceService {
 
 /// Local, deterministic session analytics. No network or external inference.
 class Insights implements GuidanceService {
-  Insights(this.data);
+  Insights(this.data, {this.includeDemoForecast = true});
+  final bool includeDemoForecast;
   final FinancialSnapshot data;
   late final current = data.period.start.toLocal();
   late final categories =
@@ -102,7 +103,7 @@ class Insights implements GuidanceService {
           '${g.name} · ${formatRupees(g.saved)} saved of ${formatRupees(g.target)}.',
       if (categories.isNotEmpty && categories.first.value.minor > 0)
         'A 5% reduction in ${categories.first.key} would free about ${formatRupees(MonetaryAmount(categories.first.value.minor ~/ 20))}.',
-      ?forecast,
+      if (includeDemoForecast) ?forecast,
     ];
   }
 

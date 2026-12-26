@@ -12,6 +12,9 @@ import '../../../shared/widgets/financial_view.dart';
 import '../../../shared/widgets/finsight_section_card.dart';
 import 'planning_sections.dart';
 
+import '../reports.dart';
+import 'scenarios.dart';
+
 class WhatIfScreen extends StatefulWidget {
   const WhatIfScreen({super.key, this.section = PlanSection.purchase});
   final PlanSection section;
@@ -91,6 +94,8 @@ class _WhatIfScreenState extends State<WhatIfScreen> {
                   ],
                   if (section != 0)
                     PlanningSections(data, section)
+                  else if (!demo)
+                    Scenarios(key: ObjectKey(data))
                   else ...[
                     const Text(
                       'What if I buy it?',
@@ -164,6 +169,10 @@ class _WhatIfScreenState extends State<WhatIfScreen> {
                         ],
                       ),
                     ),
+                  ],
+                  if (!demo) ...[
+                    const SizedBox(height: 16),
+                    const Highlights(plan: true),
                   ],
                 ],
               ),

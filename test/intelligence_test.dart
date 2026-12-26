@@ -1,0 +1,170 @@
+import 'dart:convert';
+
+import 'package:finsight/auth/api_client.dart';
+import 'package:finsight/features/personal/reports.dart';
+import 'package:finsight/finance/data/intelligence.dart';
+import 'package:finsight/finance/domain/money.dart';
+import 'package:finsight/finance/state/intelligence.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+Json sample() => {
+  'start': '2026-02-01',
+  'end': '2026-02-15',
+  'prior': '2026-01-01',
+  'summary': {
+    'count': 2,
+    'income': 10000,
+    'expenses': 2500,
+    'net': 7500,
+    'savings_rate': 7500,
+  },
+  'previous': {'income': 0, 'expenses': 0, 'net': 0},
+  'comparisons': {
+    for (final k in ['income', 'expenses', 'net'])
+      k: {'direction': 'up', 'change': 100},
+  },
+  'categories': [
+    {'label': 'Cafe', 'value': 2500, 'share': 10000},
+  ],
+  'merchants': [
+    {'label': 'Baker', 'value': 2500, 'count': 1, 'average': 2500},
+  ],
+  'months': [],
+  'calendar': [],
+  'largest': [],
+  'averages': <String, dynamic>{},
+  'classification': <String, dynamic>{},
+  'commitments': [],
+  'forecast': {
+    'estimates': {
+      'Monthly expenses': {'low': 3000, 'value': 4000, 'high': 5000},
+    },
+    'categories': <String, dynamic>{},
+    'history': [],
+    'confidence': 'limited',
+    'explanation': 'Synthetic evidence',
+    'through': '2026-02-28',
+  },
+  'health': {'score': 72, 'factors': [], 'method': 'Available factors'},
+  'insights': [
+    {
+      'id': 'x',
+      'level': 'warning',
+      'title': 'Review budget',
+      'description': 'Forecast above limit',
+      'action': 'Review next bill',
+      'confidence': 'limited',
+      'saved': false,
+    },
+  ],
+};
+
+void main() {
+  test(
+    'report mapping supports signed paise, missing baselines and estimates',
+    () {
+      final report = Report.decode(sample());
+      expect(report.estimate, '₹40.00');
+      expect(report.distribution.single.value.minor, 2500);
+      expect(report.series['Merchants']!.single.label, 'Baker');
+      expect(
+        report.series['Income vs expenses']!.first.detail,
+        contains('no positive baseline'),
+      );
+      expect(percent(-1234), '−12.34%');
+      expect(rupees(-2500), '-₹25.00');
+    },
+  );
+  test('report and coach requests use authenticated session without owner payloads', () async {
+    final api = ApiClient(
+      'https://example.test',
+      client: MockClient((r) async {
+        if (r.url.path.endsWith('login')) {
+          return http.Response(
+            jsonEncode({
+              'access': 'access',
+              'user': {'id': 'u'},
+            }),
+            200,
+          );
+        }
+        expect(r.headers['Authorization'], 'Bearer access');
+        if (r.method == 'GET') {
+          expect(r.url.queryParameters['period'], 'week');
+          return http.Response(jsonEncode(sample()), 200);
+        }
+        if (r.url.path.endsWith('query')) {
+          expect(jsonDecode(r.body), {'question': 'Where did it go?'});
+          return http.Response(jsonEncode({'answer': 'Baker'}), 200);
+        }
+        expect(jsonDecode(r.body), {'amount': 1099, 'kind': 'savings'});
+        return http.Response(
+          jsonEncode({
+            'verdict': 'Affordable',
+            'reason': 'Available',
+            'values': {'Cash': 2000},
+          }),
+          200,
+        );
+      }),
+    );
+    await api.login('user@example.com', 'test');
+    final repo = IntelligenceRepository(api);
+    expect((await repo.overview('week')).net, '₹75.00');
+    expect(await repo.ask('Where did it go?'), 'Baker');
+    expect(
+      (await repo.simulate('savings', MonetaryAmount(1099))).values['Cash'],
+      '₹20.00',
+    );
+  });
+  for (final width in [320.0, 1200.0]) {
+    testWidgets('reports at $width show forecast, insights and switch filter', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(Size(width, 740));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final filters = <String>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            reportProvider.overrideWith((ref, key) async {
+              filters.add(key);
+              await Future<void>.delayed(const Duration(milliseconds: 30));
+              return Report.decode(sample());
+            }),
+          ],
+          child: const MaterialApp(home: ReportsScreen()),
+        ),
+      );
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Review next bill'), findsOneWidget);
+      expect(find.textContaining('₹40.00'), findsOneWidget);
+      await tester.tap(find.text('Week'));
+      await tester.pumpAndSettle();
+      expect(filters, ['month', 'week']);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('failed report exposes retry without a synthetic fallback', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          reportProvider.overrideWith(
+            (ref, key) async => throw StateError('offline'),
+          ),
+        ],
+        child: const MaterialApp(home: ReportsScreen()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pump();
+    expect(find.text('Report unavailable · Retry'), findsOneWidget);
+  });
+}

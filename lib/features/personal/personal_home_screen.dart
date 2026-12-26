@@ -18,6 +18,8 @@ import 'widgets/overview.dart';
 import 'widgets/quick_actions.dart';
 import 'widgets/recent_transactions.dart';
 
+import 'reports.dart';
+
 class PersonalHomeScreen extends StatelessWidget {
   const PersonalHomeScreen({super.key, this.now});
 
@@ -28,7 +30,7 @@ class PersonalHomeScreen extends StatelessWidget {
     final currentTime = now ?? DateTime.now();
     return FinancialView(
       builder: (dashboard, demo) {
-        final insights = Insights(dashboard);
+        final insights = Insights(dashboard, includeDemoForecast: demo);
         return SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           child: Center(
@@ -66,13 +68,16 @@ class PersonalHomeScreen extends StatelessWidget {
 
                     const SizedBox(height: AppSpacing.xl),
 
-                    FinancialHealthCard(
-                      health: HealthScoreData(
-                        insights.score,
-                        'Illustrative',
-                        insights.explanation,
+                    if (!demo)
+                      const Highlights()
+                    else
+                      FinancialHealthCard(
+                        health: HealthScoreData(
+                          insights.score,
+                          'Illustrative',
+                          insights.explanation,
+                        ),
                       ),
-                    ),
                     const SizedBox(height: AppSpacing.lg),
                     CashflowSummary(cashflow: dashboard.cashflow),
 
