@@ -338,3 +338,94 @@ def test_management_and_validation(user):
         == 409
     )
     assert not ok(c.get("insurance"))
+
+
+def test_intelligence_lifecycle(user):
+    from app.ledger import shift, zone
+
+    c, _ = user
+    route = "analytics/overview"
+    assert client().get(route).status_code == 401
+    assert ok(c.get(route))["health"]["score"] is None
+    assert c.get(route + "?period=custom").status_code == 422
+    a = account(c)
+    b = account(c, "Wallet")
+    first = datetime.now(zone).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    for i in range(1, 4):
+        for day, amount, kind in [
+            (1, 100000, "income"),
+            (4, 2000, "expense"),
+            (16, 1000, "expense"),
+            (30, 5000, "expense"),
+        ]:
+            ok(
+                c.post(
+                    "transactions",
+                    json=dict(
+                        account=a,
+                        kind=kind,
+                        amount=amount,
+                        date=shift(first, -i, day).isoformat(),
+                        category="Shopping",
+                        merchant="Cafe",
+                        description="Fixture",
+                    ),
+                )
+            )
+    entry(c, a, 100000, "income")
+    e = entry(c, a, 30000, merchant="Market")
+    entry(c, a, 1000, "refund", expense=e["id"])
+    entry(c, a, 100, "transfer", destination=b)
+    entry(c, a, 2000, status="pending")
+    entry(c, a, 2000, status="failed")
+    x = entry(c, a, 5000)
+    ok(c.post("transactions/" + x["id"] + "/reverse?revision=0"))
+    ok(c.post("budgets", json=dict(amount=25000, allocations={"Other": 20000})))
+    r = ok(c.get(route))
+    assert (
+        r["summary"]["expenses"]
+        == 29000
+        == sum(v["value"] for v in r["categories"])
+        == sum(v["value"] for v in r["merchants"])
+    )
+    assert r["merchants"][0]["label"] == "Market"
+    assert r["forecast"]["history"][0]["expenses"] == 8000
+    assert r["health"] == ok(c.get(route))["health"]
+    alert = next(i for i in r["insights"] if i["level"] == "critical")
+    path = "intelligence/insights/" + alert["id"]
+    ok(c.post(path + "/save"))
+    assert len(ok(c.get("intelligence/saved"))) == 1
+    other = client()
+    login(other, register(other))
+    assert not ok(other.get(route))["summary"]["count"]
+    assert not ok(other.get("intelligence/saved"))
+    assert other.post(path + "/dismiss").status_code == 404
+    ok(c.post(path + "/dismiss"))
+    assert alert["id"] not in str(ok(c.get("intelligence/insights")))
+    before = ok(c.get("snapshot"))
+    for kind in [
+        "purchase",
+        "recurring",
+        "commitment",
+        "savings",
+        "income_gain",
+        "income_loss",
+        "unexpected",
+    ]:
+        assert (
+            ok(c.post("what-if/simulate", json=dict(kind=kind, amount=123)))["values"][
+                "Balance now"
+            ]
+            == r["balance"]
+        )
+    assert ok(c.get("snapshot")) == before
+    assert (
+        "290.00"
+        in ok(c.post("coach/query", json={"question": "How much did I spend?"}))[
+            "answer"
+        ]
+    )
+    entry(c, a, 100)
+    assert ok(c.get(route))["summary"]["expenses"] == 29100
+    for period in ["week", "quarter", "year"]:
+        assert ok(c.get(route + "?period=" + period))["summary"]["expenses"] >= 29100

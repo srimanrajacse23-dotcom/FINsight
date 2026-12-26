@@ -1,0 +1,203 @@
+from datetime import date, datetime
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..models import insight_history
+from ..repository import Store
+from ..schemas import Amount, Input
+from .coach import answer, simulate
+from .context import build
+
+router = APIRouter()
+
+
+class Metric(BaseModel):
+    income: int
+    expenses: int
+    net: int
+    savings_rate: int | None
+    count: int
+
+
+class Item(BaseModel):
+    id: str
+    title: str
+    kind: str
+    description: str
+    confidence: str
+    level: str
+    action: str
+    start: date
+    end: date
+    created: datetime
+    saved: bool
+
+
+class Comparison(BaseModel):
+    change: int
+    basis_points: int | None
+    direction: Literal["up", "down", "flat"]
+
+
+class Category(Comparison):
+    label: str
+    value: int
+    previous: int
+    limit: int | None
+    left: int | None
+    used: int | None
+    share: int | None
+
+
+class Merchant(Comparison):
+    label: str
+    value: int
+    previous: int
+    count: int
+    average: int | None
+
+
+class Estimate(BaseModel):
+    low: int
+    value: int
+    high: int
+
+
+class Forecast(BaseModel):
+    history: list[dict]
+    through: date
+    confidence: Literal["limited", "insufficient"]
+    explanation: str
+    estimates: dict[str, Estimate]
+    categories: dict[str, Estimate]
+
+
+class Factor(BaseModel):
+    label: str
+    value: int = Field(ge=0, le=100)
+    why: str
+    tip: str
+
+
+class Health(BaseModel):
+    score: int | None = Field(ge=0, le=100)
+    method: str
+    factors: list[Factor]
+
+
+class Report(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    start: date
+    end: date
+    prior: date
+    summary: Metric
+    previous: Metric
+    comparisons: dict[str, Comparison]
+    averages: dict[str, int]
+    highest: str | None
+    lowest: str | None
+    largest: list[dict]
+    classification: dict[str, int]
+    categories: list[Category]
+    merchants: list[Merchant]
+    forecast: Forecast | None = None
+    health: Health | None = None
+    balance: int | None = None
+    limit: int | None = None
+    reserved: int | None = None
+    earmarked: int | None = None
+    available: int | None = None
+    remaining: int | None = None
+    allowance: int | None = None
+    commitments: list[dict] = []
+    upcoming: list[dict] = []
+    calendar: list[dict]
+    months: list[dict]
+    insights: list[Item] = []
+
+
+class Question(Input):
+    question: str = Field(min_length=1, max_length=200)
+
+
+class Scenario(Input):
+    kind: Literal[
+        "purchase",
+        "recurring",
+        "commitment",
+        "savings",
+        "income_gain",
+        "income_loss",
+        "unexpected",
+    ]
+    amount: Amount
+
+
+class Result(BaseModel):
+    verdict: str
+    reason: str
+    values: dict[str, int | None]
+
+
+class Reply(BaseModel):
+    answer: str
+    source: str = "Calculated from posted records"
+
+
+@router.get("/analytics/overview", response_model=Report)
+def overview(
+    period: Literal["week", "month", "quarter", "year", "custom"] = "month",
+    start: date | None = None,
+    end: date | None = None,
+    s: Store = Depends(),
+):
+    try:
+        return build(s, period, start, end)
+    except ValueError:
+        raise HTTPException(422, "Check the report dates")
+
+
+@router.get("/intelligence/insights", response_model=list[Item])
+def feed(s: Store = Depends()):
+    return build(s)["insights"]
+
+
+@router.get("/intelligence/saved", response_model=list[Item])
+def saved(s: Store = Depends()):
+    return [
+        dict(r.payload, saved=True)
+        for r in s.rows(insight_history, insight_history.c.status == "saved")
+    ]
+
+
+@router.post("/intelligence/insights/{key}/{action}")
+def mark(
+    key: str, action: Literal["save", "dismiss"], s: Store = Depends()
+) -> dict[str, bool]:
+    old = s.one(insight_history, key, True)
+    item = next((i for i in build(s)["insights"] if i["id"] == key), None)
+    if not item and not old:
+        raise HTTPException(404, "Insight unavailable")
+    state = "saved" if action == "save" else "dismissed"
+    if old:
+        s.update(insight_history, key, status=state)
+    else:
+        s.add(
+            insight_history,
+            id=key,
+            payload=Item(**item).model_dump(mode="json"),
+            status=state,
+        )
+    return s.save({"ok": True})
+
+
+@router.post("/coach/query", response_model=Reply)
+def query(body: Question, s: Store = Depends()):
+    return Reply(answer=answer(build(s), body.question))
+
+
+@router.post("/what-if/simulate", response_model=Result)
+def scenario(body: Scenario, s: Store = Depends()):
+    return simulate(build(s), body.kind, body.amount)

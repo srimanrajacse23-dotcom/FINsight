@@ -197,3 +197,5 @@ payments = owned(
     UniqueConstraint("uid", "entry"),
 )
 Index("due_dates", bills.c.uid, bills.c.due)
+
+insight_history = owned("insight_history", col("payload", JSONB), state("saved"))

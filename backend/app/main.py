@@ -12,9 +12,10 @@ from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
 from . import api, auth
 from .database import engine
 from .documents import limit
+from .intelligence.api import router as intelligence
 
 app = FastAPI(title="FINsight", version="1.0")
-for routes in (auth.router, api.router):
+for routes in (auth.router, api.router, intelligence):
     app.include_router(routes, prefix="/api/v1")
 
 
