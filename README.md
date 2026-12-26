@@ -26,7 +26,14 @@ For a release web build run `flutter build web --release`. Android, iOS and macO
 
 From Home or Track choose Add Expense. Enter `500`, a description and optionally a merchant. Choose Bank or Cash, a category and a date. Save with today's date. Home now shows ₹1,83,750 balance and ₹38,950 expenses. Plan shows ₹11,050 of budget and ₹9,300 safe to spend. Open the record in Track to edit it or confirm Reverse. Reversal restores the totals and retains a marked record. Add Income credits the selected account.
 
-Use only fictional data. This demo has no persistence or backend integration. A page reload resets all changes. The health score is illustrative. Pay, Coach and the other three profiles' tabs are placeholders. Authentication, durable records, intelligent categorisation, forecasts and live integrations are absent. No backend or model installation is needed.
+Use only fictional data. This demo has no persistence or backend integration. A page reload resets all changes. No backend or model installation is needed. Business, Freelancer and Merchant remain placeholders.
+
+## Explore the other Personal workflows
+
+- **Home** shows account histories, cash flow, budget progress, commitments and an illustrative four-factor score. Missing trend months are marked as missing.
+- **Pay** simulates a transfer to a demo recipient as a spending transaction. Review, confirm or cancel. Dismiss review to keep the request pending. The initially empty Cash account demonstrates failure without a debit. Reverse a completed payment from history.
+- **Plan** starts on What if. Use Budgets for the current month and optional category allocations. Bills supports editing and simulated settlement. Goals reserves contributions inside the existing balance. Insurance holds fictional policy metadata and one optional PNG or JPEG per policy, up to 3 MiB and 16 megapixels. Never attach private documents.
+- **Coach** answers supported spending, savings, budget, category, purchase and commitment questions using local calculations. Answers capture the figures when asked. A three-month average estimate appears only with spending records in each preceding month. No trained AI is running.
 
 ## Engineering references
 
