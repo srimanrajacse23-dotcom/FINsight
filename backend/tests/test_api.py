@@ -1,0 +1,340 @@
+import io
+import secrets
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+
+import jwt
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+from sqlalchemy import select
+
+from app.auth import secret
+from app.database import engine
+from app.main import app
+from app.models import users
+
+
+def client():
+    return TestClient(
+        app, base_url="https://testserver/api/v1/", headers={"x-client": "native"}
+    )
+
+
+def ok(r):
+    assert r.is_success, (r.request.url.path, r.status_code, r.text[:120])
+    return r.json()
+
+
+def register(c):
+    credentials = dict(
+        email=secrets.token_hex(9) + "@example.com", password=secrets.token_urlsafe(24)
+    )
+    ok(c.post("auth/register", json=dict(**credentials, name="Fixture")))
+    return credentials
+
+
+def login(c, credentials):
+    t = ok(c.post("auth/login", json=credentials))
+    c.headers["authorization"] = "Bearer " + t["access"]
+    return t
+
+
+@pytest.fixture
+def user():
+    c = client()
+    cred = register(c)
+    login(c, cred)
+    return c, cred
+
+
+def test_auth(user):
+    c, cred = user
+    assert c.post("auth/register", json=dict(**cred, name="Fixture")).status_code == 409
+    assert (
+        c.post("auth/login", json=dict(cred, password=secrets.token_hex())).status_code
+        == 401
+    )
+    t = login(c, cred)
+    assert "password_hash" not in str(t)
+    with engine.connect() as conn:
+        assert conn.scalar(
+            select(users.c.password_hash).where(users.c.email == cred["email"])
+        ).startswith("$argon2id$")
+    data = jwt.decode(t["access"], secret, algorithms=["HS256"])
+    data["exp"] = 0
+    assert (
+        c.get(
+            "auth/me",
+            headers={
+                "Authorization": "Bearer " + jwt.encode(data, secret, algorithm="HS256")
+            },
+        ).status_code
+        == 401
+    )
+    r = {"refresh": t["refresh"]}
+    new = ok(c.post("auth/refresh", json=r))
+    assert c.post("auth/refresh", json=r).status_code == 401
+    ok(c.post("auth/logout"))
+    assert c.get("auth/me").status_code == 401
+    assert c.post("auth/refresh", json={"refresh": new["refresh"]}).status_code == 401
+    login(c, cred)
+    ok(
+        c.post(
+            "auth/change-password",
+            json={"password": cred["password"], "new_password": secrets.token_hex()},
+        )
+    )
+    assert c.get("snapshot").status_code == 401
+    assert client().get("accounts").status_code == 401
+
+
+def account(c, name="Bank", opening=0):
+    return ok(c.post("accounts", json=dict(name=name, opening=opening)))["id"]
+
+
+def date(days=0):
+    return (datetime.now(UTC) + timedelta(days=days)).isoformat()
+
+
+def entry(c, a, amount, kind="expense", **extra):
+    return ok(
+        c.post(
+            "transactions",
+            json=dict(
+                account=a,
+                amount=amount,
+                kind=kind,
+                date=date(),
+                category="Other",
+                description="Fixture",
+                **extra,
+            ),
+        )
+    )
+
+
+def balance(c, a):
+    return ok(c.get("accounts/" + a))["balance"]
+
+
+def test_workflow(user):
+    c, cred = user
+    a = account(c)
+    entry(c, a, 100000, "income")
+    e = entry(c, a, 15000)
+    assert balance(c, a) == 85000
+    b = ok(c.post("budgets", json=dict(amount=50000, allocations={"Other": 30000})))[
+        "id"
+    ]
+    assert ok(c.get(f"budgets/{b}/summary"))["spent"] == 15000
+    bill = ok(
+        c.post(
+            "bills",
+            json=dict(name="Gas", amount=2000, frequency="monthly", due=date(1)),
+        )
+    )["id"]
+    for i in range(2):
+        ok(c.post(f"bills/{bill}/pay", json=dict(account=a, id="gas")))
+    assert (
+        c.post(f"bills/{bill}/pay", json=dict(account=a, id="again")).status_code == 409
+    )
+    assert len(ok(c.get("bills/upcoming"))) == 1
+    g = ok(c.post("goals", json=dict(name="Travel", target=10000, deadline=date(12))))[
+        "id"
+    ]
+    ok(c.post(f"goals/{g}/contribute", json={"amount": 3000}))
+    assert balance(c, a) == 83000
+    payload = dict(
+        id="cafe", account=a, amount=1000, recipient="Cafe", description="Tea"
+    )
+    ok(c.post("payments", json=payload))
+
+    def confirm(_):
+        with client() as d:
+            return ok(
+                d.post(
+                    "payments/cafe/confirm",
+                    headers={"authorization": c.headers["authorization"]},
+                )
+            )["entry"]
+
+    with ThreadPoolExecutor(4) as pool:
+        assert len(set(pool.map(confirm, range(4)))) == 1
+    assert balance(c, a) == 82000
+    for key, action in [("abort", "cancel"), ("large", "confirm")]:
+        ok(c.post("payments", json=dict(payload, id=key, amount=999999)))
+        ok(c.post(f"payments/{key}/{action}"))
+    ok(c.post("auth/logout"))
+    login(c, cred)
+    assert balance(c, a) == 82000
+    assert ok(c.get("snapshot"))["goals"][0]["saved"] == 3000
+    d = client()
+    login(d, register(d))
+    for path in [
+        "accounts/" + a,
+        "transactions/" + e["id"],
+        "goals/" + g,
+        "bills/" + bill,
+        "budgets/" + b,
+        "payments/cafe",
+    ]:
+        assert d.get(path).status_code == 404
+    assert not ok(d.get("snapshot"))["accounts"]
+
+
+def test_rollback(user):
+    c, _ = user
+    a = account(c, opening=5000)
+    b = account(c, "Other")
+    e = entry(c, a, 500)
+    key = e["id"]
+    edit = dict(
+        account="missing",
+        kind="expense",
+        amount=700,
+        date=date(),
+        category="Housing",
+        description="Rent",
+        revision=0,
+    )
+    assert c.put("transactions/" + key, json=edit).status_code == 404
+    assert balance(c, a) == 4500
+    ok(c.put("transactions/" + key, json=dict(edit, account=a)))
+    entry(c, a, 200, "refund", expense=key)
+    assert c.post("transactions/" + key + "/reverse?revision=1").status_code == 409
+    entry(c, a, 100, "transfer", destination=b)
+    entry(c, a, 500, status="pending")
+    assert balance(c, b) == 100 and balance(c, a) == 4400
+    assert c.post("transactions", json=dict(edit, amount=0.7)).status_code == 422
+    assert c.post("accounts", json={"name": "Bank"}).status_code == 409
+    assert len(ok(c.get("transactions?kind=expense&limit=1"))) == 1
+
+
+def test_document(user):
+    c, _ = user
+    p = dict(
+        provider="Test",
+        kind="Car",
+        number=secrets.token_hex(),
+        premium=100,
+        coverage=1000,
+        start=date(),
+        renewal=date(1),
+        expiry=date(2),
+    )
+    row = ok(c.post("insurance", json=p))
+    assert p["number"] not in str(row)
+    path = "insurance/" + row["id"] + "/document"
+    assert c.post(path, files={"file": ("x", b"fake", "image/png")}).status_code == 422
+    img = io.BytesIO()
+    Image.new("RGB", (4, 4)).save(img, "PNG")
+    ok(c.post(path, files={"file": ("../../x", img.getvalue(), "image/png")}))
+    assert c.get(path).content.startswith(b"\x89PNG")
+    other = client()
+    login(other, register(other))
+    assert other.get(path).status_code == 404
+
+
+def test_web_rotation():
+    c = client()
+    del c.headers["x-client"]
+    credentials = register(c)
+    assert c.post("auth/refresh", json={}).status_code == 204
+    session = login(c, credentials)
+    assert session["refresh"] is None
+    original = c.cookies["fin_refresh"]
+    assert ok(c.post("auth/refresh", json={}))["refresh"] is None
+    assert c.cookies["fin_refresh"] != original
+    ok(c.post("auth/logout"))
+    assert "fin_refresh" not in c.cookies
+
+
+def test_recurring_review_and_reversal(user):
+    c, _ = user
+    a = account(c, opening=8000)
+    b = ok(
+        c.post(
+            "bills", json=dict(name="Gas", due=date(), frequency="monthly", amount=1000)
+        )
+    )["id"]
+    for i in range(2):
+        p = dict(
+            account=a,
+            id=f"p{i}",
+            recipient="Gas",
+            description="Gas",
+            amount=1000,
+            bill=b + "+" * i,
+        )
+        ok(c.post("payments", json=p))
+        receipt = ok(c.post(f"payments/p{i}/confirm"))
+        assert receipt["entry"]
+    assert balance(c, a) == 6000
+    ok(c.post("transactions/" + receipt["entry"] + "/reverse?revision=0"))
+    assert balance(c, a) == 7000
+    assert ok(c.get("payments/p1"))["status"] == "reversed"
+    assert len(ok(c.get("bills/upcoming"))) == 2
+
+
+def test_management_and_validation(user):
+    c, _ = user
+    a = account(c)
+    other = account(c, "Spare")
+    ok(c.put("accounts/" + other, json={"name": "Cash"}))
+    ok(c.post("accounts/" + other + "/archive"))
+    body = dict(name="Books", target=1000, deadline=date(12))
+    goal = ok(c.post("goals", json=body))["id"]
+    ok(c.put("goals/" + goal, json=dict(body, target=1500)))
+    assert (
+        c.post("goals/" + goal + "/contribute", json={"amount": 500}).status_code == 409
+    )
+    ok(c.post("goals/" + goal + "/archive"))
+    b = ok(c.post("budgets", json={"amount": 1000}))["id"]
+    ok(c.put("budgets/" + b, json={"amount": 1500, "allocations": {"Other": 200}}))
+    assert ok(c.get("budgets/" + b))["allocations"] == {"Other": 200}
+    ok(c.post("budgets/" + b + "/archive"))
+    e = dict(
+        account=a,
+        amount=100,
+        kind="expense",
+        description="Sample",
+        merchant="Test",
+        category="Other",
+        date=date(),
+        id="once",
+    )
+    for _ in range(2):
+        ok(c.post("transactions", json=e))
+    assert balance(c, a) == -100
+    assert c.post("transactions", json=dict(e, amount=1.5)).status_code == 422
+    assert c.post("transactions", json=dict(e, uid="foreign")).status_code == 422
+    assert len(ok(c.get("transactions?merchant=est&account=" + a))) == 1
+    assert not ok(c.get("transactions?offset=1"))
+    assert (
+        c.post(
+            "transactions",
+            json=dict(
+                e, id="refund", kind="refund", expense="once", amount=101, date=date()
+            ),
+        ).status_code
+        == 409
+    )
+    assert (
+        c.post(
+            "insurance",
+            json=dict(
+                provider="Test",
+                number="sample",
+                kind="Test",
+                premium=100,
+                coverage=200,
+                start=date(),
+                renewal=date(1),
+                expiry=date(3),
+                image="invalid",
+            ),
+        ).status_code
+        == 409
+    )
+    assert not ok(c.get("insurance"))

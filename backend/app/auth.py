@@ -1,0 +1,221 @@
+import hashlib
+import os
+import secrets
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import VerificationError
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.security import HTTPBearer
+from sqlalchemy import select
+
+from .database import database
+from .models import profiles, sessions, users
+from .schemas import Change, Login, PublicUser, Refresh, Register, Tokens
+
+router = APIRouter(prefix="/auth")
+secret = os.environ["JWT_SECRET"]
+if len(secret) < 32:
+    raise RuntimeError("Generate a strong JWT_SECRET")
+hasher = PasswordHasher()
+dummy = hasher.hash(secrets.token_urlsafe())
+
+
+def now():
+    return datetime.now(UTC)
+
+
+def new_id():
+    return uuid4().hex
+
+
+def digest(value):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def denied():
+    raise HTTPException(401, "Invalid credentials or expired session")
+
+
+def check(encoded, password):
+    try:
+        hasher.verify(encoded, password)
+    except VerificationError:
+        denied()
+
+
+def current(
+    request: Request, token=Depends(HTTPBearer(auto_error=False)), db=Depends(database)
+):
+    if not token:
+        denied()
+    try:
+        claims = jwt.decode(
+            token.credentials,
+            secret,
+            algorithms=["HS256"],
+            options={"require": ["exp", "sid", "sub"]},
+        )
+    except jwt.InvalidTokenError:
+        denied()
+    # One transaction per request. Shared reads and exclusive writes serialize by owner.
+    user = (
+        db.execute(
+            select(users)
+            .where(users.c.id == claims["sub"], users.c.status == "active")
+            .with_for_update(read=request.method == "GET")
+        )
+        .mappings()
+        .first()
+    )
+    sid = claims["sid"]
+    if not user or not db.scalar(
+        select(sessions.c.id).where(
+            sessions.c.uid == user.id,
+            sessions.c.id == sid,
+            sessions.c.status == "active",
+            sessions.c.expires > now(),
+        )
+    ):
+        denied()
+    request.state.sid = sid
+    return user
+
+
+def issue(db, user, response, native, session=None):
+    raw = secrets.token_urlsafe(48)
+    sid = session.id if session else new_id()
+    expires = session.expires if session else now() + timedelta(days=14)
+    if session:
+        db.execute(
+            sessions.update()
+            .where(sessions.c.uid == user.id, sessions.c.id == sid)
+            .values(digest=digest(raw), updated=now())
+        )
+    else:
+        db.execute(
+            sessions.insert().values(
+                uid=user.id, id=sid, digest=digest(raw), expires=expires
+            )
+        )
+    db.commit()
+    if not native:
+        response.set_cookie(
+            "fin_refresh",
+            raw,
+            httponly=True,
+            secure=os.getenv("COOKIE_SECURE", "true") != "false",
+            samesite="strict",
+            path="/api/v1/auth",
+            expires=expires.astimezone(UTC),
+        )
+    return dict(
+        access=jwt.encode(
+            dict(sub=user.id, sid=sid, exp=now() + timedelta(minutes=10)),
+            secret,
+            algorithm="HS256",
+        ),
+        refresh=raw if native else None,
+        user=user,
+    )
+
+
+@router.post("/register", response_model=PublicUser, status_code=201)
+def register(body: Register, db=Depends(database)):
+    uid = new_id()
+    db.execute(
+        users.insert().values(
+            id=uid,
+            email=body.email.lower(),
+            name=body.name,
+            password_hash=hasher.hash(body.password),
+        )
+    )
+    db.execute(profiles.insert().values(id=uid, uid=uid, kind="personal"))
+    db.commit()
+    return dict(id=uid, email=body.email.lower(), name=body.name)
+
+
+@router.post("/login", response_model=Tokens)
+def login(body: Login, request: Request, response: Response, db=Depends(database)):
+    user = (
+        db.execute(
+            select(users)
+            .where(users.c.email == body.email.lower(), users.c.status == "active")
+            .with_for_update()
+        )
+        .mappings()
+        .first()
+    )
+    check(user.password_hash if user else dummy, body.password)
+    if not user:
+        denied()
+    return issue(db, user, response, request.headers.get("x-client") == "native")
+
+
+@router.post("/refresh", response_model=Tokens)
+def refresh(body: Refresh, request: Request, response: Response, db=Depends(database)):
+    raw = body.refresh or request.cookies.get("fin_refresh")
+    if not raw:
+        return Response(status_code=204)
+    session = (
+        db.execute(
+            select(sessions)
+            .where(
+                sessions.c.digest == digest(raw),
+                sessions.c.status == "active",
+                sessions.c.expires > now(),
+            )
+            .with_for_update()
+        )
+        .mappings()
+        .first()
+    )
+    if not session:
+        denied()
+    user = (
+        db.execute(
+            select(users).where(users.c.id == session.uid, users.c.status == "active")
+        )
+        .mappings()
+        .first()
+    )
+    if not user:
+        denied()
+    return issue(db, user, response, bool(body.refresh), session)
+
+
+@router.get("/me", response_model=PublicUser)
+def me(user=Depends(current)):
+    return user
+
+
+def revoke(db, response, where):
+    db.execute(sessions.update().where(where).values(status="revoked", updated=now()))
+    db.commit()
+    response.delete_cookie("fin_refresh", path="/api/v1/auth")
+    return {"ok": True}
+
+
+@router.post("/logout")
+def logout(
+    request: Request, response: Response, user=Depends(current), db=Depends(database)
+):
+    return revoke(
+        db, response, (sessions.c.uid == user.id) & (sessions.c.id == request.state.sid)
+    )
+
+
+@router.post("/change-password")
+def change(
+    body: Change, response: Response, user=Depends(current), db=Depends(database)
+):
+    check(user.password_hash, body.password)
+    db.execute(
+        users.update()
+        .where(users.c.id == user.id)
+        .values(password_hash=hasher.hash(body.new_password), updated=now())
+    )
+    return revoke(db, response, sessions.c.uid == user.id)

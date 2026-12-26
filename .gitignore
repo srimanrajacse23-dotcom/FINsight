@@ -70,3 +70,10 @@ app.*.map.json
 .env.*
 !.env.example
 
+# Local backend environment and private PostgreSQL cluster
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+.pgdata/
