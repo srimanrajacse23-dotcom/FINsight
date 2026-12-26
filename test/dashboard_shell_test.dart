@@ -1,6 +1,7 @@
 import 'package:finsight/app/routes.dart';
 import 'package:finsight/core/models/finsight_profile.dart';
 import 'package:finsight/features/dashboard/dashboard_tab_placeholder.dart';
+import 'package:finsight/features/personal/pay_screen.dart';
 import 'package:finsight/features/personal/personal_home_screen.dart';
 import 'package:finsight/features/personal/track_screen.dart';
 import 'package:finsight/shared/navigation/dashboard_shell.dart';
@@ -77,10 +78,7 @@ void main() {
         findsOneWidget,
       );
 
-      expect(
-        find.byType(DashboardTabPlaceholder, skipOffstage: false),
-        findsOneWidget,
-      );
+      expect(find.byType(PayScreen, skipOffstage: false), findsOneWidget);
 
       expect(find.byType(DashboardTabPlaceholder), findsNothing);
       expect(find.byType(PersonalHomeScreen), findsOneWidget);

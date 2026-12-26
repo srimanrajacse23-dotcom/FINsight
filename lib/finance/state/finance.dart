@@ -20,9 +20,7 @@ class TransactionCommands {
   final Ref ref;
   bool _busy = false;
 
-  Future<void> submit(
-    Future<void> Function(TransactionRepository) command,
-  ) async {
+  Future<void> submit(Future<void> Function(FinanceRepository) command) async {
     if (_busy) throw StateError('Save in progress');
     _busy = true;
     try {

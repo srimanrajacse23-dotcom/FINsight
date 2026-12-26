@@ -45,7 +45,7 @@ class FinsightSectionCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
           ],
-          child,
+          Material(type: MaterialType.transparency, child: child),
         ],
       ),
     );

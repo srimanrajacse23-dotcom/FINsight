@@ -6,6 +6,7 @@ import '../../../finance/domain/money.dart';
 import '../../../finance/domain/purchase.dart';
 import '../../../shared/widgets/financial_view.dart';
 import '../../../shared/widgets/finsight_section_card.dart';
+import 'planning_sections.dart';
 
 class WhatIfScreen extends StatefulWidget {
   const WhatIfScreen({super.key});
@@ -15,6 +16,7 @@ class WhatIfScreen extends StatefulWidget {
 }
 
 class _WhatIfScreenState extends State<WhatIfScreen> {
+  int section = 0;
   final input = TextEditingController();
   @override
   void dispose() {
@@ -37,75 +39,101 @@ class _WhatIfScreenState extends State<WhatIfScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'What if I buy it?',
-                    style: AppTypography.headline,
-                  ),
-                  const SizedBox(height: 8),
-                  if (demo) const Text(demoNote, style: AppTypography.caption),
-                  const SizedBox(height: 20),
-                  FinsightSectionCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextField(
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          controller: input,
-                          onChanged: (_) => setState(() {}),
-                          decoration: InputDecoration(
-                            labelText: 'Purchase amount',
-                            prefixText: '₹ ',
-                            hintText: '2500.00',
-                            errorMaxLines: 3,
-                            errorText: amount.isNotEmpty && cost == null
-                                ? 'Enter a positive amount with up to 10 digits and 2 decimal places, without commas.'
-                                : null,
-                          ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final (i, label) in const [
+                        'What if',
+                        'Budgets',
+                        'Bills',
+                        'Goals',
+                        'Insurance',
+                      ].indexed)
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: section == i,
+                          onSelected: (_) => setState(() => section = i),
                         ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Preview a one-time expense this month. Your records stay unchanged.',
-                        ),
-                      ],
-                    ),
+                    ],
                   ),
                   const SizedBox(height: 16),
-                  FinsightSectionCard(
-                    color: AppColors.mint,
-                    title: result == null
-                        ? 'Before purchase'
-                        : 'After purchase',
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (result != null)
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              result.assessment,
-                              style: AppTypography.subtitle,
+                  if (section != 0)
+                    PlanningSections(data, section)
+                  else ...[
+                    const Text(
+                      'What if I buy it?',
+                      style: AppTypography.headline,
+                    ),
+                    const SizedBox(height: 8),
+                    if (demo)
+                      const Text(demoNote, style: AppTypography.caption),
+                    const SizedBox(height: 20),
+                    FinsightSectionCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextField(
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            controller: input,
+                            onChanged: (_) => setState(() {}),
+                            decoration: InputDecoration(
+                              labelText: 'Purchase amount',
+                              prefixText: '₹ ',
+                              hintText: '2500.00',
+                              errorMaxLines: 3,
+                              errorText: amount.isNotEmpty && cost == null
+                                  ? 'Enter a positive amount with up to 10 digits and 2 decimal places, without commas.'
+                                  : null,
                             ),
                           ),
-                        _metric(
-                          'Available balance',
-                          data.totalBalance,
-                          result?.balance,
-                        ),
-                        _metric(
-                          'Monthly budget left',
-                          data.budget.remaining,
-                          result?.budget,
-                        ),
-                        _metric(
-                          'Safe to spend',
-                          data.safeToSpend,
-                          result?.allowance,
-                        ),
-                      ],
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Preview a one-time expense this month. Your records stay unchanged.',
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 16),
+                    FinsightSectionCard(
+                      color: AppColors.mint,
+                      title: result == null
+                          ? 'Before purchase'
+                          : 'After purchase',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (result != null)
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                '${result.verdict} · ${result.reason}',
+                                style: AppTypography.subtitle,
+                              ),
+                            ),
+                          _metric(
+                            'Available balance',
+                            data.totalBalance,
+                            result?.balance,
+                          ),
+                          if (data.period.active)
+                            _metric(
+                              'Monthly budget left',
+                              data.budget.remaining,
+                              result?.budget,
+                            ),
+                          _metric('Unpaid commitments', data.reserved, null),
+                          _metric(
+                            'Safe to spend',
+                            data.safeToSpend,
+                            result?.allowance,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

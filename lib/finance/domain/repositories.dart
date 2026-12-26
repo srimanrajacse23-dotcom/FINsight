@@ -1,6 +1,8 @@
-import 'transactions.dart';
 import 'ledger.dart';
+import 'money.dart';
+import 'planning.dart';
 import 'profile.dart';
+import 'transactions.dart';
 
 /// One repository instance per authorised profile. The summary must be
 /// consistent across all four collections at the instant of reading.
@@ -20,10 +22,16 @@ abstract interface class TransactionRepository {
 
 abstract interface class BudgetRepository {
   Future<Budget> budget();
+  Future<void> setBudget(
+    MonetaryAmount limit,
+    Map<String, MonetaryAmount> allocations,
+  );
+  Future<void> archiveBudget();
 }
 
 abstract interface class BillRepository {
   Future<List<BillOccurrence>> bills();
+  Future<void> saveBill(BillOccurrence bill, {bool edit = false});
 }
 
 abstract interface class FinancialSummaryRepository {
@@ -37,6 +45,11 @@ abstract interface class FinanceRepository
         BudgetRepository,
         BillRepository,
         FinancialSummaryRepository {
+  Future<void> saveGoal(SavingsGoal goal);
+  Future<void> contribute(String goalId, MonetaryAmount amount);
+  Future<void> addPolicy(Policy policy);
+  Future<void> review(Payment payment);
+  Future<void> resolve(String id, {bool cancel = false});
   FinancialProfile get profile;
   bool get isDemo;
 }

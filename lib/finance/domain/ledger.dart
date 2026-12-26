@@ -1,4 +1,5 @@
 import 'money.dart';
+import 'planning.dart';
 import 'profile.dart';
 
 enum AccountType { bank, cash }
@@ -7,7 +8,7 @@ enum TransactionType { income, expense, transfer, refund }
 
 enum TransactionStatus { posted, pending, failed, reversed }
 
-enum TransactionSource { demo, manual, recurring }
+enum TransactionSource { demo, manual, recurring, payment }
 
 class FinancialAccount {
   FinancialAccount(this.id, this.profileId, this.type, this.opening);
@@ -50,6 +51,7 @@ class Transaction {
   bool get editable =>
       status == TransactionStatus.posted &&
       source != TransactionSource.recurring &&
+      source != TransactionSource.payment &&
       (type == TransactionType.income || type == TransactionType.expense);
   Transaction reverse() {
     if (status != TransactionStatus.posted) {
@@ -84,20 +86,48 @@ class Transaction {
 }
 
 class Budget {
-  Budget(this.profileId, this.limit, this.start, this.end) {
+  Budget(
+    this.profileId,
+    this.limit,
+    this.start,
+    this.end, {
+    this.active = true,
+    Map<String, MonetaryAmount> allocations = const {},
+  }) : allocations = Map.unmodifiable(allocations) {
+    final total = allocations.values.fold(
+      MonetaryAmount(0),
+      (sum, v) => sum + v,
+    );
+    if (total.minor > limit.minor ||
+        allocations.entries.any((e) => e.key.isEmpty || e.value.minor <= 0)) {
+      throw ArgumentError('Allocations must fit the monthly limit');
+    }
+
     if (limit.minor < 0 || !start.isUtc || !end.isUtc || !start.isBefore(end)) {
       throw ArgumentError('Invalid budget');
     }
   }
   final String profileId;
   final MonetaryAmount limit;
+  final bool active;
+  final Map<String, MonetaryAmount> allocations;
   final DateTime start, end;
   bool includes(DateTime instant) =>
       !instant.isBefore(start) && instant.isBefore(end);
 }
 
 class BillOccurrence {
-  BillOccurrence(this.id, this.profileId, this.amount, this.due) {
+  BillOccurrence(
+    this.id,
+    this.profileId,
+    this.amount,
+    this.due, {
+    this.name = 'Utilities',
+    this.frequency = Frequency.once,
+    int? anchor,
+  }) : anchor = anchor ?? due.toLocal().day {
+    if (name.trim().isEmpty) throw ArgumentError('Bill name required');
+
     if (id.trim().isEmpty || amount.minor <= 0 || !due.isUtc) {
       throw ArgumentError('Invalid bill');
     }
@@ -105,6 +135,32 @@ class BillOccurrence {
   final String id, profileId;
   final MonetaryAmount amount;
   final DateTime due;
+  final String name;
+  final Frequency frequency;
+  final int anchor;
+  BillOccurrence next() {
+    final d = due.toLocal();
+    final months = switch (frequency) {
+      Frequency.once => throw StateError('One-time bill'),
+      Frequency.monthly => 1,
+      Frequency.quarterly => 3,
+      Frequency.yearly => 12,
+      Frequency.weekly => 0,
+    };
+    final last = DateTime(d.year, d.month + months + 1, 0).day;
+    final date = months == 0
+        ? DateTime(d.year, d.month, d.day + 7)
+        : DateTime(d.year, d.month + months, anchor.clamp(1, last));
+    return BillOccurrence(
+      '$id+',
+      profileId,
+      amount,
+      date.toUtc(),
+      name: name,
+      frequency: frequency,
+      anchor: anchor,
+    );
+  }
 }
 
 class CashflowSummaryData {
@@ -140,8 +196,46 @@ class FinancialSnapshot {
     this.safeToSpend,
     this.recentTransactions,
     this.history,
+    this.period,
+    this.plan,
+    this.bills,
+    this.reserved,
+    this.accounts,
   );
   final FinancialProfile profile;
+  final Budget period;
+  final PlanRecords plan;
+  final List<BillOccurrence> bills;
+  final List<FinancialAccount> accounts;
+  final MonetaryAmount reserved;
+  bool paid(String id) => recentTransactions.any((t) => t.occurrenceId == id);
+  List<BillOccurrence> get upcoming =>
+      bills.where((b) => !paid(b.id)).toList()
+        ..sort((a, b) => a.due.compareTo(b.due));
+  Map<String, MonetaryAmount> spending(DateTime start, DateTime end) {
+    final categories = <String, MonetaryAmount>{};
+    final originals = {for (final t in recentTransactions) t.id: t};
+    for (final t in recentTransactions) {
+      if (t.date.isBefore(start) || !t.date.isBefore(end)) continue;
+      if (t.type != TransactionType.expense &&
+          t.type != TransactionType.refund) {
+        continue;
+      }
+      final key = originals[t.expenseId]?.category ?? t.category;
+      final current = categories[key] ?? MonetaryAmount(0);
+      categories[key] = t.isCredit ? current - t.amount : current + t.amount;
+    }
+    return categories;
+  }
+
+  Map<String, BudgetData> get limits {
+    final totals = spending(period.start, period.end);
+    return period.allocations.map(
+      (key, v) =>
+          MapEntry(key, BudgetData(v, totals[key] ?? MonetaryAmount(0))),
+    );
+  }
+
   final Map<String, MonetaryAmount> balances;
   final MonetaryAmount totalBalance, safeToSpend;
   final CashflowSummaryData cashflow;
@@ -156,6 +250,7 @@ class FinancialSnapshot {
     required List<Transaction> transactions,
     required Budget period,
     required List<BillOccurrence> bills,
+    PlanRecords plan = const PlanRecords(),
   }) {
     final balances = <String, MonetaryAmount>{};
     for (final a in accounts) {
@@ -225,12 +320,23 @@ class FinancialSnapshot {
       if (b.profileId != profile.id) throw ArgumentError('Foreign bill');
       if (!settled.contains(b.id) && b.due.isBefore(period.end)) {
         reserved = reserved + b.amount;
+        // Project remaining cycles until the period ends. Materialised
+        // successors are already counted by the outer loop.
+        if (b.frequency != Frequency.once &&
+            !schedule.containsKey('${b.id}+')) {
+          var next = b.next();
+          while (next.due.isBefore(period.end)) {
+            reserved = reserved + next.amount;
+            next = next.next();
+          }
+        }
       }
     }
     final total = balances.values.fold(zero, (sum, v) => sum + v);
     final budget = BudgetData(period.limit, expenses);
-    final available = total.minor < budget.remaining.minor
-        ? total
+    final free = total - plan.earmarked;
+    final available = !period.active || free.minor < budget.remaining.minor
+        ? free
         : budget.remaining;
     return FinancialSnapshot._(
       profile,
@@ -241,6 +347,11 @@ class FinancialSnapshot {
       available - reserved,
       List.unmodifiable(posted),
       List.unmodifiable(entries),
+      period,
+      plan,
+      List.unmodifiable(bills),
+      reserved,
+      List.unmodifiable(accounts),
     );
   }
 }

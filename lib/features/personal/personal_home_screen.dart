@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../core/constants/app_spacing.dart';
+import '../../finance/domain/insights.dart';
 import '../../shared/widgets/financial_view.dart';
 import 'transaction_dialog.dart';
 import 'widgets/balance_card.dart';
@@ -10,6 +11,7 @@ import 'widgets/budget_progress_card.dart';
 import 'widgets/cashflow_summary.dart';
 import 'widgets/dashboard_header.dart';
 import 'widgets/financial_health_card.dart';
+import 'widgets/overview.dart';
 import 'widgets/quick_actions.dart';
 import 'widgets/recent_transactions.dart';
 
@@ -23,6 +25,7 @@ class PersonalHomeScreen extends StatelessWidget {
     final currentTime = now ?? DateTime.now();
     return FinancialView(
       builder: (dashboard, demo) {
+        final insights = Insights(dashboard);
         return SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           child: Center(
@@ -58,21 +61,23 @@ class PersonalHomeScreen extends StatelessWidget {
 
                     const SizedBox(height: AppSpacing.lg),
 
-                    BudgetProgressCard(budget: dashboard.budget),
+                    if (dashboard.period.active)
+                      BudgetProgressCard(budget: dashboard.budget)
+                    else
+                      const Text('No active budget · Create one in Plan'),
 
                     const SizedBox(height: AppSpacing.lg),
 
-                    if (demo)
-                      const FinancialHealthCard(
-                        health: HealthScoreData(
-                          72,
-                          'Good',
-                          'Illustrative score. Financial health scoring is not yet connected.',
-                        ),
+                    FinancialHealthCard(
+                      health: HealthScoreData(
+                        insights.score,
+                        'Illustrative',
+                        insights.explanation,
                       ),
-
+                    ),
                     const SizedBox(height: AppSpacing.lg),
-
+                    Overview(dashboard, insights),
+                    const SizedBox(height: AppSpacing.lg),
                     RecentTransactions(
                       transactions: dashboard.recentTransactions,
                       maxItems: 5,

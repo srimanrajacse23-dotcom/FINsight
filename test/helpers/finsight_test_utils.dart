@@ -2,6 +2,8 @@ import 'package:finsight/app/app.dart';
 import 'package:finsight/app/router.dart';
 import 'package:finsight/core/models/finsight_profile.dart';
 import 'package:finsight/features/dashboard/dashboard_tab_placeholder.dart';
+import 'package:finsight/features/personal/coach_screen.dart';
+import 'package:finsight/features/personal/pay_screen.dart';
 import 'package:finsight/features/personal/personal_home_screen.dart';
 import 'package:finsight/features/personal/plan/what_if_screen.dart';
 import 'package:finsight/features/personal/track_screen.dart';
@@ -84,6 +86,14 @@ Future<void> tapTab(WidgetTester tester, DashboardTab tab) async {
 
 /// Checks the correct screen for the requested profile and tab.
 void expectDashboardDestination(ProfileType profile, DashboardTab tab) {
+  if (profile == ProfileType.personal && tab == DashboardTab.pay) {
+    expect(find.byType(PayScreen), findsOneWidget);
+    return;
+  }
+  if (profile == ProfileType.personal && tab == DashboardTab.coach) {
+    expect(find.byType(CoachScreen), findsOneWidget);
+    return;
+  }
   if (profile == ProfileType.personal && tab == DashboardTab.track) {
     expect(find.byType(TrackScreen), findsOneWidget);
     return;
