@@ -1,0 +1,16 @@
+# FINsight development roadmap
+
+The current checkpoint delivers a shared read-only Personal demo. Each phase includes tests and a reviewed Git checkpoint. Start integration as soon as each contract is available.
+
+| Phase | Dependencies and work | Exit evidence |
+|---|---|---|
+| 1. Personal workflows | Extend the shared repository with in-memory commands. Build Track entry, edits, corrections, filters, categories and details. Connect Home actions. Add budget, bill, insurance and simulated Pay forms. Show Coach availability honestly. | One edit updates Track, Home and Plan. Empty, loading, failure, retry, keyboard and narrow-screen flows pass. |
+| 2. Service and identity | Agree on money, error and ownership contracts. Implement FastAPI sessions, profile authorisation, validation and documented REST commands. | Endpoint tests reject foreign resources and duplicate writes. No private data in logs. |
+| 3. Persistence | Map contracts to PostgreSQL using SQLAlchemy and versioned Alembic migrations. Add constraints, transactions, indexes and synthetic fixtures. | Restart, migration, rollback or recovery, cross-profile and restore tests pass. |
+| 4. Financial management | Connect API repositories. Add account reconciliation, refund corrections, transfers, budget allocations, targets, schedules, alerts, simulated payments and private policy documents. | Reconcile ledger, budgets, settled bills and simulator through restart and retry. Simulations never move real funds. |
+| 5. Intelligence | Use sufficient authorised history for category rules, trends, explainable scores, forecasting, monthly reports and evidence-backed Coach responses. | Compare classifiers with rules, backtest forecasts chronologically and verify limited-data fallbacks, grounding and privacy. |
+| 6. Integration and profiles | Stabilise Personal first. Reuse scoped contracts for Business cash flow and roles, Freelancer receipts and irregular income, Merchant sales and refunds. Validate each profile's requirements before building its screens. | All five tabs have tested profile-specific journeys. Switching profiles or signing out cannot expose prior data. AI outages leave the ledger usable. |
+| 7. Release qualification | Run CI, financial regression, API, database, security, accessibility, large-history performance and platform tests. | No unresolved critical failures. Document measured performance, supported platforms and known limitations. |
+| 8. Deployment and demonstration | Configure signing, network permissions, web branding and hosting. Verify Android and web releases, then macOS and iOS where supported. Prepare sample data, architecture diagrams, evaluation and viva materials. | Reproduce a clean launch and demonstration from a tagged release, including recovery when inference is unavailable. |
+
+Design components and synthetic evaluation datasets can progress independently. Defer offline synchronisation until conflict policies are defined. Live payments require a separately approved provider, security and compliance milestone.
