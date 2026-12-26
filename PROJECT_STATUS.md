@@ -2,6 +2,13 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Milestone 09 · Deployment and demonstration
+
+- Flutter analysis, 119 Flutter tests, both web releases, Ruff, Alembic check and 30 backend tests passed locally. The Starlette test-client warning remains. A fresh restore retained 12,500 paise, removed the erased owner and old sessions and expired the simulated 31-day archive. A second showcase verified SIGTERM cleanup after a fix to signal handling.
+- In a separate Chrome window at 1200 × 820, post-GC JSHeapUsedSize measured 14.6 MiB before login and 21.5 MiB after loading 5,146 Personal transactions with 25 continuation requests. This single observation excludes GPU and native memory and does not measure peak usage. At 390 × 844, Coach returned a labelled calculated ₹22,950 estimate without inference. Transactions, Business net ₹710 and logout worked. No observed browser errors or failed requests.
+- The signed offline ARM64 preview passed apksigner verification, installation and cold launch on a fresh API 37 emulator. Connected Android, physical devices, Apple builds, production signing, hosted CI and public deployment remain unverified. Xcode and a distribution key were unavailable. No release tag.
+- See the [demonstration and operations guide](deploy/README.md).
+
 ## Milestone 08 · Release qualification
 
 Connected web now pages Work activity and Personal snapshot transactions, fetches policy documents on demand and provides password-confirmed account erasure. The API applies process-local limits on selected operations. No schema change is required after 1207.

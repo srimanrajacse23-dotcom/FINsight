@@ -1,0 +1,13 @@
+[Unit]
+Description=Archive FINsight and expire old dumps
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=finsight
+WorkingDirectory=/opt/finsight/backend
+EnvironmentFile=/etc/finsight/backup.env
+UMask=0077
+ExecStart=/opt/finsight/backend/.venv/bin/python backup.py backup finsight /var/backups/finsight
+NoNewPrivileges=true
+PrivateTmp=true

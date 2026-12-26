@@ -1,0 +1,43 @@
+# Milestone 09 demonstration and release guide
+
+## Five-minute demonstration
+
+Use the [backend setup](../backend/README.md) with a disposable local PostgreSQL cluster. Set PGHOST, PGPORT and PGUSER to select it and grant database creation there. From the repository root with Flutter packages installed, run
+
+```sh
+flutter build web --release --no-pub --no-wasm-dry-run --dart-define=BACKEND=true --no-web-resources-cdn --output=build/connected
+cd backend
+. .venv/bin/activate
+python showcase.py --large
+```
+
+Open http://127.0.0.1:8039 in a new Chrome window. Read the generated login file privately at the printed path. Omit the large flag for a smaller fixture. Stop with Ctrl+C. The launcher drops its unique database and removes the temporary login on graceful shutdown. After a machine crash, check for orphaned fs_show_ databases before repeating.
+
+1. Sign in and compare Personal cash flow with the Transactions list. Show how a posted entry differs from an unpaid commitment.
+2. Ask Coach “How much might I spend by month-end?” The showcase requests an unavailable model. Explain the calculated estimate, range and historical assumptions. No model download is needed.
+3. Switch to Business and show ₹710 net receipts. Compare Freelancer and Merchant activity. Return to Personal and sign out.
+
+### Questions for the viva
+
+- **Can an AI reply change a balance?** Ledger commands validate ownership and amounts. The optional text interpreter has no ledger write command.
+- **How is forecast accuracy checked?** Compare earlier forecasts to closed months. Report the sample count with errors and interval coverage. Synthetic examples cannot establish performance for real households.
+- **Why measure heap after pagination?** The browser combines pages for reconciliation. Smaller network responses still leave the full history resident. See [measured results](../PROJECT_STATUS.md).
+- **What happens after an old backup is restored?** The restore tool replays independently stored erasure requests and invalidates sessions before returning the new database name.
+
+## Hosting rehearsal
+
+Use a separate staging host with synthetic data. Install the locked backend dependencies and migrate the target schema. Supply DATABASE_URL, JWT_SECRET and POLICY_SECRET privately as described in the backend guide. Set WEB_DIR to the absolute connected build directory, FINSIGHT_DEPLOYMENT=hosted, COOKIE_SECURE=true, WEB_ORIGIN to the exact HTTPS origin without a trailing slash and ERASURE_DIR to a durable private absolute directory (0700) outside database and archive storage. Bind uvicorn app.main:app to 127.0.0.1 port 8018 with --no-access-log. Allow forwarded headers only from the local proxy. Set FINSIGHT_HOST to the matching DNS name for the supplied Caddyfile. Verify TLS, blocked foreign origins, secure cookie rotation and logout on the target. The templates have not been installed on a public host.
+
+## Archive and recovery
+
+Use one independent journal per database. Protect and replicate it separately, including the hidden .journal-id. Keep the policy encryption key available independently. Use encrypted storage for archives and journal. Archives contain sensitive data.
+
+The Linux service assumes /opt/finsight, a finsight OS user, a private /var/backups/finsight directory and PostgreSQL client binaries on PATH. Set PGHOST, PGPORT, PGUSER, PGPASSFILE and the same ERASURE_DIR in /etc/finsight/backup.env with restricted permissions. Install both units under /etc/systemd/system and enable finsight-backup.timer with systemctl enable --now after daemon-reload. Run the service once and monitor failures. Each successful dump checks its table of contents and expires matching archives aged at least 30 days by modification time. Missed runs delay expiry. Check for interrupted partial files.
+
+With writes stopped, point PostgreSQL client variables at an isolated compatible cluster with database creation rights. Run `python backup.py restore /absolute/path/to/archive.dump` from the activated backend using a trusted, unmodified dump and the latest journal. Verify journal continuity independently. Filename matching alone cannot detect missing markers. Verify removed accounts, sessions, totals and documents before switching DATABASE_URL. Never serve a raw restore. Keep the source offline for rollback and replay any later erasures before reopening. Run recovery_drill.py regularly against a disposable cluster.
+
+## Android and release gates
+
+Set JAVA_HOME to JDK 21 and ANDROID_HOME to the SDK. Run tool/android_preview.sh with build tools 36.0.0 or set BUILD_TOOLS. The offline ARM64 APK uses a separate .preview identity and a disposable signing key. A later preview needs a fresh install. For distribution leave FINSIGHT_PREVIEW unset and inject FINSIGHT_KEYSTORE (absolute path), FINSIGHT_KEY_ALIAS, FINSIGHT_STORE_PASSWORD and FINSIGHT_KEY_PASSWORD from protected storage. Build with flutter build appbundle --release using the intended environment. Verify the signing certificate against the registered identity and test upgrades before publishing.
+
+Keep release tags on hold until the hosted workflow runs successfully for the candidate SHA, deployment and recovery are exercised on staging, distribution credentials are verified and targeted native platforms pass qualification. The workflow template in tool/qualification.yml needs GitHub workflow write permission to install under .github/workflows.

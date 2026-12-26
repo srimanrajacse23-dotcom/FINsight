@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 (
   cd backend
   if [[ -d .venv ]]; then source .venv/bin/activate; fi
-  ruff check app tests recovery_drill.py
+  ruff check app tests recovery_drill.py backup.py showcase.py
   alembic check
   python -m pytest -qs
   python recovery_drill.py

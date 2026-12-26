@@ -10,10 +10,11 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.security import HTTPBearer
-from sqlalchemy import String, literal, select
+from sqlalchemy import select
 
 from .database import database
-from .models import metadata, profiles, sessions, users
+from .models import profiles, sessions, users
+from .retention import erase_rows, record_request
 from .schemas import (
     Change,
     Input,
@@ -242,20 +243,12 @@ def erase(body: Erase, response: Response, user=Depends(current), db=Depends(dat
         check(user.password_hash, body.password)
     except HTTPException as exc:
         raise HTTPException(409, "Check password.") from exc
-    uid = user.id
-    db.execute(
-        profiles.update()
-        .where(profiles.c.preferences["viewer"].astext == uid)
-        .values(
-            preferences=profiles.c.preferences.op("-")(
-                literal("viewer", type_=String())
-            )
-        )
-    )
-    for table in reversed(metadata.sorted_tables):
-        if "uid" in table.c:
-            db.execute(table.delete().where(table.c.uid == uid))
-    db.execute(users.delete().where(users.c.id == uid))
+    erase_rows(db, user.id)
+    if os.getenv("ERASURE_DIR"):
+        try:
+            record_request(user.id)
+        except (OSError, RuntimeError) as exc:
+            raise HTTPException(503, "Erasure journal unavailable") from exc
     db.commit()
     response.delete_cookie("fin_refresh", path="/api/v1/auth")
     return {"ok": True}

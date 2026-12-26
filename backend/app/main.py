@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -15,8 +16,35 @@ from .documents import limit
 from .intelligence.api import router as intelligence
 from .intelligence.history import router as history
 from .limits import limits, windows
+from .retention import journal_root
 
-app = FastAPI(title="FINsight", version="1.0")
+
+def check_deployment():
+    mode = os.getenv("FINSIGHT_DEPLOYMENT", "local")
+    if mode not in ("local", "showcase", "hosted"):
+        raise RuntimeError("Invalid deployment mode")
+    if mode != "hosted":
+        return
+    origin = urlsplit(os.getenv("WEB_ORIGIN", ""))
+    if (
+        origin.scheme != "https"
+        or not origin.hostname
+        or origin.username is not None
+        or origin.port == 0
+        or origin.path
+        or origin.query
+        or origin.fragment
+        or os.getenv("COOKIE_SECURE", "true") != "true"
+    ):
+        raise RuntimeError("Hosted mode requires an HTTPS origin and secure cookies")
+    journal_root()
+
+
+check_deployment()
+hosted = os.getenv("FINSIGHT_DEPLOYMENT") == "hosted"
+app = FastAPI(
+    title="FINsight", version="1.0", openapi_url=None if hosted else "/openapi.json"
+)
 for routes in (auth.router, api.router, intelligence, history, work.router):
     app.include_router(routes, prefix="/api/v1")
 
@@ -53,6 +81,10 @@ async def security(request: Request, call_next):
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "DENY"
+    if hosted:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     route = request.scope.get("route")
     logging.getLogger("uvicorn.error").info(
         json.dumps(

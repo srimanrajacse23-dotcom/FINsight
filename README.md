@@ -2,6 +2,8 @@
 
 FINsight is a Flutter engineering project for understanding spending, commitments and affordability. Choose a local demo or the authenticated Personal ledger backed by FastAPI and PostgreSQL. Both modes simulate payments. Use fictional data only.
 
+[Run the Milestone 09 showcase, review the architecture and rehearse deployment](deploy/README.md)
+
 ## Connected mode
 
 Follow the [backend setup, database and test guide](backend/README.md) for first installation and exact startup commands. After setup, visit [the connected app](http://127.0.0.1:8018/), register and create your first account. New profiles start empty. Connected mode does not switch to demo on network failure.

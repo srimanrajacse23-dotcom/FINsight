@@ -1,12 +1,12 @@
 {
-    "name": "finsight",
-    "short_name": "finsight",
+    "name": "FINsight",
+    "short_name": "FINsight",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#faf8f1",
+    "theme_color": "#064838",
+    "description": "Track cash flow, budgets and goals across your financial profiles.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
@@ -31,5 +31,6 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "scope": "."
 }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -18,21 +18,27 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Track cash flow, budgets and goals across your financial profiles.">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="finsight">
+  <meta name="apple-mobile-web-app-title" content="FINsight">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>finsight</title>
+  <title>FINsight</title>
+  <meta name="theme-color" content="#064838">
   <link rel="manifest" href="manifest.json">
 </head>
-<body>
+<body style="margin:0;background:#faf8f1">
+  <div id="launch" role="status" style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#064838;font:600 24px system-ui">
+    <img src="mark.svg" width="72" height="72" style="margin:0 auto 12px" alt="">FINsight
+    <noscript>Enable JavaScript to open FINsight.</noscript>
+  </div>
+  <script>window.addEventListener('flutter-first-frame',()=>document.getElementById('launch')?.remove(),{once:true});</script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

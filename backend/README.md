@@ -74,7 +74,7 @@ flutter run -d "$IOS_SIMULATOR_ID" --dart-define=BACKEND=true --dart-define=API_
 flutter run -d "$ANDROID_EMULATOR_ID" --dart-define=BACKEND=true --dart-define=API_URL=http://10.0.2.2:8018
 ```
 
-The Android native storage probe passed on a disposable API 37 emulator. Release builds remain unverified. Validate platform keychain entitlements, Android backup exclusions, simulator network policies, signing and device storage before distribution. Debug Android permits local HTTP. The macOS sandbox has outgoing network permission. The native refresh credential uses flutter_secure_storage. Web only accepts a rotating HttpOnly SameSite Strict cookie scoped to /api/v1/auth. Access JWTs stay in process memory. The web app has no localStorage token fallback. An expired session returns to login. Logout requires connectivity to revoke the session and expire the cookie. An offline error asks for a retry.
+The Android native storage probe passed on a disposable API 37 emulator. The offline ARM64 release preview passed cold launch. Connected native distribution remains unverified. Validate platform keychain entitlements, Android backup exclusions, simulator network policies, signing and device storage before distribution. Debug Android permits local HTTP. The macOS sandbox has outgoing network permission. The native refresh credential uses flutter_secure_storage. Web only accepts a rotating HttpOnly SameSite Strict cookie scoped to /api/v1/auth. Access JWTs stay in process memory. The web app has no localStorage token fallback. An expired session returns to login. Logout requires connectivity to revoke the session and expire the cookie. An offline error asks for a retry.
 
 ## API inventory
 
@@ -187,7 +187,7 @@ Upgrade to revision 1207. The authenticated prefix is `/api/v1/work/{profile}` w
 Run from the activated backend folder with PostgreSQL client tools on PATH and PGHOST, PGPORT and PGUSER set for a local disposable cluster with database creation privileges. The recovery drill creates two unique databases, migrates an empty one, inserts fixtures, dumps and restores them, replays a simulated erasure, checks the retained total and tests fresh versus 31-day archive expiry. It cleans up its own databases. Never point this drill at production.
 
 ```sh
-ruff check app tests recovery_drill.py
+ruff check app tests recovery_drill.py backup.py showcase.py
 alembic check
 python -m pytest -qs
 python recovery_drill.py

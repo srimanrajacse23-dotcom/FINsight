@@ -4,6 +4,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val preview = System.getenv("FINSIGHT_PREVIEW") == "1"
+val signingFile = System.getenv("FINSIGHT_KEYSTORE")
+
 android {
     namespace = "com.finsight.app.finsight"
     compileSdk = flutter.compileSdkVersion
@@ -29,11 +32,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("distribution") {
+            if (!signingFile.isNullOrBlank()) {
+                storeFile = file(signingFile)
+                storePassword = System.getenv("FINSIGHT_STORE_PASSWORD")
+                keyAlias = System.getenv("FINSIGHT_KEY_ALIAS")
+                keyPassword = System.getenv("FINSIGHT_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            if (preview) applicationIdSuffix = ".preview"
+            signingConfig = signingConfigs.getByName("distribution")
         }
     }
 }
@@ -46,4 +58,12 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        check(!signingFile.isNullOrBlank()) {
+            "Set FINsight signing variables or run tool/android_preview.sh."
+        }
+    }
 }

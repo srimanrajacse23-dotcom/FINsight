@@ -80,3 +80,10 @@ __pycache__/
 
 # Kotlin build sessions
 /android/.kotlin/
+
+# External signing and recovery state
+*.p12
+*.keystore
+*.jks
+*.dump
+.release-state/

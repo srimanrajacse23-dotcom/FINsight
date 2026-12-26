@@ -18,7 +18,9 @@ Milestone 07 introduces connected Business, Freelancer and Merchant profiles acr
 
 Milestone 08 adds bounded work and Personal ledger responses, on-demand documents, account erasure, process-local limits, a synthetic restore drill and a local verification script with a hosted CI template. See [release evidence and remaining gates](PROJECT_STATUS.md).
 
-Next, complete distribution signing, native platform qualification and deployment controls. Automate backup expiry and erasure replay outside the live database. Measure Personal client memory with large histories and validate the hosted CI run before tagging a release.
+Milestone 09 adds a reproducible [showcase and hosting guide](deploy/README.md), branded web and Android builds, external signing configuration, hosted startup checks, archive rotation and erasure replay. See [local measurements and remaining gates](PROJECT_STATUS.md).
+
+Next, qualify connected Android and Apple builds, verify store signing, exercise the deployment templates on staging and validate hosted CI before tagging. Profile peak memory across ledger sizes and reduce retained history.
 
 Each phase includes tests and a reviewed Git checkpoint. Start integration as soon as each contract is available.
 

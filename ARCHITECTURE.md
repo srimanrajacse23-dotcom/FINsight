@@ -153,4 +153,21 @@ These are design targets for release review, not active deletion jobs. Keep acti
 
 Work queries page activity by posted date, creation timestamp and ID. Summaries aggregate in PostgreSQL. Refundable balances include refunds outside the visible page. Personal pages retain the existing creation order and compare row count and maximum modification timestamp between reads. This detects ordinary ledger changes but is not a repeatable-read database transaction across requests. Flutter reconciles assembled balances before display. Document bytes are fetched only when opened.
 
-An authenticated account deletion uses the existing owner lock and a password check. It clears grants naming the deleted viewer, deletes owned rows in reverse dependency order and removes the user in one commit. The active client clears credentials on success. Previously displayed values in other clients disappear on their next authenticated read. The recovery drill demonstrates archive expiry and erasure replay with disposable data. A durable erasure register outside restored databases and a scheduled retention job remain deployment work.
+An authenticated account deletion uses the existing owner lock and a password check. It clears grants naming the deleted viewer, deletes owned rows in reverse dependency order and removes the user in one commit. The active client clears credentials on success. Previously displayed values in other clients disappear on their next authenticated read. The recovery drill demonstrates archive expiry and erasure replay with disposable data. Milestone 09 adds the external journal and a daily Linux timer template. Operators must configure and monitor both.
+
+## Deployment and recovery
+
+```mermaid
+flowchart LR
+    Browser -->|HTTPS| Caddy --> FastAPI
+    FastAPI -->|static build| Flutter
+    FastAPI --> PostgreSQL
+    FastAPI -->|optional interpretation| Ollama
+    FastAPI -->|confirmed owner ID| Journal
+    PostgreSQL -->|daily dump| Archives
+    Archives --> Restore
+    Journal --> Restore
+    Restore -->|replay and clear sessions| IsolatedDB
+```
+
+Hosted mode requires a private journal. Local mode uses it only when ERASURE_DIR is set. An empty marker named with the owner identifier is synced before commit. If the commit fails, the confirmed request survives and the live deletion needs reconciliation. Retain markers through the lifetime of all recoverable copies. A restore requires a matching journal and creates a fresh database. See the [operator guide](deploy/README.md).

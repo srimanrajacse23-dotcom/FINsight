@@ -34,7 +34,7 @@ jobs:
           python -m pip install -r requirements.lock
           createdb finsight_test
       - run: |
-          ruff check app tests recovery_drill.py
+          ruff check app tests recovery_drill.py backup.py showcase.py
           alembic upgrade head
           alembic check
           python -m pytest -qs

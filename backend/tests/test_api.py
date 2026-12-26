@@ -717,7 +717,8 @@ def test_work_profiles(user):
     assert not read("business", other)["shared"]
 
 
-def test_release_isolation_and_erasure(user):
+def test_release_isolation_and_erasure(user, tmp_path, monkeypatch):
+    monkeypatch.setenv("ERASURE_DIR", str(tmp_path))
     from app.ledger import zone
     from app.models import metadata
 
@@ -760,6 +761,7 @@ def test_release_isolation_and_erasure(user):
     )
     assert ok(c.get("auth/me"))["id"] == uid
     ok(c.post("auth/erase", json=body))
+    assert (tmp_path / (uid + ".erase")).exists()
     assert alt.get("auth/me").status_code == 401
     assert c.get("snapshot").status_code == 401
     assert ok(other.get("work/business"))["viewer"] is None
