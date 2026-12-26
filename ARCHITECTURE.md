@@ -1,6 +1,12 @@
 # FINsight architecture
 
-## Implemented Flutter application
+## Connected Personal architecture
+
+With BACKEND enabled, AuthGate restores the session before mounting a protected router. Authentication state lives above a keyed Riverpod scope. Its router, commands, snapshot and RemoteRepository are disposed together on logout. Registration creates a new Personal profile with no financial records. The remote adapter converts account IDs to unique account names at the existing Flutter domain boundary, posts stable IDs to the server and checks reconstructed balances against PostgreSQL. A mismatch fails the read. Errors never load synthetic data.
+
+The FastAPI modular monolith uses SQLAlchemy 2 Core and request-scoped sessions. Authentication verifies access tokens and revocation before selecting by owner. The service serializes writes with a user row lock and shares that lock for coherent snapshot reads. Compound owner foreign keys prevent cross-user links. Alembic migration 76b3af5f6105 defines the schema. The [backend guide](backend/README.md) covers endpoints, document storage and security boundaries.
+
+## Demo Flutter application
 
 `lib/main.dart` installs ProviderScope. FinSightApp watches the router and applies the Material 3 light theme. GoRouter opens onboarding at `/`, selection at `/profiles` and a stateful indexed shell at `/dashboard/{profile}/{tab}`. A bare profile opens Home. Unknown profiles redirect to selection. FinLayout switches from bottom navigation to compact and extended rails at 600 and 1024 logical pixels.
 
@@ -14,10 +20,10 @@ Shared widgets in `dashboard_design.dart` render the brand header, wave banner a
 
 ## Read path
 
-1. `lib/finance/state/finance.dart` binds a profile-scoped FinanceRepository. The only implementation, `data/demo_repository.dart`, seeds a synthetic monthly ledger once per provider lifetime. Replacing this binding is the integration point for an API adapter.
+1. `lib/finance/state/finance.dart` binds a profile-scoped FinanceRepository. The demo implementation, `data/demo_repository.dart`, seeds a synthetic monthly ledger once per provider lifetime. Connected mode overrides this binding with data/remote_repository.dart.
 2. The five asynchronous repository contracts in `domain/repositories.dart` expose accounts, transactions, budget, bill occurrences and a consistent snapshot. Their aggregate ensures the reads use the same profile. TransactionRepository also accepts explicit create, edit and reverse commands.
 3. `domain/ledger.dart` validates references and builds immutable balance and posted-history collections. The current implementation reads the entire small ledger, sorts newest first with ID as tie-breaker and calculates monthly cash flow.
-4. Riverpod caches the same snapshot for all three tabs. FinancialView presents loading, data or a retry action. The simulator keeps only text input locally. Refresh invalidates the snapshot. Recreate the demo repository to change the seeded month.
+4. Riverpod caches the same snapshot for all five tabs. FinancialView presents loading, data or a retry action. The simulator keeps only text input locally. Refresh invalidates the snapshot. Recreate the demo repository to change the seeded month.
 5. Home shows five rows and See all opens Track with all statuses, including reversals. Plan passes the shared snapshot to PurchaseImpact without writing a transaction. The health card explains its unvalidated score.
 
 ## Milestone 01 command path
@@ -28,7 +34,7 @@ Riverpod's transactionCommandsProvider serialises submissions by rejecting overl
 
 TransactionQuery is shared by repository lookups and local history display. It combines case-insensitive text, account, category, type and date predicates. The inclusive date picker maps to local midnight through the next calendar day exclusive. Date and ID determine stable ordering. Keep selection and sorting local until server pagination is introduced.
 
-The demo repository lasts one ProviderScope lifetime. A future FastAPI adapter must apply request keys and expected revisions atomically in the authenticated profile, enforce ownership, and publish consistent summary and history reads. Local guards cannot provide cross-device concurrency control.
+The demo repository lasts one ProviderScope lifetime. The FastAPI adapter and service apply request keys and expected revisions atomically in the authenticated profile, enforce ownership, and publish consistent summary and history reads. Local guards cannot provide cross-device concurrency control.
 
 ## Accounting contract
 
@@ -41,22 +47,16 @@ The demo repository lasts one ProviderScope lifetime. A future FastAPI adapter m
 
 ## Personal planning, payments and guidance
 
-The same snapshot exposes accounts, period, bill schedule, reserves, goal and policy data, payment history and allocations. Riverpod commands validate the full proposed snapshot before publishing replacement collections. Reads and commands operate on synthetic data for one session. No API calls or background jobs run.
+The same snapshot exposes accounts, period, bill schedule, reserves, goal and policy data, payment history and allocations. Riverpod commands validate the full proposed snapshot before publishing replacement collections. Demo reads are local. Connected writes validate on the server and invalidate the shared view on success.
 
 - **Budget** supports one active limit for the seeded local month. Categories use the original expense category for linked refunds. Allocations must fit within the total. Archives retain the prior limit and allocations. At 80% progress the UI warns and beyond the limit it marks overspending.
 - **Bills** can occur once, weekly, monthly, quarterly or yearly. Preserve the original day across short months. Reserve unpaid cycles through month end and project further cycles in that period without double counting materialised successors. Paying advances the schedule. Reversing reopens the occurrence without duplicating its successor.
-- **Payments** enter history as pending. Only confirmation with adequate source balance produces a linked posted expense. Cancellation and insufficient funds are terminal without ledger effects. Payment ID equals transaction ID on success. Bill payments use the occurrence ID and exact amount. Reversal updates the corresponding payment record. Changes to posted payment details require reversal and a new record.
+- **Payments** enter history as pending. Only confirmation with adequate source balance produces a linked posted expense. Cancellation and insufficient funds are terminal without ledger effects. Demo payments reuse transaction IDs. Connected payments store an explicit entry ID. Bill payments use the occurrence ID and exact amount. Reversal updates the corresponding payment record. Changes to posted payment details require reversal and a new record.
 - **Goals** track earmarked money, not a second bank balance. Contributions cannot exceed the remaining target or unreserved cash. Archiving releases the reserve. The simulator changes no state. Negative projected headroom is discouraged. Zero headroom or a missing budget prompts caution.
-- **Insurance** stores only in-memory metadata and optional user-selected PNG or JPEG bytes. The picker checks size, image header and dimensions. The policy number is masked on display. Premiums do not automatically debit an account. Session memory is not encrypted document storage.
+- **Insurance** keeps metadata and optional PNG or JPEG images in demo memory or in owner-scoped PostgreSQL records in connected mode. The picker checks size, image header and dimensions. The policy number is masked on display. Premiums do not automatically debit an account. Session memory is not encrypted document storage.
 - **Insights** derives net spend by category, month-to-date versus the previous full month, a hypothetical 5% category reduction and an outlier flag above three times the lower median with at least four expense rows. Health awards 25 each for positive income covering expenses, saving at least 10% of positive income, meeting an active budget and nonnegative safe-to-spend. The score has no external validation. Forecasts average three consecutive prior months with spending data, truncating fractional paise. Missing data suppresses estimates.
 - **Coach** uses the GuidanceService boundary and a deterministic English question matcher. Suggested questions and typed messages use the same snapshot. History is local to the mounted conversation. Asking again evaluates fresh data.
 
-## Proposed evolution
+## Next engineering work
 
-Keep commands separate from read providers. Validate ownership in the service, submit each command with a stable idempotency key and invalidate affected queries after success. Bind providers by authorised profile ID, dispose private caches on sign-out and re-evaluate periods at rollover. Add paginated history and a consistent server summary before scaling.
-
-Use one Python FastAPI service with versioned REST contracts, SQLAlchemy and Alembic. PostgreSQL owns durable data. Model users owning profiles, profiles owning accounts, transactions referencing accounts, categories and merchants. Enforce profile isolation, unique occurrence settlements and atomic transfer updates. Index account and posting time together. Test migrations and restores against synthetic records. Use protected storage for insurance files and retain access-controlled metadata separately.
-
-Introduce entities only with their workflows. Identity owns User records. Track owns Category and Merchant references. Transfer currently lives in a single Transaction. Extend Plan and Pay with durable records and audit trails. Analytics will need versioned scores, forecasts and model evaluations.
-
-Compute facts deterministically and reconcile Dart and Python against common test vectors. Evaluate scikit-learn against rules and chronological baselines. Optional Ollama explanations may consume only authorised minimal aggregates, never credentials, unrestricted SQL or write capabilities. No backend, authentication, durable storage or AI service exists today.
+Add on-demand document retrieval, paginated history in Flutter and rollover invalidation. Test backups, credential rotation and native secure storage. Extend idempotency to all mutations, including savings contributions. Use the existing domain tests to compare analytical outputs before adding any model or new profile.

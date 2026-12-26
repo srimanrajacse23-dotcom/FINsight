@@ -1,8 +1,14 @@
 # FINsight — Unified Intelligent Financial Management Platform
 
-FINsight is a Flutter engineering project for understanding spending, commitments and affordability. The current application runs entirely on synthetic data. No money moves and edits live only in memory until reload or restart.
+FINsight is a Flutter engineering project for understanding spending, commitments and affordability. Choose a local demo or the authenticated Personal ledger backed by FastAPI and PostgreSQL. Both modes simulate payments. Use fictional data only.
 
-## Run locally
+## Connected mode
+
+Follow the [backend setup, database and test guide](backend/README.md) for first installation and exact startup commands. After setup, visit [the connected app](http://127.0.0.1:8018/), register and create your first account. New profiles start empty. Connected mode does not switch to demo on network failure.
+
+Build from the project root with `flutter build web --release --dart-define=BACKEND=true --no-web-resources-cdn --output=build/connected`. Serve that directory through FastAPI on the same origin. View the [API explorer](http://127.0.0.1:8018/docs) and [engineering results](PROJECT_STATUS.md).
+
+## Run the independent demo locally
 
 Use Flutter 3.47.9 stable with Dart 3.13.7, the verified SDK pair. From this directory run
 

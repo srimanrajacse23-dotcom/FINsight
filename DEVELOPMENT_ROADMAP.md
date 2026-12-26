@@ -1,10 +1,12 @@
 # FINsight development roadmap
 
-Milestone 01 delivers in-memory Personal income and expense creation, editing, confirmed reversal, details, search, filters, sorting and shared Home and Plan updates. Persistence and backend integration remain pending.
+Milestone 01 delivers in-memory Personal income and expense creation, editing, confirmed reversal, details, search, filters, sorting and shared Home and Plan updates. The connected milestone preserves this mode.
 
 The Personal milestone adds simulated Pay, editable monthly allocations, recurring commitments, goals, session policy images, account histories and deterministic Coach answers. These are in-memory workflows. No private records should be used.
 
-Next, agree on profile-scoped API contracts and establish authentication and service-side validation. Use the Personal regression scenarios as shared fixtures before adding database migrations.
+Connected Personal now implements the identity and persistence foundations of phases 2–4. FastAPI serves an authenticated Flutter release. PostgreSQL stores owner-scoped records. See [verification and remaining release gaps](PROJECT_STATUS.md).
+
+Next, exercise native secure storage, recover a synthetic backup, add rate limits and move large snapshots to paginated history and on-demand documents. Finish native validation and operational security before using private data.
 
 Each phase includes tests and a reviewed Git checkpoint. Start integration as soon as each contract is available.
 
