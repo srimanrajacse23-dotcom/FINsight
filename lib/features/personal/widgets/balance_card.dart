@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/constants/app_spacing.dart';
-import '../data/personal_dashboard_data.dart';
+import '../../../finance/domain/money.dart';
+import '../../../shared/widgets/financial_view.dart';
 
 class BalanceCard extends StatefulWidget {
   const BalanceCard({
@@ -11,11 +12,12 @@ class BalanceCard extends StatefulWidget {
     required this.totalBalance,
     required this.safeToSpend,
     this.initiallyVisible = true,
+    required this.demo,
   });
 
-  final double totalBalance;
-  final double safeToSpend;
-  final bool initiallyVisible;
+  final MonetaryAmount totalBalance;
+  final MonetaryAmount safeToSpend;
+  final bool initiallyVisible, demo;
 
   @override
   State<BalanceCard> createState() => _BalanceCardState();
@@ -30,7 +32,7 @@ class _BalanceCardState extends State<BalanceCard> {
     _isBalanceVisible = widget.initiallyVisible;
   }
 
-  String _displayAmount(double amount) {
+  String _displayAmount(MonetaryAmount amount) {
     return _isBalanceVisible ? formatRupees(amount) : '₹ ••••••';
   }
 
@@ -148,7 +150,7 @@ class _BalanceCardState extends State<BalanceCard> {
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(
-                  'DEMO',
+                  widget.demo ? 'DEMO' : 'INR',
                   style: AppTypography.overline.copyWith(
                     color: AppColors.textOnDark,
                     letterSpacing: 1.2,
@@ -159,7 +161,7 @@ class _BalanceCardState extends State<BalanceCard> {
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            PersonalDashboardData.simulatedNote,
+            widget.demo ? demoNote : 'Available after reserved bills',
             style: AppTypography.caption.copyWith(
               color: AppColors.textOnDarkMuted,
               fontSize: 10,

@@ -4,7 +4,12 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../shared/widgets/finsight_section_card.dart';
-import '../data/personal_dashboard_data.dart';
+
+class HealthScoreData {
+  const HealthScoreData(this.score, this.status, this.explanation);
+  final int score;
+  final String status, explanation;
+}
 
 class FinancialHealthCard extends StatelessWidget {
   const FinancialHealthCard({super.key, required this.health});

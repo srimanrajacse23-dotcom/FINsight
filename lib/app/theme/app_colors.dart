@@ -16,13 +16,14 @@ class AppColors {
   static const Color forestMid = Color(0xFF1B6B4A);
 
   // Indicators
-  static const Color positive = Color(0xFF1FA34A);
+  static const Color positive = Color(0xFF146B37);
   static const Color positiveSoft = Color(0xFFDDF3E4);
-  static const Color expense = Color(0xFFD92D20);
+  static const Color expense = Color(0xFFB42318);
   static const Color expenseSoft = Color(0xFFFDE8E6);
 
   // Accents
   static const Color gold = Color(0xFFC9A24B);
+  static const Color warningText = Color(0xFF755200);
   static const Color goldSoft = Color(0xFFF6E8C3);
 
   // Text

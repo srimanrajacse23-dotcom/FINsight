@@ -6,6 +6,7 @@ import '../core/models/finsight_profile.dart';
 import '../features/dashboard/dashboard_tab_placeholder.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/personal/personal_home_screen.dart';
+import '../features/personal/track_screen.dart';
 import '../features/personal/plan/what_if_screen.dart';
 import '../features/profile_selection/profile_selection_screen.dart';
 import '../shared/navigation/app_shell.dart';
@@ -72,6 +73,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                           if (profile == ProfileType.personal &&
                               tab == DashboardTab.plan) {
                             return const WhatIfScreen();
+                          }
+                          if (profile == ProfileType.personal &&
+                              tab == DashboardTab.track) {
+                            return const TrackScreen();
                           }
                           // Other tabs and profiles retain placeholders.
                           return DashboardTabPlaceholder(

@@ -2,6 +2,7 @@ import 'package:finsight/app/routes.dart';
 import 'package:finsight/core/models/finsight_profile.dart';
 import 'package:finsight/features/dashboard/dashboard_tab_placeholder.dart';
 import 'package:finsight/features/personal/personal_home_screen.dart';
+import 'package:finsight/features/personal/track_screen.dart';
 import 'package:finsight/shared/navigation/dashboard_shell.dart';
 import 'package:finsight/shared/navigation/dashboard_tab.dart';
 import 'package:flutter/widgets.dart';
@@ -70,8 +71,7 @@ void main() {
       await tapTab(tester, DashboardTab.track);
       await tapTab(tester, DashboardTab.home);
 
-      // Personal Home is a real screen. Pay and Track are
-      // retained as placeholders in the IndexedStack.
+      expect(find.byType(TrackScreen, skipOffstage: false), findsOneWidget);
       expect(
         find.byType(PersonalHomeScreen, skipOffstage: false),
         findsOneWidget,
@@ -79,7 +79,7 @@ void main() {
 
       expect(
         find.byType(DashboardTabPlaceholder, skipOffstage: false),
-        findsNWidgets(2),
+        findsOneWidget,
       );
 
       expect(find.byType(DashboardTabPlaceholder), findsNothing);

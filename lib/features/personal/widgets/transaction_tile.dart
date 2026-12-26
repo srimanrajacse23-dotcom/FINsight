@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/constants/app_spacing.dart';
-import '../data/personal_dashboard_data.dart';
-import '../models/dashboard_transaction.dart';
+import '../../../finance/domain/ledger.dart';
+import '../../../finance/domain/money.dart';
 
 class TransactionTile extends StatelessWidget {
   const TransactionTile({
@@ -14,7 +14,7 @@ class TransactionTile extends StatelessWidget {
     this.onTap,
   });
 
-  final DashboardTransaction transaction;
+  final Transaction transaction;
   final DateTime? now;
   final VoidCallback? onTap;
 
@@ -49,18 +49,31 @@ class TransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isIncome = transaction.isIncome;
-    final color = isIncome ? AppColors.positive : AppColors.expense;
-    final backgroundColor = isIncome
+    final credit = transaction.isCredit;
+    final transfer = transaction.type == TransactionType.transfer;
+    final color = transfer
+        ? AppColors.forest
+        : credit
+        ? AppColors.positive
+        : AppColors.expense;
+    final backgroundColor = transfer
+        ? AppColors.mint
+        : credit
         ? AppColors.positiveSoft
         : AppColors.expenseSoft;
 
-    final icon = isIncome
+    final icon = transfer
+        ? Icons.swap_horiz_rounded
+        : credit
         ? Icons.arrow_downward_rounded
         : Icons.arrow_upward_rounded;
 
-    final sign = isIncome ? '+' : '−';
-    final date = _formatDate(transaction.date, now ?? DateTime.now());
+    final sign = transfer
+        ? '↔ '
+        : credit
+        ? '+'
+        : '−';
+    final date = _formatDate(transaction.date.toLocal(), now ?? DateTime.now());
 
     return Material(
       color: Colors.transparent,
@@ -103,7 +116,7 @@ class TransactionTile extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
-                '$sign${formatRupees(transaction.amount, decimals: 2)}',
+                '$sign${formatRupees(transaction.amount)}',
                 maxLines: 1,
                 style: AppTypography.subtitle.copyWith(
                   color: color,

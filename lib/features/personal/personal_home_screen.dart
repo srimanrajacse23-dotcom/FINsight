@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
 import '../../core/constants/app_spacing.dart';
-import 'data/personal_dashboard_data.dart';
+import '../../shared/widgets/financial_view.dart';
 import 'widgets/balance_card.dart';
 import 'widgets/budget_progress_card.dart';
 import 'widgets/cashflow_summary.dart';
@@ -18,60 +20,73 @@ class PersonalHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final currentTime = now ?? DateTime.now();
-    final dashboard = PersonalDashboardData.demo(now: currentTime);
-
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.lg,
-              AppSpacing.page,
-              AppSpacing.xxxl,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                DashboardHeader(now: currentTime),
-
-                const SizedBox(height: AppSpacing.xl),
-
-                BalanceCard(
-                  totalBalance: dashboard.totalBalance,
-                  safeToSpend: dashboard.safeToSpend,
+    return FinancialView(
+      builder: (dashboard, demo) {
+        return SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                  AppSpacing.page,
+                  AppSpacing.xxxl,
                 ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DashboardHeader(now: currentTime),
 
-                const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.xl),
 
-                const QuickActions(),
+                    BalanceCard(
+                      demo: demo,
+                      totalBalance: dashboard.totalBalance,
+                      safeToSpend: dashboard.safeToSpend,
+                    ),
 
-                const SizedBox(height: AppSpacing.xl),
+                    const SizedBox(height: AppSpacing.lg),
 
-                CashflowSummary(cashflow: dashboard.cashflow),
+                    const QuickActions(),
 
-                const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.xl),
 
-                BudgetProgressCard(budget: dashboard.budget),
+                    CashflowSummary(cashflow: dashboard.cashflow),
 
-                const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.lg),
 
-                FinancialHealthCard(health: dashboard.health),
+                    BudgetProgressCard(budget: dashboard.budget),
 
-                const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.lg),
 
-                RecentTransactions(
-                  transactions: dashboard.recentTransactions,
-                  maxItems: 5,
-                  now: currentTime,
+                    if (demo)
+                      const FinancialHealthCard(
+                        health: HealthScoreData(
+                          72,
+                          'Good',
+                          'Illustrative score. Financial health scoring is not yet connected.',
+                        ),
+                      ),
+
+                    const SizedBox(height: AppSpacing.lg),
+
+                    RecentTransactions(
+                      transactions: dashboard.recentTransactions,
+                      maxItems: 5,
+                      onSeeAll: () => context.go(
+                        AppRoutes.profileTab('personal', AppRoutes.tabTrack),
+                      ),
+                      now: currentTime,
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

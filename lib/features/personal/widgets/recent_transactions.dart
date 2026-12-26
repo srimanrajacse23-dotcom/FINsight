@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/constants/app_spacing.dart';
+import '../../../finance/domain/ledger.dart';
 import '../../../shared/widgets/finsight_section_card.dart';
-import '../models/dashboard_transaction.dart';
 import 'transaction_tile.dart';
 
 class RecentTransactions extends StatelessWidget {
@@ -18,14 +18,14 @@ class RecentTransactions extends StatelessWidget {
     this.onTransactionTap,
   }) : assert(maxItems == null || maxItems >= 0);
 
-  final List<DashboardTransaction> transactions;
+  final List<Transaction> transactions;
   final String title;
   final int? maxItems;
   final DateTime? now;
   final VoidCallback? onSeeAll;
-  final ValueChanged<DashboardTransaction>? onTransactionTap;
+  final ValueChanged<Transaction>? onTransactionTap;
 
-  List<DashboardTransaction> get visibleTransactions {
+  List<Transaction> get visibleTransactions {
     if (maxItems == null) return transactions;
     return transactions.take(maxItems!).toList();
   }

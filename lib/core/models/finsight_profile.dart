@@ -1,17 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 import '../../app/routes.dart';
+import '../../finance/domain/profile.dart';
 
-enum ProfileType {
-  personal,
-  business,
-  freelancer,
-  merchant;
-
-  /// Returns the profile whose name equals [value], or null when unknown.
-  /// Matching is case-sensitive.
-  static ProfileType? tryParse(String? value) => values.asNameMap()[value];
-}
+export '../../finance/domain/profile.dart' show ProfileType;
 
 @immutable
 class FinsightProfile {

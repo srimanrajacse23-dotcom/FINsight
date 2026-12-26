@@ -4,6 +4,7 @@ import 'package:finsight/core/models/finsight_profile.dart';
 import 'package:finsight/features/dashboard/dashboard_tab_placeholder.dart';
 import 'package:finsight/features/personal/personal_home_screen.dart';
 import 'package:finsight/features/personal/plan/what_if_screen.dart';
+import 'package:finsight/features/personal/track_screen.dart';
 import 'package:finsight/shared/navigation/dashboard_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -83,6 +84,10 @@ Future<void> tapTab(WidgetTester tester, DashboardTab tab) async {
 
 /// Checks the correct screen for the requested profile and tab.
 void expectDashboardDestination(ProfileType profile, DashboardTab tab) {
+  if (profile == ProfileType.personal && tab == DashboardTab.track) {
+    expect(find.byType(TrackScreen), findsOneWidget);
+    return;
+  }
   if (profile == ProfileType.personal && tab == DashboardTab.plan) {
     expect(find.byType(WhatIfScreen), findsOneWidget);
     return;

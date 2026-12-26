@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/constants/app_spacing.dart';
+import '../../../finance/domain/ledger.dart';
+import '../../../finance/domain/money.dart';
 import '../../../shared/widgets/finsight_section_card.dart';
-import '../data/personal_dashboard_data.dart';
 
 class BudgetProgressCard extends StatelessWidget {
   const BudgetProgressCard({super.key, required this.budget});
@@ -16,13 +17,11 @@ class BudgetProgressCard extends StatelessWidget {
     final isOverBudget = budget.isOverBudget;
     final progressColor = isOverBudget
         ? AppColors.expense
-        : budget.percentUsed >= 80
+        : budget.nearLimit
         ? AppColors.gold
         : AppColors.positive;
 
-    final progress = budget.monthlyBudget <= 0
-        ? 0.0
-        : (budget.spent / budget.monthlyBudget).clamp(0.0, 1.0);
+    final progress = budget.usedFraction;
 
     final remaining = budget.remaining;
 
@@ -34,13 +33,25 @@ class BudgetProgressCard extends StatelessWidget {
           vertical: AppSpacing.xs,
         ),
         decoration: BoxDecoration(
-          color: isOverBudget ? AppColors.expenseSoft : AppColors.positiveSoft,
+          color: isOverBudget
+              ? AppColors.expenseSoft
+              : budget.nearLimit
+              ? AppColors.goldSoft
+              : AppColors.positiveSoft,
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         child: Text(
-          isOverBudget ? 'Over budget' : 'On track',
+          isOverBudget
+              ? 'Over budget'
+              : budget.nearLimit
+              ? 'Near limit'
+              : 'On track',
           style: AppTypography.caption.copyWith(
-            color: isOverBudget ? AppColors.expense : AppColors.positive,
+            color: isOverBudget
+                ? AppColors.expense
+                : budget.nearLimit
+                ? AppColors.warningText
+                : AppColors.positive,
             fontWeight: FontWeight.w700,
             fontSize: 10,
           ),
@@ -96,7 +107,7 @@ class BudgetProgressCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${budget.percentUsed}% used',
+                  '${budget.percentUsed} used',
                   style: AppTypography.caption.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -107,7 +118,11 @@ class BudgetProgressCard extends StatelessWidget {
                     ? '${formatRupees(remaining.abs())} over'
                     : '${formatRupees(remaining)} left',
                 style: AppTypography.subtitle.copyWith(
-                  color: isOverBudget ? AppColors.expense : AppColors.positive,
+                  color: isOverBudget
+                      ? AppColors.expense
+                      : budget.nearLimit
+                      ? AppColors.warningText
+                      : AppColors.positive,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),

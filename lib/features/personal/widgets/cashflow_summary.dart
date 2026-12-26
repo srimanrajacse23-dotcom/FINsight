@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/constants/app_spacing.dart';
+import '../../../finance/domain/ledger.dart';
+import '../../../finance/domain/money.dart';
 import '../../../shared/widgets/finsight_section_card.dart';
-import '../data/personal_dashboard_data.dart';
 
 class CashflowSummary extends StatelessWidget {
   const CashflowSummary({super.key, required this.cashflow});
@@ -13,7 +14,7 @@ class CashflowSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isPositive = cashflow.net >= 0;
+    final isPositive = cashflow.net.minor >= 0;
 
     return FinsightSectionCard(
       title: 'Monthly cashflow',
@@ -81,7 +82,7 @@ class _CashflowItem extends StatelessWidget {
   });
 
   final String label;
-  final double amount;
+  final MonetaryAmount amount;
   final IconData icon;
   final Color color;
   final Color background;
