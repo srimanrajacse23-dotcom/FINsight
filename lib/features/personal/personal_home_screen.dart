@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/theme/app_typography.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../finance/domain/insights.dart';
+import '../../shared/widgets/dashboard_design.dart';
 import '../../shared/widgets/financial_view.dart';
 import 'transaction_dialog.dart';
 import 'widgets/balance_card.dart';
@@ -41,6 +43,7 @@ class PersonalHomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    BrandHeader(insights.insights),
                     DashboardHeader(now: currentTime),
 
                     const SizedBox(height: AppSpacing.xl),
@@ -57,17 +60,6 @@ class PersonalHomeScreen extends StatelessWidget {
 
                     const SizedBox(height: AppSpacing.xl),
 
-                    CashflowSummary(cashflow: dashboard.cashflow),
-
-                    const SizedBox(height: AppSpacing.lg),
-
-                    if (dashboard.period.active)
-                      BudgetProgressCard(budget: dashboard.budget)
-                    else
-                      const Text('No active budget · Create one in Plan'),
-
-                    const SizedBox(height: AppSpacing.lg),
-
                     FinancialHealthCard(
                       health: HealthScoreData(
                         insights.score,
@@ -76,6 +68,45 @@ class PersonalHomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
+                    CashflowSummary(cashflow: dashboard.cashflow),
+
+                    const SizedBox(height: AppSpacing.lg),
+
+                    const Text('Quick access', style: AppTypography.title),
+                    const SizedBox(height: AppSpacing.sm),
+                    ActionTiles([
+                      for (final (icon, label, section) in const [
+                        (
+                          Icons.account_balance_wallet_outlined,
+                          'Budgets',
+                          PlanSection.budgets,
+                        ),
+                        (Icons.flag_outlined, 'Goals', PlanSection.goals),
+                        (
+                          Icons.shield_outlined,
+                          'Insurance',
+                          PlanSection.insurance,
+                        ),
+                        (
+                          Icons.calendar_month_outlined,
+                          'Bills',
+                          PlanSection.bills,
+                        ),
+                      ])
+                        (
+                          icon,
+                          label,
+                          () => context.go(AppRoutes.plan(section)),
+                        ),
+                    ], mint: true),
+                    const SizedBox(height: AppSpacing.lg),
+                    if (dashboard.period.active)
+                      BudgetProgressCard(budget: dashboard.budget)
+                    else
+                      const Text('No active budget · Create one in Plan'),
+
+                    const SizedBox(height: AppSpacing.lg),
+
                     Overview(dashboard, insights),
                     const SizedBox(height: AppSpacing.lg),
                     RecentTransactions(

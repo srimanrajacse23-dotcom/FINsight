@@ -14,6 +14,18 @@ abstract final class AppRoutes {
   static const profileDashboardPattern =
       '$profileDashboardBase/:$profileDashboardParam';
 
+  static String plan(PlanSection section) => Uri(
+    path: profileTab('personal', tabPlan),
+    queryParameters: section == PlanSection.purchase
+        ? null
+        : {'section': section.name},
+  ).toString();
+
+  static PlanSection planSection(Uri uri) => PlanSection.values.firstWhere(
+    (v) => v.name == uri.queryParameters['section'],
+    orElse: () => PlanSection.purchase,
+  );
+
   // Dashboard tab path segments.
   static const tabHome = 'home';
   static const tabPay = 'pay';
@@ -29,3 +41,5 @@ abstract final class AppRoutes {
   static String profileTab(String profile, String tabSegment) =>
       '${profileDashboard(profile)}/$tabSegment';
 }
+
+enum PlanSection { purchase, budgets, bills, goals, insurance }

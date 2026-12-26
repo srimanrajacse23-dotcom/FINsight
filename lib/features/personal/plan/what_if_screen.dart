@@ -1,22 +1,27 @@
 import 'package:flutter/material.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../../app/routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../finance/domain/money.dart';
 import '../../../finance/domain/purchase.dart';
+import '../../../shared/widgets/dashboard_design.dart';
 import '../../../shared/widgets/financial_view.dart';
 import '../../../shared/widgets/finsight_section_card.dart';
 import 'planning_sections.dart';
 
 class WhatIfScreen extends StatefulWidget {
-  const WhatIfScreen({super.key});
+  const WhatIfScreen({super.key, this.section = PlanSection.purchase});
+  final PlanSection section;
 
   @override
   State<WhatIfScreen> createState() => _WhatIfScreenState();
 }
 
 class _WhatIfScreenState extends State<WhatIfScreen> {
-  int section = 0;
+  int get section => widget.section.index;
   final input = TextEditingController();
   @override
   void dispose() {
@@ -51,13 +56,39 @@ class _WhatIfScreenState extends State<WhatIfScreen> {
                         'Insurance',
                       ].indexed)
                         ChoiceChip(
-                          label: Text(label),
+                          showCheckmark: false,
+                          selectedColor: AppColors.forest,
+                          shape: const StadiumBorder(),
+                          label: Text(
+                            label,
+                            style: TextStyle(
+                              color: section == i
+                                  ? Colors.white
+                                  : AppColors.forest,
+                            ),
+                          ),
                           selected: section == i,
-                          onSelected: (_) => setState(() => section = i),
+                          onSelected: (_) =>
+                              context.go(AppRoutes.plan(PlanSection.values[i])),
                         ),
                     ],
                   ),
                   const SizedBox(height: 16),
+                  if (section == 4) ...[
+                    const DashboardBanner(
+                      'Your protection',
+                      'Keep policies, documents and renewal dates together.',
+                      art: Padding(
+                        padding: EdgeInsets.only(right: 18),
+                        child: Icon(
+                          Icons.verified_user_outlined,
+                          color: AppColors.mint,
+                          size: 62,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   if (section != 0)
                     PlanningSections(data, section)
                   else ...[

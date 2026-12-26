@@ -11,11 +11,14 @@ import '../../shared/widgets/finsight_section_card.dart';
 import 'plan/editor.dart';
 import 'transaction_dialog.dart';
 
+const _recipients = ['Garden Cafe', 'City Market', 'Demo recipient'];
+
 Future<void> paymentFlow(
   BuildContext origin,
   FinancialSnapshot data, {
   BillOccurrence? bill,
   Payment? pending,
+  String? recipient,
 }) async {
   final context = Navigator.of(origin).context;
   final id = pending?.id ?? 'pay-${newId()}';
@@ -28,11 +31,7 @@ Future<void> paymentFlow(
         const Text(demoNote),
         f.choice('Source', data.balances.keys),
         if (bill == null) ...[
-          f.choice('Recipient', const [
-            'Garden Cafe',
-            'City Market',
-            'Demo recipient',
-          ]),
+          f.choice('Recipient', _recipients, initial: recipient),
           f.amount('Amount'),
           f.text('Description'),
         ] else
@@ -125,6 +124,26 @@ class PayScreen extends StatelessWidget {
               children: [
                 const Text('Simulated payments', style: AppTypography.headline),
                 const Text(demoNote),
+                const Text('Send money to', style: AppTypography.title),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final name in _recipients)
+                      Expanded(
+                        child: TextButton(
+                          onPressed: () =>
+                              paymentFlow(context, data, recipient: name),
+                          child: Column(
+                            spacing: 8,
+                            children: [
+                              CircleAvatar(radius: 24, child: Text(name[0])),
+                              Text(name, textAlign: TextAlign.center),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
                 FinsightSectionCard(
                   title: 'Available by account',
                   child: Column(

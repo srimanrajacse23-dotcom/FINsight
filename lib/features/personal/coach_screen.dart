@@ -5,9 +5,12 @@ import '../../app/routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
 import '../../finance/domain/insights.dart';
-import '../../finance/domain/money.dart';
+import '../../shared/widgets/dashboard_design.dart';
 import '../../shared/widgets/financial_view.dart';
 import '../../shared/widgets/finsight_section_card.dart';
+
+import 'widgets/category_chart.dart';
+import 'widgets/coach_art.dart';
 
 class CoachScreen extends StatefulWidget {
   const CoachScreen({super.key});
@@ -16,6 +19,7 @@ class CoachScreen extends StatefulWidget {
 }
 
 class _CoachState extends State<CoachScreen> {
+  final answerKey = GlobalKey();
   final input = TextEditingController();
   final history = <(String, String)>[];
   @override
@@ -29,6 +33,10 @@ class _CoachState extends State<CoachScreen> {
     setState(() {
       history.insert(0, (value.trim(), service.answer(value)));
       input.clear();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = answerKey.currentContext;
+        if (target != null) Scrollable.ensureVisible(target, alignment: .2);
+      });
     });
   }
 
@@ -45,35 +53,94 @@ class _CoachState extends State<CoachScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 14,
               children: [
-                const Text('Financial coach', style: AppTypography.headline),
-                const Text(
-                  'Rule-based answers from this demo ledger. No AI model is running.',
+                BrandHeader(service.insights),
+                const Text('Financial Coach', style: AppTypography.headline),
+                const DashboardBanner(
+                  'Hello there!',
+                  'How can I help with your finances today?',
+                  art: CustomPaint(size: Size(108, 108), painter: CoachArt()),
                 ),
+                ActionTiles([
+                  (
+                    Icons.bar_chart_rounded,
+                    'Analyse spending',
+                    () => ask(service, 'Which category costs me the most?'),
+                  ),
+                  (
+                    Icons.shopping_cart_outlined,
+                    'Test a purchase',
+                    () => context.go(
+                      AppRoutes.profileTab('personal', AppRoutes.tabPlan),
+                    ),
+                  ),
+                  (
+                    Icons.account_balance_wallet_outlined,
+                    'Budget left',
+                    () => ask(service, 'How much budget remains?'),
+                  ),
+                  (
+                    Icons.savings_outlined,
+                    'Check savings',
+                    () => ask(service, 'How much did I save?'),
+                  ),
+                ]),
+                if (history.isNotEmpty)
+                  Semantics(
+                    key: answerKey,
+                    liveRegion: true,
+                    child: FinsightSectionCard(
+                      title: history.first.$1,
+                      child: Text(history.first.$2),
+                    ),
+                  ),
                 FinsightSectionCard(
-                  title: 'This month',
-                  color: AppColors.mint,
-                  child: Text(
-                    '${service.top}\n${service.savings}\n${service.budget}',
+                  title: 'This month’s insight',
+                  trailing: const Icon(
+                    Icons.auto_awesome,
+                    color: AppColors.gold,
+                  ),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.mint,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      '${service.top} ${service.savings} ${service.budget}',
+                      style: const TextStyle(height: 1.45),
+                    ),
                   ),
                 ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    for (final q in const [
-                      'How much did I spend this month?',
-                      'Which category costs me the most?',
-                      'Can I afford ₹10,000?',
-                      'How much budget remains?',
-                      'What bills are upcoming?',
-                      'How much did I save?',
-                      'Spending forecast',
-                    ])
-                      ActionChip(
-                        label: Text(q, maxLines: 3),
-                        onPressed: () => ask(service, q),
+                FinsightSectionCard(
+                  title: 'Ask FINsight',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 8,
+                    children: [
+                      const Text(
+                        'Rule-based answers from the demo ledger.',
+                        style: AppTypography.caption,
                       ),
-                  ],
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final q in const [
+                            'How much did I spend this month?',
+                            'Can I afford ₹10,000?',
+                            'What bills are upcoming?',
+                            'Spending forecast',
+                          ])
+                            ActionChip(
+                              label: Text(q, maxLines: 4),
+                              shape: const StadiumBorder(),
+                              onPressed: () => ask(service, q),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
                 TextField(
                   controller: input,
@@ -82,19 +149,26 @@ class _CoachState extends State<CoachScreen> {
                   decoration: InputDecoration(
                     labelText: 'Ask about your finances',
                     counterText: '',
-                    suffixIcon: IconButton(
+                    prefixIcon: const Icon(
+                      Icons.auto_awesome,
+                      color: AppColors.forestMid,
+                    ),
+                    border: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(32)),
+                    ),
+                    suffixIcon: IconButton.filled(
                       tooltip: 'Ask',
                       icon: const Icon(Icons.send_rounded),
                       onPressed: () => ask(service, input.text),
                     ),
                   ),
                 ),
-                if (history.isNotEmpty) ...[
+                if (history.length > 1) ...[
                   const Text(
-                    'Session answers · newest first, as of each question',
+                    'Earlier answers · newest first, as of each question',
                     style: AppTypography.caption,
                   ),
-                  for (final (question, answer) in history)
+                  for (final (question, answer) in history.skip(1))
                     Semantics(
                       liveRegion: true,
                       child: FinsightSectionCard(
@@ -109,10 +183,7 @@ class _CoachState extends State<CoachScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 8,
                     children: [
-                      if (service.categories.isEmpty)
-                        const Text('No expenses this month.'),
-                      for (final c in service.categories)
-                        Text('${c.key} · ${formatRupees(c.value)}'),
+                      CategoryChart(service.categories),
                       TextButton(
                         onPressed: () => context.go(
                           AppRoutes.profileTab('personal', AppRoutes.tabTrack),

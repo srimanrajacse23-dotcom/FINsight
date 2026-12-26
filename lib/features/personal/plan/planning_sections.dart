@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../finance/domain/ledger.dart';
 import '../../../finance/domain/money.dart';
 import '../../../finance/domain/planning.dart';
@@ -60,6 +61,13 @@ class PlanningSections extends StatelessWidget {
                 ),
                 LinearProgressIndicator(
                   value: e.value.usedFraction,
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(8),
+                  color: e.value.isOverBudget
+                      ? AppColors.expense
+                      : e.value.nearLimit
+                      ? AppColors.gold
+                      : AppColors.positive,
                   semanticsLabel: e.key,
                 ),
                 Text(

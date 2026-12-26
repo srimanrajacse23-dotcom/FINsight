@@ -71,7 +71,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                               DashboardTab.home => const PersonalHomeScreen(),
                               DashboardTab.pay => const PayScreen(),
                               DashboardTab.track => const TrackScreen(),
-                              DashboardTab.plan => const WhatIfScreen(),
+                              DashboardTab.plan => WhatIfScreen(
+                                section: AppRoutes.planSection(state.uri),
+                              ),
                               DashboardTab.coach => const CoachScreen(),
                             };
                           }

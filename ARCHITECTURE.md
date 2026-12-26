@@ -6,6 +6,12 @@
 
 ProfileType is a pure Dart enum. FinsightProfile adds UI metadata. The selection notifier records an onboarding choice. The route identifies the screen, including on direct entry. Neither proves identity. All five Personal modules mount FinancialView. Do not reuse their demo provider for Business, Freelancer or Merchant.
 
+## Personal dashboard presentation
+
+Home, Pay, Track, Plan and Coach remain the five navigation branches. Home links to Plan through the optional `section` query parameter. Supported values are `budgets`, `goals`, `insurance` and `bills`. The bare Plan route and unknown values open the purchase simulator. Switching sections changes the URL without creating a second ledger.
+
+Shared widgets in `dashboard_design.dart` render the brand header, wave banner and adaptive action tiles. Personal features supply the content and callbacks. The bell opens a snapshot of ledger highlights. Pay shortcuts only preselect a demo recipient and retain the existing review step. Track and Coach share a monthly category chart independent of transaction search filters. The signed legend remains available when refunds make a ring misleading.
+
 ## Read path
 
 1. `lib/finance/state/finance.dart` binds a profile-scoped FinanceRepository. The only implementation, `data/demo_repository.dart`, seeds a synthetic monthly ledger once per provider lifetime. Replacing this binding is the integration point for an API adapter.

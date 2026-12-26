@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_typography.dart';
 import '../../core/constants/app_spacing.dart';
+import '../../finance/domain/insights.dart';
 import '../../finance/domain/ledger.dart';
 import '../../finance/domain/transactions.dart';
 import '../../shared/widgets/financial_view.dart';
 import 'transaction_dialog.dart';
+import 'widgets/category_chart.dart';
 import 'widgets/recent_transactions.dart';
 
 class TrackScreen extends StatefulWidget {
@@ -97,6 +99,23 @@ class _TrackState extends State<TrackScreen> {
               children: [
                 const Text('Transactions', style: AppTypography.headline),
                 if (demo) const Text(demoNote, style: AppTypography.caption),
+                ExpansionTile(
+                  leading: const Icon(Icons.donut_large_rounded),
+                  title: const Text('Monthly spending'),
+                  subtitle: Text(
+                    dates.formatMonthYear(data.period.start.toLocal()),
+                  ),
+                  backgroundColor: Colors.white,
+                  collapsedBackgroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  collapsedShape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  childrenPadding: const EdgeInsets.all(16),
+                  children: [CategoryChart(Insights(data).categories)],
+                ),
                 Wrap(
                   spacing: 10,
                   runSpacing: 8,

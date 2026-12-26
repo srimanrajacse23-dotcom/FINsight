@@ -224,6 +224,39 @@ void main() {
     await tester.enterText(finder, value);
   }
 
+  testWidgets('Coach shortcuts show live answers and open the purchase tool', (
+    tester,
+  ) async {
+    await pumpFinSight(tester, initialLocation: '/dashboard/personal/coach');
+    await tap(tester, 'Analyse spending');
+    expect(find.text('Which category costs me the most?'), findsOneWidget);
+    expect(find.textContaining('Housing leads'), findsWidgets);
+    await tap(tester, 'Test a purchase');
+    expect(find.text('What if I buy it?'), findsOneWidget);
+  });
+
+  testWidgets('recipient shortcut preselects the payment review recipient', (
+    tester,
+  ) async {
+    await pumpFinSight(tester, initialLocation: '/dashboard/personal/pay');
+    await tap(tester, 'City Market');
+    await enter(tester, 'Amount', '120');
+    await enter(tester, 'Description', 'Groceries');
+    await tap(tester, 'Review payment');
+    expect(find.textContaining('₹120.00 to City Market'), findsOneWidget);
+  });
+
+  testWidgets('Home opens Insurance and Coach returns to the purchase tool', (
+    tester,
+  ) async {
+    await pumpFinSight(tester, initialLocation: '/dashboard/personal/home');
+    await tap(tester, 'Insurance');
+    expect(find.text('Add policy'), findsOneWidget);
+    await tapTab(tester, DashboardTab.coach);
+    await tap(tester, 'Test a purchase');
+    expect(find.text('What if I buy it?'), findsOneWidget);
+  });
+
   testWidgets('simulate payment, pay bill, verify Track, Home and Coach', (
     tester,
   ) async {
