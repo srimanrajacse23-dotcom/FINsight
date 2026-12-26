@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/session.dart';
+import '../../auth/erase_dialog.dart';
 import '../../finance/domain/work.dart';
 
 import '../../app/routes.dart';
@@ -59,6 +60,14 @@ class DashboardShell extends StatelessWidget {
                     ),
                   ),
                   actions: [
+                    IconButton(
+                      tooltip: 'Account settings',
+                      icon: const Icon(Icons.manage_accounts_outlined),
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => const EraseDialog(),
+                      ),
+                    ),
                     PopupMenuButton<ProfileType>(
                       tooltip: 'Switch profile',
                       icon: const Icon(Icons.swap_horiz_rounded),

@@ -37,6 +37,7 @@ String workMoney(int n) => formatRupees(MonetaryAmount(n));
 
 class WorkBook {
   WorkBook({
+    this.more = false,
     required this.profile,
     required this.today,
     required this.daily,
@@ -46,6 +47,7 @@ class WorkBook {
     this.target,
     this.shared = const [],
   });
+  final bool more;
   final ProfileType profile;
   final String today;
   final int daily;

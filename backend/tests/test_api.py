@@ -231,6 +231,8 @@ def test_document(user):
     Image.new("RGB", (4, 4)).save(img, "PNG")
     ok(c.post(path, files={"file": ("../../x", img.getvalue(), "image/png")}))
     assert c.get(path).content.startswith(b"\x89PNG")
+    snapshot = ok(c.get("snapshot"))
+    assert snapshot["attachments"] == [row["id"]] and "images" not in snapshot
     other = client()
     login(other, register(other))
     assert other.get(path).status_code == 404
@@ -713,3 +715,143 @@ def test_work_profiles(user):
     assert not read("business", other)["entries"]
     ok(c.post("work/business/viewer", json={"email": None}))
     assert not read("business", other)["shared"]
+
+
+def test_release_isolation_and_erasure(user):
+    from app.ledger import zone
+    from app.models import metadata
+
+    c, credentials = user
+    uid = ok(c.get("auth/me"))["id"]
+    alt = client()
+    login(alt, credentials)
+    other = client()
+    login(other, register(other))
+    ok(other.post("work/business/viewer", json={"email": credentials["email"]}))
+    assert ok(c.get("work/business"))["shared"]
+    a = account(c)
+    entry(c, a, 250)
+    entry(c, a, 300, "income")
+    day = datetime.now(zone).date().isoformat()
+    ok(
+        c.post(
+            "work/merchant/entries",
+            json=dict(id="shop", day=day, amount=250, kind="sale", label="Store"),
+        )
+    )
+    ok(
+        c.post(
+            "work/merchant/entries",
+            json=dict(
+                id="ret",
+                day=day,
+                amount=150,
+                kind="refund",
+                sale="shop",
+                label="Return",
+            ),
+        )
+    )
+    body = dict(password=credentials["password"], confirmation="DELETE")
+    assert c.post("auth/erase", json={**body, "confirmation": "no"}).status_code == 422
+    assert (
+        c.post("auth/erase", json={**body, "password": "wrong-password"}).status_code
+        == 409
+    )
+    assert ok(c.get("auth/me"))["id"] == uid
+    ok(c.post("auth/erase", json=body))
+    assert alt.get("auth/me").status_code == 401
+    assert c.get("snapshot").status_code == 401
+    assert ok(other.get("work/business"))["viewer"] is None
+    with engine.connect() as db:
+        for table in metadata.tables.values():
+            key = table.c.uid if "uid" in table.c else table.c.id
+            assert db.execute(select(key).where(key == uid)).first() is None
+
+
+def test_large_history_pages(user):
+    from time import perf_counter
+
+    from app.ledger import zone
+    from app.models import accounts, transactions, work_entries
+
+    c, _ = user
+    uid = ok(c.get("auth/me"))["id"]
+    a = account(c)
+    day = datetime.now(zone)
+    n = 10000
+    with engine.begin() as db:
+        db.execute(
+            work_entries.insert(),
+            [
+                dict(
+                    uid=uid,
+                    id=str(i),
+                    amount=100,
+                    posted=day,
+                    profile="merchant",
+                    kind="sale",
+                    label="Store",
+                )
+                for i in range(n)
+            ],
+        )
+        db.execute(
+            transactions.insert(),
+            [
+                dict(
+                    uid=uid,
+                    id=str(i),
+                    account=a,
+                    kind="income",
+                    amount=100,
+                    description="Fixture",
+                    merchant="Fixture",
+                    category="Salary",
+                    source="manual",
+                    date=day,
+                )
+                for i in range(405)
+            ],
+        )
+        db.execute(accounts.update().where(accounts.c.uid == uid).values(balance=40500))
+    start = perf_counter()
+    response = c.get("work/merchant")
+    elapsed = perf_counter() - start
+    first = ok(response)
+    last = ok(c.get("work/merchant?page=499"))
+    assert first["more"] and not last["more"]
+    assert first["daily"] == last["daily"] == n * 100
+    assert len(first["entries"]) == len(last["entries"]) == 20
+    assert not {e["id"] for e in first["entries"]}.intersection(
+        e["id"] for e in last["entries"]
+    )
+    print(f"10k profile {elapsed * 1000:.1f} ms {len(response.content)} bytes")
+    pages = [
+        ok(c.get(path))
+        for path in [
+            "snapshot",
+            "snapshot/history?offset=200",
+            "snapshot/history?offset=400",
+        ]
+    ]
+    assert len({p["version"] for p in pages}) == 1
+    assert [len(p["transactions"]) for p in pages] == [200, 200, 5]
+    assert len({r["id"] for p in pages for r in p["transactions"]}) == 405
+    assert not pages[-1]["more"]
+
+
+def test_limits(monkeypatch):
+    import app.main as main
+    from app.limits import Windows
+
+    windows = Windows()
+    assert windows.allow("one", 1, lambda: 0)
+    assert not windows.allow("one", 1, lambda: 59)
+    assert windows.allow("one", 1, lambda: 60)
+    monkeypatch.setattr(main, "windows", windows)
+    c = client()
+    for _ in range(5):
+        assert c.post("auth/erase", json={}).status_code == 401
+    assert c.post("auth/erase", json={}).status_code == 429
+    assert c.get("auth/me").status_code == 401

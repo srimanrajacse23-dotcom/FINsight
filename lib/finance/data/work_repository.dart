@@ -5,9 +5,10 @@ import '../domain/profile.dart';
 class WorkRepository {
   WorkRepository(this.api);
   final ApiClient api;
-  Future<WorkBook> load(ProfileType profile) async {
-    final data = await api.call('work/${profile.name}');
+  Future<WorkBook> load(ProfileType profile, {int page = 0}) async {
+    final data = await api.call('work/${profile.name}?page=$page');
     return WorkBook(
+      more: data['more'] == true,
       profile: profile,
       today: data['today'],
       daily: data['daily'],

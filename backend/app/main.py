@@ -14,6 +14,7 @@ from .database import engine
 from .documents import limit
 from .intelligence.api import router as intelligence
 from .intelligence.history import router as history
+from .limits import limits, windows
 
 app = FastAPI(title="FINsight", version="1.0")
 for routes in (auth.router, api.router, intelligence, history, work.router):
@@ -28,6 +29,19 @@ async def security(request: Request, call_next):
             os.getenv("WEB_ORIGIN"),
         ):
             return JSONResponse({"detail": "Origin denied"}, 403)
+        key = request.url.path.removeprefix("/api/v1/").rstrip("/")
+        if (
+            key in limits
+            and request.method == "POST"
+            and not windows.allow(
+                (request.client.host if request.client else "unknown", key), limits[key]
+            )
+        ):
+            return JSONResponse(
+                {"detail": "Retry in one minute"},
+                429,
+                headers={"Retry-After": "60", "Cache-Control": "no-store"},
+            )
         size = request.headers.get("content-length")
         if request.method in ("POST", "PUT") and (
             not size

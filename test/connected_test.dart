@@ -67,6 +67,51 @@ Json snapshot() => {
 };
 
 void main() {
+  test('history version changes reject partial reconciliation', () async {
+    var version = 'same';
+    final api = ApiClient(
+      'https://example.test',
+      client: MockClient((r) async {
+        if (r.url.path.endsWith('login')) return tokens('ok');
+        if (r.url.path.endsWith('snapshot')) {
+          return json({
+            ...snapshot(),
+            'more': true,
+            'version': 'same',
+            'transactions': [],
+          });
+        }
+        expect(r.url.queryParameters['offset'], '0');
+        return json({
+          'transactions': snapshot()['transactions'],
+          'version': version,
+          'more': false,
+        });
+      }),
+    );
+    await api.login('user@example.test', 'ignored');
+    final repo = RemoteRepository(api);
+    expect((await repo.snapshot()).totalBalance.minor, 1400);
+    version = 'changed';
+    await expectLater(repo.snapshot(), throwsStateError);
+  });
+  test('erasure clears native credentials after acknowledgement', () async {
+    final vault = MemoryCredentials();
+    final api = ApiClient(
+      'https://example.test',
+      credentials: vault,
+      client: MockClient((r) async {
+        if (r.url.path.endsWith('login')) return tokens('ok');
+        expect(jsonDecode(r.body)['confirmation'], 'DELETE');
+        return json({'ok': true});
+      }),
+    );
+    await api.login('user@example.test', 'ignored');
+    await api.erase('synthetic');
+    expect(api.user, isNull);
+    expect(vault.value, isNull);
+  });
+
   test('session restores, refreshes concurrent requests once and clears credentials', () async {
     final storage = MemoryCredentials()..value = 'old';
     var count = 0;

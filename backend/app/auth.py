@@ -2,6 +2,7 @@ import hashlib
 import os
 import secrets
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 from uuid import uuid4
 
 import jwt
@@ -9,11 +10,20 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.security import HTTPBearer
-from sqlalchemy import select
+from sqlalchemy import String, literal, select
 
 from .database import database
-from .models import profiles, sessions, users
-from .schemas import Change, Login, PublicUser, Refresh, Register, Tokens
+from .models import metadata, profiles, sessions, users
+from .schemas import (
+    Change,
+    Input,
+    Login,
+    Password,
+    PublicUser,
+    Refresh,
+    Register,
+    Tokens,
+)
 
 router = APIRouter(prefix="/auth")
 secret = os.environ["JWT_SECRET"]
@@ -219,3 +229,33 @@ def change(
         .values(password_hash=hasher.hash(body.new_password), updated=now())
     )
     return revoke(db, response, sessions.c.uid == user.id)
+
+
+class Erase(Input):
+    password: Password
+    confirmation: Literal["DELETE"]
+
+
+@router.post("/erase")
+def erase(body: Erase, response: Response, user=Depends(current), db=Depends(database)):
+    try:
+        check(user.password_hash, body.password)
+    except HTTPException as exc:
+        raise HTTPException(409, "Check password.") from exc
+    uid = user.id
+    db.execute(
+        profiles.update()
+        .where(profiles.c.preferences["viewer"].astext == uid)
+        .values(
+            preferences=profiles.c.preferences.op("-")(
+                literal("viewer", type_=String())
+            )
+        )
+    )
+    for table in reversed(metadata.sorted_tables):
+        if "uid" in table.c:
+            db.execute(table.delete().where(table.c.uid == uid))
+    db.execute(users.delete().where(users.c.id == uid))
+    db.commit()
+    response.delete_cookie("fin_refresh", path="/api/v1/auth")
+    return {"ok": True}

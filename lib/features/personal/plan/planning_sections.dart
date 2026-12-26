@@ -1,4 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../auth/session.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../finance/domain/ledger.dart';
@@ -318,6 +323,14 @@ class PlanningSections extends StatelessWidget {
             Text(
               '${p.masked}\nPremium ${formatRupees(p.premium)} · Coverage ${formatRupees(p.coverage)}\nStart ${localDate(p.start)}\nRenewal ${localDate(p.renewal)}\nExpiry ${localDate(p.expiry)}',
             ),
+            if (p.documentId != null)
+              TextButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => _DocumentDialog(p.documentId!),
+                ),
+                child: const Text('View attachment'),
+              ),
             if (p.image != null)
               TextButton(
                 onPressed: () => showDialog<void>(
@@ -351,4 +364,43 @@ class PlanningSections extends StatelessWidget {
       ),
     );
   }
+}
+
+final _attachment = FutureProvider.autoDispose.family<Uint8List, String>(
+  (ref, key) => ref.watch(apiProvider).attachment(key),
+  retry: (_, _) => null,
+);
+
+class _DocumentDialog extends ConsumerWidget {
+  const _DocumentDialog(this.id);
+  final String id;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AlertDialog(
+    title: const Text('Policy image'),
+    content: SizedBox(
+      width: 600,
+      height: 400,
+      child: ref
+          .watch(_attachment(id))
+          .when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, _) => TextButton(
+              onPressed: () => ref.invalidate(_attachment(id)),
+              child: const Text('Cannot load image · Retry'),
+            ),
+            data: (bytes) => InteractiveViewer(
+              child: Image.memory(
+                bytes,
+                errorBuilder: (_, _, _) => const Text('Cannot display image'),
+              ),
+            ),
+          ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Close'),
+      ),
+    ],
+  );
 }

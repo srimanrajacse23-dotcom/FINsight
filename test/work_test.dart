@@ -31,6 +31,29 @@ WorkBook fixture(ProfileType p) => WorkBook(
 );
 
 void main() {
+  testWidgets('work controls have accessible labels and Android targets', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [workProvider.overrideWith((ref, p) async => fixture(p))],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: WorkScreen(
+              profile: ProfileType.business,
+              tab: DashboardTab.home,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    semantics.dispose();
+  });
+
   for (final p in ProfileType.values.skip(1)) {
     for (final tab in DashboardTab.values) {
       testWidgets('${p.title} ${tab.label} reads only its own records', (

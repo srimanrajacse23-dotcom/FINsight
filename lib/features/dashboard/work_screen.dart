@@ -12,13 +12,23 @@ import '../../shared/navigation/dashboard_tab.dart';
 import '../../shared/widgets/dashboard_design.dart';
 import '../../shared/widgets/finsight_section_card.dart';
 
-class WorkScreen extends ConsumerWidget {
+class WorkScreen extends ConsumerStatefulWidget {
   const WorkScreen({required this.profile, required this.tab, super.key});
   final ProfileType profile;
   final DashboardTab tab;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final provider = workProvider(profile);
+  ConsumerState<WorkScreen> createState() => _WorkState();
+}
+
+class _WorkState extends ConsumerState<WorkScreen> {
+  int page = 0;
+  ProfileType get profile => widget.profile;
+  DashboardTab get tab => widget.tab;
+  @override
+  Widget build(BuildContext context) {
+    final provider = page == 0
+        ? workProvider(profile)
+        : workPageProvider((profile, page));
     return ref
         .watch(provider)
         .when(
@@ -68,6 +78,7 @@ class WorkScreen extends ConsumerWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 740),
                 child: ListView(
+                  key: ValueKey(page),
                   padding: const EdgeInsets.all(18),
                   children: [
                     Row(
@@ -124,9 +135,7 @@ class WorkScreen extends ConsumerWidget {
                         ] else if (profile == ProfileType.merchant) ...[
                           Text('Refund a sale', style: AppTypography.title),
                           if (sales.isEmpty)
-                            const Text(
-                              'No refundable sales. Record a sale first.',
-                            ),
+                            const Text('No refundable sales on this page.'),
                           for (final sale in sales) activity(sale),
                         ] else
                           FinsightSectionCard(
@@ -155,6 +164,30 @@ class WorkScreen extends ConsumerWidget {
                           const Text('No activity recorded.'),
                         for (final e in book.entries) activity(e),
                       ],
+                      if ((tab == DashboardTab.track ||
+                              (profile == ProfileType.merchant &&
+                                  tab == DashboardTab.pay)) &&
+                          (book.more || page > 0))
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            IconButton(
+                              tooltip: 'Previous page',
+                              onPressed: page == 0
+                                  ? null
+                                  : () => setState(() => page--),
+                              icon: const Icon(Icons.chevron_left),
+                            ),
+                            Text('Page ${page + 1}'),
+                            IconButton(
+                              tooltip: 'Next page',
+                              onPressed: book.more
+                                  ? () => setState(() => page++)
+                                  : null,
+                              icon: const Icon(Icons.chevron_right),
+                            ),
+                          ],
+                        ),
                       if (tab == DashboardTab.plan) ...[
                         FinsightSectionCard(
                           title: '${profile.goal} target',
@@ -286,6 +319,7 @@ class _RecordState extends ConsumerState<_Record> {
       }
       if (mounted) {
         ref.invalidate(workProvider(p));
+        ref.invalidate(workPageProvider);
         Navigator.pop(context);
       }
     } catch (e) {

@@ -2,6 +2,17 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Milestone 08 · Release qualification
+
+Connected web now pages Work activity and Personal snapshot transactions, fetches policy documents on demand and provides password-confirmed account erasure. The API applies process-local limits on selected operations. No schema change is required after 1207.
+
+- 119 Flutter tests and 27 backend tests passed. Flutter analysis, changed-file formatting, Ruff, Alembic check and both release web builds passed. The Starlette test-client deprecation warning remains. Automated accessibility checks covered labelled controls and Android tap target size on Business Home.
+- Separate Chrome QA used disposable identities at 1200 × 820 and 390 × 844. Revoking the ₹555 Business total removed it on refresh. Merchant Track showed ₹352 across 23 entries including page two. Confirmed deletion of the fictional signed-in account returned to login. No console or failed-request errors were observed. Cross-owner document access, invalid confirmation, stale sessions and changed ledger pages were covered by automated tests.
+- A local PostgreSQL test with 10,000 Merchant entries returned 20 rows in 19.7 ms and 2,519 bytes on the first request. The last page showed the same full-day total. This single in-process measurement excludes browser and network latency. The Personal fixture returned 405 distinct transactions across three pages.
+- A fresh database migrated to 1207. A synthetic pg_dump restored into a second disposable database retained 12,500 paise. The exercise replayed a simulated erasure, kept a fresh archive and expired it after simulated ageing of 31 days. No existing ledger was restored over or purged.
+- The Android API 37 disposable emulator passed the native credential write/read/delete probe. The configured GitHub token lacks workflow scope, so tool/qualification.yml is an inactive template. The local checks ran individually. Xcode is incomplete on this machine, so macOS and iOS remain unverified.
+- Distribution remains pending. The Personal client assembles all pages in memory. A production erasure register, scheduled expiry, distributed rate limits, wider accessibility coverage and release signing remain open.
+
 ## Milestone 07 · Connected work profiles
 
 Revision 1207 adds a separate work ledger. Existing Personal accounts, forecasts and balances remain independent. The three new connected profiles share navigation and use deterministic Coach summaries. The offline demo retains its previous placeholders.

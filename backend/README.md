@@ -74,7 +74,7 @@ flutter run -d "$IOS_SIMULATOR_ID" --dart-define=BACKEND=true --dart-define=API_
 flutter run -d "$ANDROID_EMULATOR_ID" --dart-define=BACKEND=true --dart-define=API_URL=http://10.0.2.2:8018
 ```
 
-Native builds are unverified. Validate platform keychain entitlements, Android backup exclusions, simulator network policies, signing and device storage before distribution. Debug Android permits local HTTP. The macOS sandbox has outgoing network permission. The native refresh credential uses flutter_secure_storage. Web only accepts a rotating HttpOnly SameSite Strict cookie scoped to /api/v1/auth. Access JWTs stay in process memory. The web app has no localStorage token fallback. An expired session returns to login. Logout requires connectivity to revoke the session and expire the cookie. An offline error asks for a retry.
+The Android native storage probe passed on a disposable API 37 emulator. Release builds remain unverified. Validate platform keychain entitlements, Android backup exclusions, simulator network policies, signing and device storage before distribution. Debug Android permits local HTTP. The macOS sandbox has outgoing network permission. The native refresh credential uses flutter_secure_storage. Web only accepts a rotating HttpOnly SameSite Strict cookie scoped to /api/v1/auth. Access JWTs stay in process memory. The web app has no localStorage token fallback. An expired session returns to login. Logout requires connectivity to revoke the session and expire the cookie. An offline error asks for a retry.
 
 ## API inventory
 
@@ -83,7 +83,7 @@ Native builds are unverified. Validate platform keychain entitlements, Android b
 | Resource | Operations |
 |---|---|
 | auth | POST register, login, refresh, logout and change-password. GET me. Registration creates a Personal profile. Login issues a ten-minute JWT and a rotating refresh credential with a fourteen-day absolute deadline. Password change revokes all sessions. |
-| snapshot | GET one consistent Personal ledger including budget periods, payments, goals, schedules and images. |
+| snapshot | GET Personal metadata, attachment identifiers and up to 200 transactions. Continue via snapshot/history. |
 | accounts | POST, GET list and GET by ID, PUT rename, POST /{id}/archive on an empty account while another remains active. |
 | transactions | POST, GET list and GET by ID, PUT with revision and POST /{id}/reverse?revision=N. Query start inclusive, end exclusive, kind, category, account, merchant, status, oldest, offset and limit. Use stable request IDs for retryable creates. |
 | budgets | POST current month, GET list, GET and PUT by ID, POST /{id}/archive, GET /{id}/summary. |
@@ -121,7 +121,7 @@ flutter build web --release --dart-define=BACKEND=false --no-web-resources-cdn
 
 ## Limits
 
-The full snapshot includes all posted and reversed rows and active policy images. This is intended for small ledgers. Add paginated UI queries and on-demand private image loading before scaling. Archived accounts remain available for historical reconciliation, and the API rejects inactive account writes. Connected mode supports one Personal ledger and three work profiles per user. Transfers, refunds, password changes and several administrative edits are API-only. There is no bank connectivity, live payment, password recovery, email verification, MFA, rate limiting, offline queue or trained model. Before public exposure add deployment controls, key management, backup and restore drills, independent security review and production monitoring.
+The Personal client assembles all transaction pages for reconciliation. Large ledgers still require memory on the client. Archived accounts remain available for historical reconciliation, and the API rejects inactive account writes. Connected mode supports one Personal ledger and three work profiles per user. Transfers, refunds, password changes and several administrative edits are API-only. There is no bank connectivity, live payment, password recovery, email verification, MFA, distributed rate limiting, offline queue or trained model. Before public exposure add deployment controls, key management, backup and restore drills, independent security review and production monitoring.
 
 ## Milestone 03 intelligence API
 
@@ -174,4 +174,23 @@ Upgrade to revision 1207. The authenticated prefix is `/api/v1/work/{profile}` w
 
 - POST `/entries` accepts id, label, kind, day (India calendar date), positive amount in integer paise and optional sale ID. Business supports receipt/payment, Freelancer receipt/expense and Merchant sale/refund. Use the original sale ID for a refund. Retry an unchanged request with the same id.
 - POST `/target` accepts a positive amount in paise.
-- POST `/api/v1/work/business/viewer` accepts email for one registered viewer or null to revoke. The viewer refreshes Business Plan to obtain current shared totals. Already displayed values cannot be recalled. Test with fictional accounts. Email verification and rate limits remain release prerequisites.
+- POST `/api/v1/work/business/viewer` accepts email for one registered viewer or null to revoke. The viewer refreshes Business Plan to obtain current shared totals. Already displayed values cannot be recalled. Test with fictional accounts. Email verification and distributed limits remain release prerequisites.
+
+
+## Release qualification
+
+- GET `/api/v1/work/{profile}?page=0` includes 20 activities, more and six months of totals independent of page. The newest activity comes first. Refresh after concurrent writes.
+- GET `/api/v1/snapshot/history?offset=200` continues the initial snapshot. Require the same version across all pages. GET `/api/v1/insurance/{id}/document` streams the selected owner's policy image.
+- POST `/api/v1/auth/erase` requires the active session, current password and confirmation field equal to DELETE. This transaction removes all active account records, sessions and viewer references. Restoring an old backup can reintroduce erased rows unless the operator separately tracks and reapplies erasures.
+- Each server process limits requests by client IP in rolling 60-second windows. Login, registration and Coach each allow 30. Business viewer changes allow 15. Erasure and password changes each allow five. A 429 response includes Retry-After. Process restarts reset counters. Review proxy configuration and shared rate storage before public deployment.
+
+Run from the activated backend folder with PostgreSQL client tools on PATH and PGHOST, PGPORT and PGUSER set for a local disposable cluster with database creation privileges. The recovery drill creates two unique databases, migrates an empty one, inserts fixtures, dumps and restores them, replays a simulated erasure, checks the retained total and tests fresh versus 31-day archive expiry. It cleans up its own databases. Never point this drill at production.
+
+```sh
+ruff check app tests recovery_drill.py
+alembic check
+python -m pytest -qs
+python recovery_drill.py
+```
+
+Run `tool/qualify.sh` from the checkout root with the local database settings above, installed dependencies and migrated development schema. The inactive GitHub Actions template at `tool/qualification.yml` describes the same checks for an isolated service. Publishing under .github/workflows requires workflow permission. The local native storage probe uses a random key. Run `flutter run -t tool/storage_probe.dart` only on a disposable emulator. Success prints a fixed marker after a write, read and delete.

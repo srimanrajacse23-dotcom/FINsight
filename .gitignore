@@ -77,3 +77,6 @@ __pycache__/
 .ruff_cache/
 *.pyc
 .pgdata/
+
+# Kotlin build sessions
+/android/.kotlin/

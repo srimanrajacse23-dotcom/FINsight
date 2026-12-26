@@ -8,6 +8,12 @@ Follow the [backend setup, database and test guide](backend/README.md) for first
 
 Build from the project root with `flutter build web --release --dart-define=BACKEND=true --no-web-resources-cdn --output=build/connected`. Serve that directory through FastAPI on the same origin. View the [API explorer](http://127.0.0.1:8018/docs) and [engineering results](PROJECT_STATUS.md).
 
+## Milestone 08 · Release qualification
+
+In connected mode, Track pages through work activity in groups of 20. Merchant Pay uses the same pages to locate refundable sales. Personal downloads transaction pages for reconciliation and fetches policy images only on **View attachment**.
+
+**Account settings** beside Switch profile permanently erases the signed-in account and its four profiles after password verification and typed confirmation. Existing backup copies may remain. Use disposable accounts. See [qualification results and limits](PROJECT_STATUS.md) and the [recovery drill](backend/README.md#release-qualification).
+
 ## Milestone 07 · Connected work profiles
 
 Run `alembic upgrade head` in the activated backend environment and rebuild connected web. Sign in, then use **Switch profile** beside Log out. Each profile opens its own Home, Pay, Track, Plan and Coach tabs.

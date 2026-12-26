@@ -2,7 +2,7 @@ import base64
 
 from fastapi import APIRouter, Depends, Query, UploadFile
 from pydantic import AwareDatetime
-from sqlalchemy import or_
+from sqlalchemy import func, or_, select
 
 from . import ledger as l
 from . import models as m
@@ -20,6 +20,31 @@ def budget_rows(s):
     return [dict(b, allocations=allocations.get(b.id, {})) for b in s.rows(m.budgets)]
 
 
+def ledger_page(s, offset):
+    c = m.transactions.c
+    count, updated = s.db.execute(
+        select(func.count(), func.max(c.updated)).where(c.uid == s.uid)
+    ).one()
+    rows = (
+        s.db.execute(
+            s.query(m.transactions)
+            .order_by(c.created.desc(), c.id)
+            .offset(offset)
+            .limit(200)
+        )
+        .mappings()
+        .all()
+    )
+    return dict(
+        transactions=rows, version=f"{count}-{updated}", more=offset + len(rows) < count
+    )
+
+
+@router.get("/snapshot/history")
+def snapshot_history(offset: int = Query(ge=0), s: Store = Depends()):
+    return ledger_page(s, offset)
+
+
 @router.get("/snapshot")
 def snapshot(s: Store = Depends()):
     start, end = l.period()
@@ -30,16 +55,19 @@ def snapshot(s: Store = Depends()):
         start=start,
         end=end,
         accounts=s.rows(m.accounts),
-        transactions=s.rows(m.transactions),
+        **ledger_page(s, 0),
         budgets=budget_rows(s),
         bills=s.rows(m.bills, m.bills.c.status != "archived"),
         goals=s.rows(m.goals),
         payments=s.rows(m.payments),
         policies=policies,
-        images={
-            d.policy: base64.b64encode(d.content).decode()
-            for d in s.rows(m.documents, m.documents.c.policy.in_(visible))
-        },
+        attachments=list(
+            s.db.scalars(
+                select(m.documents.c.policy).where(
+                    m.documents.c.uid == s.uid, m.documents.c.policy.in_(visible)
+                )
+            )
+        ),
     )
 
 

@@ -1,0 +1,36 @@
+"""Process-local, bounded sliding windows for expensive operations."""
+
+from collections import OrderedDict, deque
+from threading import Lock
+from time import monotonic
+
+
+class Windows:
+    def __init__(self):
+        self.buckets = OrderedDict()
+        self.lock = Lock()
+
+    def allow(self, key, limit, clock=monotonic):
+        with self.lock:
+            now = clock()
+            bucket = self.buckets.pop(key, deque())
+            while bucket and bucket[0] <= now - 60:
+                bucket.popleft()
+            self.buckets[key] = bucket
+            if len(self.buckets) > 4096:
+                self.buckets.popitem(last=False)
+            if len(bucket) >= limit:
+                return False
+            bucket.append(now)
+            return True
+
+
+windows = Windows()
+limits = {
+    "auth/login": 30,
+    "auth/register": 30,
+    "auth/erase": 5,
+    "auth/change-password": 5,
+    "coach/query": 30,
+    "work/business/viewer": 15,
+}

@@ -97,7 +97,7 @@ Income, new purchases, reversals, contributions, bill settlement and a change of
 
 ### Client and AI boundary
 
-The signed-in Riverpod scope shares a report per filter and watches the snapshot dependency. Ledger command invalidation causes a fresh read. Explicit insight actions refresh the monthly provider. A report request excludes the full history and policy documents. The older operational snapshot still retrieves full history. Home and Track open reports within their existing navigation branches. Chart components use Flutter SDK bars, text and the existing ring painter. No chart dependency was added.
+The signed-in Riverpod scope shares a report per filter and watches the snapshot dependency. Ledger command invalidation causes a fresh read. Explicit insight actions refresh the monthly provider. A report request excludes the full history and policy documents. The operational client still assembles full history from bounded pages. Home and Track open reports within their existing navigation branches. Chart components use Flutter SDK bars, text and the existing ring painter. No chart dependency was added.
 
 Coach matches supported English intents and uses deterministic amounts. Session questions stay in the mounted UI. The one-time and recurring cost scenarios apply one charge now. Other scenarios model a savings reserve or a signed income adjustment. The simulation shows current and projected balances, headroom, budget, goals and limits. It cannot execute a payment. The forecast does not model multiple future months.
 
@@ -147,3 +147,10 @@ No work data is sent to the Personal Coach or Ollama. Work Coach reads the same 
 ### Proposed retention lifecycle
 
 These are design targets for release review, not active deletion jobs. Keep active ledger records and snapshots while the account exists unless an available deletion control is used. For verified erasure requests, revoke sessions and sharing immediately, purge the account and dependent records including documents within 30 days, expire backup copies within 30 further days and replay outstanding erasures before reopening a restored system. Limit operational logs to 14 days and exclude payloads and credentials. Test purge and restore with synthetic accounts before any real-data rollout. The current development database retains records until explicitly removed.
+
+
+## Release qualification boundaries
+
+Work queries page activity by posted date, creation timestamp and ID. Summaries aggregate in PostgreSQL. Refundable balances include refunds outside the visible page. Personal pages retain the existing creation order and compare row count and maximum modification timestamp between reads. This detects ordinary ledger changes but is not a repeatable-read database transaction across requests. Flutter reconciles assembled balances before display. Document bytes are fetched only when opened.
+
+An authenticated account deletion uses the existing owner lock and a password check. It clears grants naming the deleted viewer, deletes owned rows in reverse dependency order and removes the user in one commit. The active client clears credentials on success. Previously displayed values in other clients disappear on their next authenticated read. The recovery drill demonstrates archive expiry and erasure replay with disposable data. A durable erasure register outside restored databases and a scheduled retention job remain deployment work.

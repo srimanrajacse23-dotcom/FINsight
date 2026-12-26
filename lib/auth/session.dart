@@ -30,6 +30,11 @@ class Session extends AsyncNotifier<Json?> {
     if (ref.mounted) state = AsyncData(api.user);
   }
 
+  Future<void> erase(String password) async {
+    await ref.read(apiProvider).erase(password);
+    if (ref.mounted) state = const AsyncData(null);
+  }
+
   Future<void> logout() async {
     await ref.read(apiProvider).logout();
     if (ref.mounted) state = const AsyncData(null);

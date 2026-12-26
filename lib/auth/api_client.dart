@@ -71,6 +71,9 @@ class ApiClient {
   }
 
   Json _decode(http.Response response) {
+    if (response.statusCode == 429) {
+      throw StateError('Too many attempts. Try again in one minute.');
+    }
     if (response.statusCode == 401) {
       throw StateError('Incorrect credentials or expired session.');
     }
@@ -132,7 +135,21 @@ class ApiClient {
     return true;
   }
 
-  Future<Json> call(String path, {String method = 'GET', Json? body}) async {
+  Future<Json> call(String path, {String method = 'GET', Json? body}) async =>
+      _decode(await _authorized(path, method, body));
+  Future<Uint8List> attachment(String key) async {
+    final response = await _authorized('insurance/$key/document', 'GET', null);
+    if (response.statusCode != 200) {
+      throw StateError('Cannot load attachment');
+    }
+    return response.bodyBytes;
+  }
+
+  Future<http.Response> _authorized(
+    String path,
+    String method,
+    Json? body,
+  ) async {
     final owner = user?['id'];
     final before = _access;
     if (before == null) throw StateError('Sign in first.');
@@ -146,7 +163,19 @@ class ApiClient {
       }
       response = await _send(method, path, body);
     }
-    return _decode(response);
+    if (owner != user?['id']) {
+      throw StateError('Session changed');
+    }
+    return response;
+  }
+
+  Future<void> erase(String password) async {
+    await call(
+      'auth/erase',
+      method: 'POST',
+      body: {'password': password, 'confirmation': 'DELETE'},
+    );
+    await _clear();
   }
 
   Future<void> logout() async {

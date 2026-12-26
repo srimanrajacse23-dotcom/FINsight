@@ -14,3 +14,10 @@ final workProvider = FutureProvider.autoDispose.family<WorkBook, ProfileType>(
   dependencies: [workRepositoryProvider],
   retry: (_, _) => null,
 );
+
+final workPageProvider = FutureProvider.autoDispose
+    .family<WorkBook, (ProfileType, int)>(
+      (ref, k) => ref.watch(workRepositoryProvider).load(k.$1, page: k.$2),
+      dependencies: [workRepositoryProvider],
+      retry: (_, _) => null,
+    );

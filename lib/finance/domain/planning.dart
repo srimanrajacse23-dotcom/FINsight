@@ -76,6 +76,7 @@ class Policy {
     required this.start,
     required this.renewal,
     required this.expiry,
+    this.documentId,
     Uint8List? image,
   }) : image = image == null
            ? null
@@ -94,6 +95,7 @@ class Policy {
   final String provider, kind, number;
   final MonetaryAmount premium, coverage;
   final DateTime start, renewal, expiry;
+  final String? documentId;
   final Uint8List? image;
   String status(DateTime now) {
     final d = DateTime(now.year, now.month, now.day);

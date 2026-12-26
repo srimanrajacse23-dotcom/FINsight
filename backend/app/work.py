@@ -2,9 +2,9 @@
 
 from collections import Counter
 from datetime import date, datetime, time
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import EmailStr
 from sqlalchemy import case, func, select
 
@@ -150,32 +150,56 @@ def shared_totals(s, first, stop):
 
 
 @router.get("/{profile}")
-def overview(profile: Profile, s: Store = Depends()):
+def overview(
+    profile: Profile,
+    page: Annotated[int, Query(ge=0, le=1000000)] = 0,
+    s: Store = Depends(),
+):
     prefs = preferences(s, profile)
     first, stop = period()
     today = now().astimezone(zone).date()
     c = entries.c
+    size = 20
+    query = s.query(entries).where(c.profile == profile)
     rows = (
         s.db.execute(
-            s.query(entries)
-            .where(c.profile == profile)
-            .order_by(c.posted.desc(), c.created.desc(), c.id)
+            query.order_by(c.posted.desc(), c.created.desc(), c.id)
+            .offset(page * size)
+            .limit(size + 1)
         )
         .mappings()
         .all()
     )
+    more = len(rows) > size
+    rows = rows[:size]
+    sales = [r.id for r in rows if r.kind == "sale"]
+    refunded = Counter()
+    if sales:
+        for key, total in s.db.execute(
+            select(c.sale, func.sum(c.amount))
+            .where(c.uid == s.uid, c.profile == profile, c.sale.in_(sales))
+            .group_by(c.sale)
+        ):
+            refunded[key] = int(total)
     credits = Counter()
     debits = Counter()
-    refunded = Counter()
     daily = 0
-    for r in rows:
-        day = r.posted.astimezone(zone).date()
-        incoming = r.kind == kinds[profile][0]
-        (credits if incoming else debits)[day.replace(day=1)] += r.amount
+    day_key = func.date(func.timezone(str(zone), c.posted))
+    grouped = (
+        select(day_key, c.kind, func.sum(c.amount))
+        .where(
+            c.uid == s.uid,
+            c.profile == profile,
+            c.posted >= shift(first, -5, 1),
+            c.posted < stop,
+        )
+        .group_by(day_key, c.kind)
+    )
+    for day, kind, amount in s.db.execute(grouped):
+        incoming = kind == kinds[profile][0]
+        (credits if incoming else debits)[day.replace(day=1)] += int(amount)
         if day == today:
-            daily += r.amount if incoming else -r.amount
-        if r.sale:
-            refunded[r.sale] += r.amount
+            daily += int(amount) if incoming else -int(amount)
     months = []
     for i in range(6):
         month = shift(first.date(), -i, 1)
@@ -192,6 +216,7 @@ def overview(profile: Profile, s: Store = Depends()):
         viewer = s.db.scalar(select(users.c.email).where(users.c.id == prefs["viewer"]))
     return dict(
         today=today,
+        more=more,
         daily=daily,
         months=months,
         target=prefs.get("target"),

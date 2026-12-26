@@ -16,9 +16,9 @@ Milestone 06 measures saved forecast errors over 12 closed months, compares expe
 
 Milestone 07 introduces connected Business, Freelancer and Merchant profiles across all five tabs. The [profile contracts and proposed retention lifecycle](ARCHITECTURE.md#connected-work-profiles) define access and remaining limits.
 
-Next, qualify the integrated profiles for release. Exercise work-ledger pagination, account erasure, backup expiry and viewer access on refresh before considering real data.
+Milestone 08 adds bounded work and Personal ledger responses, on-demand documents, account erasure, process-local limits, a synthetic restore drill and a local verification script with a hosted CI template. See [release evidence and remaining gates](PROJECT_STATUS.md).
 
-Also exercise native secure storage, recover a synthetic backup, add rate limits and move large snapshots to paginated history and on-demand documents. Finish native validation and operational security before using private data.
+Next, complete distribution signing, native platform qualification and deployment controls. Automate backup expiry and erasure replay outside the live database. Measure Personal client memory with large histories and validate the hosted CI run before tagging a release.
 
 Each phase includes tests and a reviewed Git checkpoint. Start integration as soon as each contract is available.
 

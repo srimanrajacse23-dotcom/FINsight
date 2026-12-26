@@ -44,6 +44,19 @@ class RemoteRepository implements FinanceRepository {
   Future<FinancialSnapshot> snapshot() async {
     final data = await api.call('snapshot');
     if (data['uid'] != profile.ownerId) throw StateError('Profile changed');
+    final transactions = data['transactions'] as List;
+    var more = data['more'] == true;
+    while (more) {
+      final page = await api.call(
+        'snapshot/history?offset=${transactions.length}',
+      );
+      if (page['version'] != data['version'] ||
+          (page['transactions'] as List).isEmpty) {
+        throw StateError('Activity changed. Refresh the ledger.');
+      }
+      transactions.addAll(page['transactions'] as List);
+      more = page['more'] == true;
+    }
     final uid = profile.id;
     List<Json> rows(String key) => (data[key] as List).cast<Json>();
     final names = {
@@ -160,9 +173,10 @@ class RemoteRepository implements FinanceRepository {
               start: _instant(p['start']).toLocal(),
               renewal: _instant(p['renewal']).toLocal(),
               expiry: _instant(p['expiry']).toLocal(),
-              image: data['images'][p['id']] == null
-                  ? null
-                  : base64Decode(data['images'][p['id']]),
+              documentId:
+                  (data['attachments'] as List?)?.contains(p['id']) == true
+                  ? p['id']
+                  : null,
             ),
         ],
       ),
