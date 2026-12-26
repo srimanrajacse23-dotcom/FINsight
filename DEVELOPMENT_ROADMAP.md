@@ -12,7 +12,9 @@ Milestone 04 adds chronological evaluation of three spending methods and optiona
 
 Milestone 05 adds opt-in daily forecast and score history, closed-month actuals, paginated report drill-downs and interval diagnostics by income pattern. It compares spending rules and a classifier on synthetic examples. See [results and limitations](PROJECT_STATUS.md).
 
-Next, measure saved forecast errors across multiple closed months and evaluate improved ranges for trending spending. Review retention and deletion controls before using real data.
+Milestone 06 measures saved forecast errors over 12 closed months, compares experimental trend ranges with rolling ranges and adds confirmed single-date and older-history deletion. See [verification](PROJECT_STATUS.md).
+
+Next, validate profile requirements and isolation contracts for integration. Define retention periods, backup deletion and account erasure before using real data.
 
 Also exercise native secure storage, recover a synthetic backup, add rate limits and move large snapshots to paginated history and on-demand documents. Finish native validation and operational security before using private data.
 

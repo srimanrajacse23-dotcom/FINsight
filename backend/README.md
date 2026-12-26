@@ -160,3 +160,9 @@ Apply `alembic upgrade head` before running the connected build. Revision 1205 c
 - `GET /api/v1/analytics/history?page=0` returns dated observations newest first. Actual, error and inside are nullable until measurable.
 - `GET /api/v1/analytics/entries?start=2026-01-01&end=2026-01-31&page=0` accepts up to 366 days through today and an optional category. Both lists return items and more, ten records per page.
 - `GET /api/v1/analytics/backtest` includes calibration groups. See [daily evidence and drill-downs](../ARCHITECTURE.md#daily-evidence-and-drill-downs).
+
+## Milestone 06 accuracy and cleanup
+
+No additional migration is required. The first page of `GET /api/v1/analytics/history` returns performance with selected months, MAE, RMSE, bias and coverage when data exists. The response also supplies cutoff, the first day of the earliest eligible month. `GET /api/v1/analytics/backtest` adds ranges and per-fold trend bounds.
+
+Authenticated `POST /api/v1/analytics/history/remove` requires day (ISO calendar date), before (boolean) and confirm (true). With before false it removes the named observation. With before true it deletes only observations strictly earlier than day and rejects cutoffs later than the reporting window's start. It returns removed, the number of deleted records. Use fictional data for testing.

@@ -17,6 +17,53 @@ class _HistoryState extends ConsumerState<ReportHistory> {
   String? category;
   bool busy = false;
   String? notice;
+  Future<void> remove(String day, {bool before = false}) async {
+    final target = before
+        ? 'all snapshots before $day'
+        : 'the snapshot for $day';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete saved history?'),
+        content: Text(
+          'Permanently delete $target? This removes saved scores and forecasts. Ledger transactions stay unchanged.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || busy) return;
+    setState(() {
+      busy = true;
+      notice = null;
+    });
+    try {
+      final count = await ref
+          .read(intelligenceProvider)
+          .removeHistory(day, before);
+      if (!mounted) return;
+      ref.invalidate(reportPageProvider);
+      setState(() {
+        index = 0;
+        notice = 'Snapshots deleted · $count';
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => notice = 'Could not delete history. Please retry.');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> capture() async {
     if (busy) return;
     setState(() {
@@ -118,14 +165,78 @@ class _HistoryState extends ConsumerState<ReportHistory> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: 12,
                     children: [
+                      if (p.performance != null)
+                        FinsightSectionCard(
+                          title: 'Saved forecast accuracy',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 10,
+                            children: [
+                              Text(p.performance!),
+                              if (p.months.isNotEmpty)
+                                ExpansionTile(
+                                  tilePadding: EdgeInsets.zero,
+                                  title: const Text('Monthly errors'),
+                                  children: [
+                                    const Text(
+                                      'First saved forecast per month. Positive error means spending was overestimated. Fewer months give weaker evidence.',
+                                    ),
+                                    for (final line in p.months)
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 8,
+                                        ),
+                                        child: Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(line),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        ),
+                      if (report == null && p.cutoff != null)
+                        ExpansionTile(
+                          title: const Text('Manage saved history'),
+                          children: [
+                            const Text(
+                              'Snapshots stay saved until you delete them. The accuracy summary covers the last 12 closed months.',
+                            ),
+                            TextButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => remove(p.cutoff!, before: true),
+                              child: Text(
+                                'Delete snapshots before ${p.cutoff}',
+                              ),
+                            ),
+                          ],
+                        ),
                       if (p.items.isEmpty)
                         Text(
                           report == null
                               ? 'No snapshots saved yet.'
                               : 'No matching entries.',
                         ),
-                      for (final (title, detail) in p.items)
-                        FinsightSectionCard(title: title, child: Text(detail)),
+                      for (final (i, (title, detail)) in p.items.indexed)
+                        FinsightSectionCard(
+                          title: title,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(detail),
+                              if (report == null)
+                                TextButton.icon(
+                                  onPressed: busy
+                                      ? null
+                                      : () => remove(p.days[i]),
+                                  icon: const Icon(Icons.delete_outline),
+                                  label: const Text('Delete snapshot'),
+                                ),
+                            ],
+                          ),
+                        ),
                       if (index > 0 || p.more)
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -16,6 +16,8 @@ class Fold(BaseModel):
     actual: int
     predictions: dict[str, int]
     income_pattern: str
+    trend_low: int
+    trend_high: int
     training_months: int
     low: int
     high: int
@@ -58,7 +60,53 @@ def calibration(rows):
     return result
 
 
+class RangeScore(BaseModel):
+    name: str
+    count: int
+    coverage: int
+    width: int
+    miss: int
+
+
+def compare_ranges(rows):
+    if not rows:
+        return []
+    scores = []
+    for name, bounds in (
+        ("Rolling", lambda r: (r.low, r.high)),
+        ("Trend", lambda r: (r.trend_low, r.trend_high)),
+    ):
+        hits = width = miss = 0
+        for row in rows:
+            low, high = bounds(row)
+            hits += low <= row.actual <= high
+            width += high - low
+            miss += max(low - row.actual, row.actual - high, 0)
+        n = len(rows)
+        scores.append(
+            RangeScore(
+                name=name,
+                count=n,
+                coverage=ratio(hits, n),
+                width=width // n,
+                miss=miss // n,
+            )
+        )
+    return scores
+
+
+def trend_bounds(base, tails):
+    latest, middle, oldest = tails
+    if (latest - middle) * (middle - oldest) <= 0:
+        return base + min(tails), base + max(tails)
+    # Translate the rolling interval so its centre follows the recent slope.
+    spread = abs(latest - oldest)
+    centre = max(0, latest + (latest - oldest) // 2)
+    return base + max(0, centre - spread // 2), base + centre + (spread + 1) // 2
+
+
 class Evaluation(BaseModel):
+    ranges: list[RangeScore]
     calibration: list[Calibration]
     folds: list[Fold]
     metrics: list[Metric]
@@ -136,9 +184,12 @@ def evaluate(events: list[Event], first: date) -> Evaluation:
             if max(income) * 4 > min(income) * 5
             else "Steady income"
         )
+        low, high = trend_bounds(base, tails)
         folds.append(
             Fold(
                 month=month,
+                trend_low=low,
+                trend_high=high,
                 income_pattern=pattern,
                 actual=actual,
                 predictions=predictions,
@@ -166,6 +217,7 @@ def evaluate(events: list[Event], first: date) -> Evaluation:
         )
     return Evaluation(
         folds=folds,
+        ranges=compare_ranges(scored),
         calibration=calibration(scored),
         metrics=scores,
         paired=len(paired),

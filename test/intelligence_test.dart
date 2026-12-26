@@ -65,6 +65,71 @@ Json sample() => {
 };
 
 void main() {
+  testWidgets('monthly evidence and cancellation keep snapshots intact', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          reportPageProvider.overrideWith(
+            (ref, key) async => ReportPage({
+              'cutoff': '2025-02-01',
+              'more': false,
+              'items': [],
+              'performance': {
+                'months': [
+                  {
+                    'day': '2026-01-10',
+                    'forecast': 200,
+                    'actual': 150,
+                    'error': 50,
+                    'inside': true,
+                  },
+                ],
+                'mae': 50,
+                'rmse': 50,
+                'bias': 50,
+                'coverage': 10000,
+              },
+            }, true),
+          ),
+        ],
+        child: const MaterialApp(home: ReportHistory()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 of 12 closed months'), findsOneWidget);
+    await tester.tap(find.text('Monthly errors'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2026-01-10'), findsOneWidget);
+    await tester.tap(find.text('Monthly errors'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage saved history'));
+    await tester.pumpAndSettle();
+    final button = find.text('Delete snapshots before 2025-02-01');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(button, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  test('range comparison includes mean misses', () {
+    final result = Backtest({
+      'paired': 0,
+      'skipped': 0,
+      'conclusion': '',
+      'metrics': [],
+      'folds': [],
+      'ranges': [
+        {'name': 'Trend', 'coverage': 5000, 'width': 10000, 'miss': 250},
+      ],
+    });
+    expect(result.ranges.single, contains('Mean miss ₹2.50'));
+  });
+
   testWidgets('narrow history shows original estimate and later error', (
     tester,
   ) async {

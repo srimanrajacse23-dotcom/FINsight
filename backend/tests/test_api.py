@@ -586,3 +586,65 @@ def test_history_and_details(user, monkeypatch):
     assert closed["actual"] == 1265 and closed["error"] == 380 and not closed["inside"]
     entry(c, a, 380)
     assert ok(c.get(path))["items"][0]["inside"]
+
+
+def test_saved_performance_and_retention(user, monkeypatch):
+    from app.intelligence import history
+    from app.ledger import shift, zone
+
+    c, _ = user
+    a = account(c)
+    first = datetime.now(zone).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    path = "analytics/history"
+    for i in range(16, 0, -1):
+        for day, amount in [(1, 100), (22, i * 100)]:
+            ok(
+                c.post(
+                    "transactions",
+                    json=dict(
+                        account=a,
+                        kind="expense",
+                        amount=amount,
+                        date=shift(first, -i, day).isoformat(),
+                        category="Shopping",
+                        merchant="Store",
+                        description="Fixture",
+                    ),
+                )
+            )
+
+    def save(i, day):
+        monkeypatch.setattr(history, "now", lambda: shift(first, -i, day))
+        assert ok(c.post(path))["created"]
+
+    save(13, 15)
+    save(12, 15)
+    save(2, 15)
+    save(1, 15)
+    save(1, 25)
+    save(0, 1)
+    result = ok(c.get(path))
+    p = result["performance"]
+    assert len(p["months"]) == 3 and p["coverage"] == 0
+    assert p["mae"] == p["rmse"] == p["bias"] == 200
+    assert p["months"][0]["day"] == shift(first, -1, 15).date().isoformat()
+
+    def remove(client, day, before=False, confirm=True):
+        return client.post(
+            path + "/remove", json=dict(day=day, before=before, confirm=confirm)
+        )
+
+    other = client()
+    login(other, register(other))
+    cutoff = result["cutoff"]
+    assert ok(remove(other, cutoff, True))["removed"] == 0
+    assert remove(c, cutoff, True, False).status_code == 422
+    assert remove(c, first.date().isoformat(), True).status_code == 422
+    assert ok(remove(c, cutoff, True))["removed"] == 1
+    assert ok(c.get(path))["performance"] == p
+    day = p["months"][0]["day"]
+    assert ok(remove(other, day))["removed"] == 0
+    assert ok(remove(c, day))["removed"] == 1
+    assert ok(remove(c, day))["removed"] == 0
+    after = ok(c.get(path))["performance"]
+    assert after["months"][0]["error"] == 0 and after["coverage"] == 3333

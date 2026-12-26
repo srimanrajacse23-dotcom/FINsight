@@ -2,6 +2,15 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Milestone 06 · Saved forecast accuracy and history controls
+
+The connected Personal app compares saved estimates with closed-month actuals, evaluates trend ranges and supports confirmed snapshot deletion. Existing revision 1205 suffices.
+
+- 23 backend tests and 100 Flutter tests passed. Ruff, Flutter analysis, both web releases and Alembic check passed. The Starlette test client still issues a deprecation warning.
+- A separate Chrome window at 1200 × 820 and 390 × 844 showed seven eligible synthetic months with ₹200 mean absolute error. Removing one older observation preserved all seven. Cancelling individual deletion preserved the record. Confirming removed it and left six eligible months. The browser recorded no console errors or failed requests.
+- On 11 declining synthetic backtest months, trend coverage was 100% and rolling coverage was 0%. Both averaged ₹200 width. Mean miss was ₹0 versus ₹100. This fixture rewards continuation. Reversals can instead favour the rolling range. The experiment does not justify changing live forecasts.
+- Native builds and real-data qualification remain outstanding. Automatic expiry, backup erasure and full account deletion are separate retention concerns.
+
 ## Milestone 05 · Forecast and score history
 
 The connected Personal app now supports explicit daily snapshots, comparisons with closed months, paginated report details and historical range coverage by income pattern. Revision 1205 adds forecast_history.

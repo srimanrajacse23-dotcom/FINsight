@@ -8,6 +8,12 @@ Follow the [backend setup, database and test guide](backend/README.md) for first
 
 Build from the project root with `flutter build web --release --dart-define=BACKEND=true --no-web-resources-cdn --output=build/connected`. Serve that directory through FastAPI on the same origin. View the [API explorer](http://127.0.0.1:8018/docs) and [engineering results](PROJECT_STATUS.md).
 
+## Milestone 06 · Saved forecast accuracy and history controls
+
+Open **Reports & analytics → Forecast & score history → Monthly errors**. The first saved spending forecast from each of the last 12 closed months counts once. Months without an estimate are skipped. Under **Manage saved history**, confirm removal of observations older than that window, or delete a single dated snapshot on its card. Deletion is permanent for the active history. Ledger transactions remain unchanged.
+
+**Forecast accuracy → Rolling vs trend ranges** compares two methods on reconstructed day-15 forecasts. This experiment leaves live forecasts unchanged.
+
 ## Milestone 05 · Forecast and score history
 
 Apply `alembic upgrade head` in the activated backend environment. Open **Reports & analytics → Forecast & score history** and choose **Save today’s snapshot**. This keeps the first observation of each India calendar day, including the illustrative score and any available spending estimate. Returning after month-end shows actual net spending and the difference. No historical scores are invented.

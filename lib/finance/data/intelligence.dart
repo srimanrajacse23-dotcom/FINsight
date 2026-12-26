@@ -34,6 +34,12 @@ class IntelligenceRepository {
     await client.call('intelligence/insights/$id/$action', method: 'POST');
   }
 
+  Future<int> removeHistory(String day, bool before) async =>
+      (await client.call(
+        'analytics/history/remove',
+        method: 'POST',
+        body: {'day': day, 'before': before, 'confirm': true},
+      ))['removed'];
   Future<bool> capture() async =>
       (await client.call('analytics/history', method: 'POST'))['created'];
   Future<ReportPage> page(PageRequest request) async {
@@ -225,6 +231,7 @@ class Report {
 }
 
 class Backtest {
+  final ranges = <String>[];
   final calibration = <String>[];
   final String conclusion;
   final int paired, skipped;
@@ -236,6 +243,11 @@ class Backtest {
       paired = data['paired'],
       skipped = data['skipped'],
       coverage = percent(data['coverage']) {
+    for (final r in data['ranges'] ?? []) {
+      ranges.add(
+        "${r['name']} · ${percent(r['coverage'])} inside\nMean width ${rupees(r['width'])} · Mean miss ${rupees(r['miss'])}",
+      );
+    }
     for (final c in data['calibration'] ?? []) {
       calibration.add(
         "${c['pattern']} · ${c['count']} months\n${percent(c['coverage'])} inside · ${c['below']} below · ${c['above']} above\nAverage range width ${rupees(c['width'])}",
@@ -256,6 +268,8 @@ class Backtest {
           for (final e in (f['predictions'] as Json).entries)
             "${e.key}   ${rupees(e.value)}",
           "Rolling range   ${rupees(f['low'])} – ${rupees(f['high'])}",
+          if (f['trend_low'] != null)
+            "Trend range   ${rupees(f['trend_low'])} – ${rupees(f['trend_high'])}",
           "Earlier training examples   ${f['training_months']}",
         ].join('\n'),
       ));
@@ -268,9 +282,25 @@ typedef PageRequest = ({ReportRange? range, String? category, int index});
 
 class ReportPage {
   final bool more;
+  final days = <String>[];
+  String? cutoff, performance;
+  final months = <String>[];
   final items = <(String, String)>[];
   ReportPage(Json data, bool history) : more = data['more'] {
+    cutoff = data['cutoff'];
+    final stats = data['performance'];
+    if (history && stats != null) {
+      for (final row in stats['months']) {
+        months.add(
+          "${row['day']} · ${row['inside'] ? 'Inside' : 'Outside'} range\nForecast ${rupees(row['forecast'])} · Actual ${rupees(row['actual'])}\nError ${rupees(row['error'])}",
+        );
+      }
+      performance = months.isEmpty
+          ? 'No forecasts from the last 12 closed months yet.'
+          : "${months.length} of 12 closed months · ${percent(stats['coverage'])} inside range\nMean absolute error ${rupees(stats['mae'])}\nRMSE ${rupees(stats['rmse'])} · Bias ${rupees(stats['bias'])}";
+    }
     for (final r in data['items']) {
+      if (history) days.add(r['day'] as String);
       if (!history) {
         items.add((
           "${r['kind']} · ${rupees(r['amount'])}",

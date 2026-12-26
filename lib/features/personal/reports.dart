@@ -501,6 +501,20 @@ class AccuracyScreen extends ConsumerWidget {
                         Text(
                           'Actual spending fell inside the rolling range in ${r.coverage} of scored months.',
                         ),
+                        if (r.ranges.isNotEmpty)
+                          FinsightSectionCard(
+                            title: 'Rolling vs trend ranges',
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 12,
+                              children: [
+                                for (final line in r.ranges) Text(line),
+                                const Text(
+                                  'Mean miss measures distance outside the range, counting hits as zero. The trend test follows three rising or falling months. Live forecasts still use the rolling range.',
+                                ),
+                              ],
+                            ),
+                          ),
                         if (r.calibration.isNotEmpty)
                           FinsightSectionCard(
                             title: 'Range coverage by income',

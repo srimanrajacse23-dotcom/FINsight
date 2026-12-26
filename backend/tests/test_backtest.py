@@ -71,3 +71,20 @@ def test_income_calibration():
     gap = evaluate(rows[:2] + rows[3:], FIRST)
     assert gap.skipped == 5
     assert len(gap.folds) == 9
+
+
+def test_trend_ranges():
+    from app.intelligence.backtest import trend_bounds
+
+    assert trend_bounds(100, [300, 200, 100]) == (400, 600)
+    assert trend_bounds(100, [100, 200, 300]) == (100, 200)
+    assert trend_bounds(100, [300, 100, 200]) == (200, 400)
+    rows = history(18)
+    rolling, trend = evaluate(rows, FIRST).ranges
+    assert rolling.count == trend.count == 9
+    assert rolling.coverage == 0 and trend.coverage == 10000
+    assert rolling.miss == 100 and trend.miss == 0
+    assert trend.width == rolling.width
+    changed = evaluate(rows + [Event(date(2026, 2, 28), "expense", 9000)], FIRST)
+    assert changed.ranges[1].miss > 0
+    assert changed.folds[-1].trend_high == evaluate(rows, FIRST).folds[-1].trend_high

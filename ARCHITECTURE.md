@@ -115,10 +115,19 @@ The optional local adapter sends the digit-masked question, prior topic and qual
 
 ### Daily evidence and drill-downs
 
-An explicit authenticated write takes the existing owner lock and computes a monthly report at one server instant. Revision 1205 keys observations by owner and ISO date in Asia/Kolkata. Retrying returns the first observation. Reading never captures a snapshot. Only score, spending, unpaid commitments and the monthly forecast range and estimate are stored. Account identifiers, merchants, prompts and documents are excluded from the payload. The table has no automatic expiry. Data retention and deletion need review before real use.
+An explicit authenticated write takes the existing owner lock and computes a monthly report at one server instant. Revision 1205 keys observations by owner and ISO date in Asia/Kolkata. Retrying returns the first observation. Reading never captures a snapshot. Only score, spending, unpaid commitments and the monthly forecast range and estimate are stored. Account identifiers, merchants, prompts and documents are excluded from the payload. The table has no automatic expiry. Owners can remove saved observations explicitly. Backup retention and account erasure need review before real use.
 
 After month close a grouped query sums posted expenses less refunds, including paid bills. Transfers and reversals are excluded. A closed month with no spending has zero actual spend. Late edits change actuals and forecast error while the original observation stays fixed. Positive error means the forecast exceeded actual spending. Unavailable predictions have no error or range verdict.
 
 The historical backtest remains separate. Each scored month uses its prior three monthly income totals. A zero maximum means no recorded income. A maximum over 125% of the minimum means variable income. Other histories count as steady. Each group reports sample size, inclusive coverage, counts below and above, and average width. Missing expense months prevent folds across gaps. These observed frequencies do not establish a confidence level.
 
 Report details use inclusive calendar dates and a server-side half-open interval. Refunds inherit the original owner-scoped expense category. Data is ordered by descending transaction date and then ID. Offset pages can shift under concurrent edits. Refresh after changes. API replies use no-store and route-only access logging. Neither history nor drill-down data is sent to Ollama.
+
+
+### Saved accuracy and trend comparison
+
+The first page of history includes up to 12 closed calendar months of evidence, independent of pagination. In each month the earliest retained snapshot with an estimate is compared with current net posted spending. Score-only days and months without a forecast are excluded. Dates can differ across months, so forecast horizons vary. Bias uses forecast minus actual. Coverage includes both endpoints. The server computes errors in integer paise and ratios in basis points.
+
+The separate day-15 comparison uses the same scored folds as the existing backtest. For three strictly increasing or decreasing prior spending tails it extrapolates one step using half the difference between newest and oldest, retaining the historical spread subject to a zero floor on remaining spend. Other patterns use the original range. Mean miss averages distance outside the interval across all folds, counting hits as zero.
+
+Deletion requires an explicit confirmed authenticated command scoped to the current owner. Bulk cleanup is restricted to dates strictly before the 12-month window or an earlier cutoff. No read or retrying provider initiates removal. Deleting a selected observation promotes the next eligible observation for that month. Removing today's snapshot permits a fresh capture. The command removes active database rows only. Backups may retain copies.
