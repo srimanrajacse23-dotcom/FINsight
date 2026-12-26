@@ -8,11 +8,17 @@ Follow the [backend setup, database and test guide](backend/README.md) for first
 
 Build from the project root with `flutter build web --release --dart-define=BACKEND=true --no-web-resources-cdn --output=build/connected`. Serve that directory through FastAPI on the same origin. View the [API explorer](http://127.0.0.1:8018/docs) and [engineering results](PROJECT_STATUS.md).
 
+## Milestone 04 · Forecast accuracy and local Coach
+
+Open **Track → Reports & analytics → Forecast accuracy** in connected mode. Expand a month to compare reconstructed predictions with actual spending. Four consecutive closed expense months unlock baseline results. Ten unlock the first paired machine learning comparison. The experiment leaves the live forecast unchanged.
+
+In **Coach**, enable **Local AI · Ollama** to try “How much might I spend by month-end?” and select a suggested follow-up. The switch starts off. With it enabled, question text with digits masked and limited context goes to Ollama running on the backend host. Avoid personal details. See the [local setup](backend/README.md#local-ollama-and-backtesting).
+
 ## Milestone 03 · Personal intelligence
 
 After applying the migrations, sign in and select **Reports & analytics** on Home or Track. Compare the current week, month, quarter or year with the preceding period, or choose a custom date range. Open Financial health to inspect available factors. Use the monthly feed to save or dismiss evidence. Month-end scenarios need posted expenses in all three preceding months. Empty histories display an explanation.
 
-In Plan, preview a purchase, monthly charge, savings reserve or income change. Coach can answer questions such as “What changed last month?” and “How much might I spend by month-end?” Figures come from deterministic ledger services. No model was trained, and no financial data is sent to a language model.
+In Plan, preview a purchase, monthly charge, savings reserve or income change. Coach can answer questions such as “What changed last month?” and “How much might I spend by month-end?” Figures come from deterministic ledger services.
 
 See [methods and assumptions](ARCHITECTURE.md#personal-intelligence-engine) and [the endpoint guide](backend/README.md#milestone-03-intelligence-api).
 

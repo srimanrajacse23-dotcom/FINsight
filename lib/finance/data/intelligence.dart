@@ -34,6 +34,28 @@ class IntelligenceRepository {
     await client.call('intelligence/insights/$id/$action', method: 'POST');
   }
 
+  Future<Backtest> backtest() async =>
+      Backtest(await client.call('analytics/backtest'));
+  Future<({String answer, String? topic, String? followUp})> askLocal(
+    String question,
+    String? previous,
+  ) async {
+    final r = await client.call(
+      'coach/query',
+      method: 'POST',
+      body: {'question': question, 'local_ai': true, 'previous': previous},
+    );
+    return (
+      answer: [
+        r['answer'],
+        r['explanation'],
+        r['source'],
+      ].whereType<String>().join('\n\n'),
+      topic: r['topic'] as String?,
+      followUp: r['follow_up'] as String?,
+    );
+  }
+
   Future<String> ask(String question) async => (await client.call(
     'coach/query',
     method: 'POST',
@@ -180,6 +202,39 @@ class Report {
           saved: i['saved'] as bool,
         ));
       }
+    }
+  }
+}
+
+class Backtest {
+  final String conclusion;
+  final int paired, skipped;
+  final String coverage;
+  final models = <(String, String, String)>[];
+  final months = <(String, String)>[];
+  Backtest(Json data)
+    : conclusion = data['conclusion'],
+      paired = data['paired'],
+      skipped = data['skipped'],
+      coverage = percent(data['coverage']) {
+    for (final m in data['metrics']) {
+      models.add((
+        m['name'] as String,
+        rupees(m['mae']),
+        "RMSE ${rupees(m['rmse'])}   ·   Bias ${rupees(m['bias'])}   ·   WAPE ${percent(m['wape'])}",
+      ));
+    }
+    for (final f in (data['folds'] as List).reversed) {
+      months.add((
+        (f['month'] as String).substring(0, 7),
+        [
+          "Actual   ${rupees(f['actual'])}",
+          for (final e in (f['predictions'] as Json).entries)
+            "${e.key}   ${rupees(e.value)}",
+          "Rolling range   ${rupees(f['low'])} – ${rupees(f['high'])}",
+          "Earlier training examples   ${f['training_months']}",
+        ].join('\n'),
+      ));
     }
   }
 }

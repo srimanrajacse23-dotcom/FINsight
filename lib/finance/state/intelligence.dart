@@ -17,3 +17,14 @@ final reportProvider = FutureProvider.autoDispose.family<Report, String>(
   dependencies: [snapshotProvider],
   retry: (_, _) => null,
 );
+
+final backtestProvider = FutureProvider.autoDispose<Backtest>(
+  (ref) async {
+    final repo = ref.watch(intelligenceProvider);
+    await ref.watch(snapshotProvider.future);
+    if (!ref.mounted) throw StateError('Report closed');
+    return repo.backtest();
+  },
+  dependencies: [snapshotProvider],
+  retry: (_, _) => null,
+);

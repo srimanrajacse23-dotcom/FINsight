@@ -33,20 +33,32 @@ class _CoachState extends ConsumerState<CoachScreen> {
     super.dispose();
   }
 
+  bool local = false;
+  String? previous, followUp;
   bool busy = false;
   String? error;
   Future<void> ask(GuidanceService service, String value) async {
     if (busy) return;
     if (value.trim().isEmpty) return;
+    FocusScope.of(context).unfocus();
     setState(() {
       busy = true;
       error = null;
     });
     String response;
     try {
-      response = backendMode
-          ? await ref.read(intelligenceProvider).ask(value.trim())
-          : service.answer(value);
+      if (backendMode && local) {
+        final result = await ref
+            .read(intelligenceProvider)
+            .askLocal(value.trim(), previous);
+        response = result.answer;
+        previous = result.topic;
+        followUp = result.followUp;
+      } else {
+        response = backendMode
+            ? await ref.read(intelligenceProvider).ask(value.trim())
+            : service.answer(value);
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -83,6 +95,21 @@ class _CoachState extends ConsumerState<CoachScreen> {
               children: [
                 BrandHeader(service.insights),
                 const Text('Financial Coach', style: AppTypography.headline),
+                if (backendMode)
+                  SwitchListTile(
+                    title: const Text('Local AI · Ollama'),
+                    subtitle: const Text(
+                      'For this session, share your question with digits masked, the last topic and summary labels with Ollama on the server. Avoid personal details.',
+                    ),
+                    value: local,
+                    onChanged: busy
+                        ? null
+                        : (v) => setState(() {
+                            local = v;
+                            previous = null;
+                            followUp = null;
+                          }),
+                  ),
                 const DashboardBanner(
                   'Hello there!',
                   'How can I help with your finances today?',
@@ -120,7 +147,20 @@ class _CoachState extends ConsumerState<CoachScreen> {
                     liveRegion: true,
                     child: FinsightSectionCard(
                       title: history.first.$1,
-                      child: Text(history.first.$2),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(history.first.$2),
+                          if (followUp != null)
+                            TextButton.icon(
+                              onPressed: busy
+                                  ? null
+                                  : () => ask(service, followUp!),
+                              icon: const Icon(Icons.subdirectory_arrow_right),
+                              label: Text(followUp!),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 FinsightSectionCard(
@@ -151,6 +191,8 @@ class _CoachState extends ConsumerState<CoachScreen> {
                       Text(
                         demo
                             ? 'Rule-based answers from the demo ledger.'
+                            : local
+                            ? 'Ollama interprets questions. Your ledger supplies the figures.'
                             : 'Rule-based answers from your ledger.',
                         style: AppTypography.caption,
                       ),
@@ -182,8 +224,9 @@ class _CoachState extends ConsumerState<CoachScreen> {
                   ),
                 ),
                 TextField(
+                  key: const ValueKey('coach-question'),
                   controller: input,
-                  enabled: !busy,
+                  readOnly: busy,
                   maxLength: 200,
                   onSubmitted: (v) => ask(service, v),
                   decoration: InputDecoration(

@@ -4,11 +4,15 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..auth import now
+from ..ledger import shift, zone
 from ..models import insight_history
 from ..repository import Store
 from ..schemas import Amount, Input
-from .coach import answer, simulate
-from .context import build
+from .backtest import Evaluation, evaluate
+from .coach import simulate
+from .context import build, events
+from .local import Topic, respond
 
 router = APIRouter()
 
@@ -119,6 +123,8 @@ class Report(BaseModel):
 
 
 class Question(Input):
+    local_ai: bool = Field(default=False, strict=True)
+    previous: Topic | None = None
     question: str = Field(min_length=1, max_length=200)
 
 
@@ -142,6 +148,9 @@ class Result(BaseModel):
 
 
 class Reply(BaseModel):
+    topic: Topic | None = None
+    explanation: str | None = None
+    follow_up: str | None = None
     answer: str
     source: str = "Calculated from posted records"
 
@@ -195,7 +204,17 @@ def mark(
 
 @router.post("/coach/query", response_model=Reply)
 def query(body: Question, s: Store = Depends()):
-    return Reply(answer=answer(build(s), body.question))
+    data = build(s)
+    s.db.rollback()  # release read locks before local inference
+    return respond(data, body.question, body.local_ai, body.previous)
+
+
+@router.get("/analytics/backtest", response_model=Evaluation)
+def backtest(s: Store = Depends()):
+    first = now().astimezone(zone).date().replace(day=1)
+    rows = events(s, shift(first, -36, 1), first)
+    s.db.rollback()
+    return evaluate(rows, first)
 
 
 @router.post("/what-if/simulate", response_model=Result)

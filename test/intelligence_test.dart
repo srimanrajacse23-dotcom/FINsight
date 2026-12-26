@@ -98,6 +98,18 @@ void main() {
           return http.Response(jsonEncode(sample()), 200);
         }
         if (r.url.path.endsWith('query')) {
+          if (jsonDecode(r.body)['local_ai'] == true) {
+            expect(jsonDecode(r.body)['previous'], 'budget');
+            return http.Response(
+              jsonEncode({
+                'answer': 'Calculated',
+                'source': 'Local Ollama',
+                'topic': 'budget',
+                'follow_up': 'Bills?',
+              }),
+              200,
+            );
+          }
           expect(jsonDecode(r.body), {'question': 'Where did it go?'});
           return http.Response(jsonEncode({'answer': 'Baker'}), 200);
         }
@@ -115,6 +127,9 @@ void main() {
     await api.login('user@example.com', 'test');
     final repo = IntelligenceRepository(api);
     expect((await repo.overview('week')).net, '₹75.00');
+    final local = await repo.askLocal('Why?', 'budget');
+    expect(local.answer, contains('Local Ollama'));
+    expect(local.followUp, 'Bills?');
     expect(await repo.ask('Where did it go?'), 'Baker');
     expect(
       (await repo.simulate('savings', MonetaryAmount(1099))).values['Cash'],
@@ -122,6 +137,39 @@ void main() {
     );
   });
   for (final width in [320.0, 1200.0]) {
+    testWidgets('accuracy at $width', (tester) async {
+      await tester.binding.setSurfaceSize(Size(width, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            backtestProvider.overrideWith(
+              (ref) async => Backtest({
+                'paired': 1,
+                'skipped': 3,
+                'coverage': 5000,
+                'conclusion': 'Preliminary results',
+                'metrics': [
+                  {
+                    'name': 'Nearest neighbours',
+                    'mae': 100,
+                    'bias': -50,
+                    'rmse': 150,
+                    'wape': null,
+                  },
+                ],
+                'folds': [],
+              }),
+            ),
+          ],
+          child: const MaterialApp(home: AccuracyScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Nearest neighbours'), findsOneWidget);
+      expect(find.textContaining('50.00%'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
     testWidgets('reports at $width show forecast, insights and switch filter', (
       tester,
     ) async {

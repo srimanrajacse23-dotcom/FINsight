@@ -2,6 +2,15 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Milestone 04 · Forecast evaluation and local Coach
+
+Connected Personal includes on-demand forecast accuracy in Reports and opt-in local Ollama in Coach. No schema migration is required. The production forecasting rule remains unchanged.
+
+- 18 backend and 96 Flutter tests passed. Ruff, pip check, Flutter analysis, both release web builds and Alembic check passed. The Starlette test client still emits a deprecation warning.
+- A separate Chrome window used 20 closed synthetic months and one open month. At 1200 × 820 the report matched the API across 11 paired months. Last-month MAE was ₹100. Rolling mean and nearest neighbours each had ₹200 MAE. This steadily declining fixture favours the most recent month. It does not establish a general winner.
+- At 390 × 844 the November detail showed ₹21,850 actual against ₹21,950 and ₹22,050 predictions. A typed request with local Gemma 3 returned a ₹27,450 spending forecast. Its suggested budget follow-up showed ₹2,750 remaining of ₹27,000. The repeated flow after a focus fix produced no console or network errors. Offline and invalid model responses were exercised with test doubles.
+- Evaluation reconstructs transaction dates and excludes scheduled charges. Historical snapshots and native-device validation remain future work. Use only fictional questions and records.
+
 ## Milestone 03 · Personal intelligence
 
 Connected mode adds a dedicated report from Home and Track, a monthly outlook, scoring factors, save and dismiss actions, planning alerts, seven read-only scenarios and supported English Coach intents. The independent demo retains its local views and simulator. New intelligence services require PostgreSQL and a signed-in Personal session.

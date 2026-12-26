@@ -198,6 +198,15 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 14,
               children: [
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.query_stats),
+                  label: const Text('Forecast accuracy'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AccuracyScreen(),
+                    ),
+                  ),
+                ),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -403,4 +412,100 @@ class _BarsState extends State<Bars> {
       ),
     );
   }
+}
+
+class AccuracyScreen extends ConsumerWidget {
+  const AccuracyScreen({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    appBar: AppBar(title: const Text('Forecast accuracy')),
+    body: SafeArea(
+      child: ref
+          .watch(backtestProvider)
+          .when(
+            loading: () => const Center(
+              child: CircularProgressIndicator(
+                semanticsLabel: 'Evaluating forecasts',
+              ),
+            ),
+            error: (_, _) => Center(
+              child: TextButton(
+                onPressed: () => ref.invalidate(backtestProvider),
+                child: const Text('Evaluation unavailable · Retry'),
+              ),
+            ),
+            data: (r) => SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 740),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 14,
+                    children: [
+                      DashboardBanner(
+                        'Day 15 backtest',
+                        r.conclusion,
+                        art: const Icon(
+                          Icons.query_stats,
+                          size: 64,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const Text(
+                        'We reconstruct month-end spending from records dated through the 15th. Scheduled payments are excluded. Live forecasts still use the rolling mean plus commitments.',
+                      ),
+                      if (r.models.isNotEmpty) ...[
+                        Text(
+                          '${r.paired > 0 ? r.paired : r.months.length} scored months · ${r.paired} with ML',
+                          style: AppTypography.title,
+                        ),
+                        const Text(
+                          'Lower mean absolute error (MAE) is better. When ML is available, all models are scored on the same test months.',
+                        ),
+                        for (final (name, mae, detail) in r.models)
+                          FinsightSectionCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 6,
+                              children: [
+                                Text(name, style: AppTypography.title),
+                                Text(
+                                  'MAE   $mae',
+                                  style: AppTypography.headline,
+                                ),
+                                Text(detail),
+                              ],
+                            ),
+                          ),
+                        Text(
+                          'Actual spending fell inside the rolling range in ${r.coverage} of scored months.',
+                        ),
+                        const ExpansionTile(
+                          title: Text('How to read these results'),
+                          children: [
+                            Text(
+                              'RMSE gives larger misses more weight. Positive bias means overestimation. WAPE divides total absolute error by total absolute spending and is unavailable at zero. ML averages the remaining spend of three similar earlier months after six training examples. Earlier rows are warm-up examples when ML is scored.',
+                            ),
+                          ],
+                        ),
+                        Text('Monthly results', style: AppTypography.title),
+                        for (final (month, detail) in r.months)
+                          ExpansionTile(
+                            title: Text(month),
+                            expandedAlignment: Alignment.centerLeft,
+                            children: [Text(detail)],
+                          ),
+                      ],
+                      Text(
+                        '${r.skipped} recorded months lacked sufficient expense history in the last 36 closed months.',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+    ),
+  );
 }

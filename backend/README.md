@@ -142,3 +142,12 @@ All endpoints require the current bearer session. The prefix is `/api/v1`. Use t
 Read [the design and methods](../ARCHITECTURE.md#personal-intelligence-engine) for interpretation. Authentication, the owner lock and scoped SQL queries are reused. The engine selects only relevant posted activity, without tokens, policy numbers or documents. The refund join requires both owner and original expense ID. It aggregates current balances in SQL. It does not issue queries per merchant or transaction. Intelligence queries use the existing owner/date ledger index and calendar windows. The report can still be large when a user has many distinct merchants. Frontend bars start with five rows and expand on demand.
 
 Run `python -m pytest -q tests/test_engine.py tests/test_api.py` from the activated backend environment. The test harness migrates finsight_test. Tests use ephemeral identities, clock-relative expenses and fixed calendar examples. Browser checks use a separate test-server process with DATABASE_URL pointing at finsight_test, WEB_ORIGIN matching its loopback port and WEB_DIR pointing at the connected build. Never seed a personal account with QA transactions.
+
+## Local Ollama and backtesting
+
+Install the updated requirements lock in the backend environment. No schema changes are required. Run the full suite with `python -m pytest -q`. The tests mock Ollama.
+
+For live Coach testing, run Ollama on the backend machine at `127.0.0.1:11434`. Check `ollama list` for a local `gemma3:1b` installation or set `OLLAMA_MODEL` to another installed local name and tag before starting FastAPI. Use local weights only. FINsight does not download models. The HTTP client ignores environment proxies and uses a 12-second timeout. Check the source label to distinguish local inference from fallback.
+
+- Authenticated `POST /api/v1/coach/query` accepts `{"question":"Why?","local_ai":true,"previous":"forecast"}`. Omit previous for the first message. Only explicit true enables inference. Successful plans return answer, explanation, source, topic and follow_up.
+- Authenticated `GET /api/v1/analytics/backtest` returns folds, metrics, paired and skipped counts, coverage and a conclusion. See [evaluation methods](../ARCHITECTURE.md#forecast-evaluation).

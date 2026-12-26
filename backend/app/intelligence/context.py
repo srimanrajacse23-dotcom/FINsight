@@ -21,7 +21,7 @@ def events(s, start, end):
             c.amount,
             func.coalesce(original.c.category, c.category),
             func.coalesce(original.c.merchant, c.merchant),
-            c.bill,
+            func.coalesce(c.bill, original.c.bill),
         )
         .select_from(
             t.outerjoin(

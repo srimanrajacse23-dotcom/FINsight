@@ -101,4 +101,14 @@ The signed-in Riverpod scope shares a report per filter and watches the snapshot
 
 Coach matches supported English intents and uses deterministic amounts. Session questions stay in the mounted UI. The one-time and recurring cost scenarios apply one charge now. Other scenarios model a savings reserve or a signed income adjustment. The simulation shows current and projected balances, headroom, budget, goals and limits. It cannot execute a payment. The forecast does not model multiple future months.
 
-The optional provider protocol is disabled. Its consent gate accepts only preselected signal labels and restricts output to an approved explanation key. Invalid output and errors produce no extra text. No credentials, account identifiers, amounts or private prompts go to a model. No external AI connection, training, paid service or machine learning inference is enabled. A real integration requires a separate explicit opt-in UI and privacy review.
+### Forecast evaluation
+
+GET /api/v1/analytics/backtest reads up to 36 closed ledger months for the signed-in owner. A test month and its three predecessors each need ordinary expenses. At the close of day 15, add either the last month’s remaining spend or the three-month mean to current net expenses. The rolling range uses historical extremes. Scheduled charges and their refunds are excluded because historical schedules are unavailable. This is a reconstruction from today's posted ledger. Later edits, reversals, missing months and backdated entries can affect results.
+
+After six eligible earlier examples, scikit-learn selects three nearest months by Manhattan distance over scaled spending to date, three earlier spending tails and prefix transaction count. The predicted tail averages their nonnegative remaining costs in integer paise. Each test target enters training only after prediction. No model is pooled across users or saved.
+
+Scores use the shared test months when ML is available. MAE and RMSE measure error magnitude. Bias averages prediction minus actual. WAPE uses total absolute error divided by total absolute actual spend, undefined at zero. Coverage counts actuals within the rolling range. Percentages use basis points. A minimum of six paired months gates the descriptive ranking. No model promotion occurs.
+
+### Local Coach
+
+The optional local adapter sends the digit-masked question, prior topic and qualitative signals to the loopback Ollama chat API only with per-request consent. Masking cannot remove names or amounts written in words. A validated plan selects topic, explanation perspective and follow-up. Deterministic rules handle explicit intents and compute all financial statements. The API discards unrecognised model fields by rejecting the entire plan. Timeouts and malformed replies fall back to calculated answers. The adapter has no database tools. Read locks are released before inference. Conversation history remains in the mounted Coach screen.

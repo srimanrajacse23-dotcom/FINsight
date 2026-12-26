@@ -429,3 +429,98 @@ def test_intelligence_lifecycle(user):
     assert ok(c.get(route))["summary"]["expenses"] == 29100
     for period in ["week", "quarter", "year"]:
         assert ok(c.get(route + "?period=" + period))["summary"]["expenses"] >= 29100
+
+
+def test_evaluation_and_local_coach(user, monkeypatch):
+    import httpx
+
+    from app.intelligence.local import LocalCoach, Plan
+    from app.ledger import shift, zone
+
+    c, _ = user
+    assert client().get("analytics/backtest").status_code == 401
+    a = account(c)
+    for i in range(1, 5):
+        ok(
+            c.post(
+                "transactions",
+                json=dict(
+                    account=a,
+                    amount=100,
+                    date=shift(datetime.now(zone), -i, 2).isoformat(),
+                    kind="expense",
+                    merchant="Cafe",
+                    category="Food",
+                    description="Meal",
+                ),
+            )
+        )
+    assert ok(c.get("analytics/backtest"))["folds"][0]["actual"] == 100
+    other = client()
+    login(other, register(other))
+    assert not ok(other.get("analytics/backtest"))["folds"]
+    calls = []
+
+    def post(self, url, json):
+        calls.append(json)
+        assert url == "http://127.0.0.1:11434/api/chat"
+        assert "98765" not in str(json) and "Cafe" not in str(json)
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={
+                "message": {
+                    "content": Plan(
+                        topic="budget", perspective="why", follow_up="bills"
+                    ).model_dump_json()
+                }
+            },
+        )
+
+    monkeypatch.setattr(httpx.Client, "post", post)
+
+    # TestClient inherits httpx.Client, so issue requests via request().
+    def ask(**kwargs):
+        return c.request(
+            "POST", "coach/query", json={"question": "Why 98765?", **kwargs}
+        )
+
+    plain = ok(ask())
+    assert not calls
+    assert ask(local_ai="true").status_code == 422
+    reply = ok(ask(local_ai=True, previous="forecast"))
+    assert len(calls) == 1 and reply["topic"] == "forecast" and reply["follow_up"]
+
+    def offline(*args):
+        raise httpx.ReadTimeout("timeout")
+
+    monkeypatch.setattr(LocalCoach, "plan", offline)
+    fallback = ok(ask(local_ai=True))
+    assert fallback["answer"] == plain["answer"] and "unavailable" in fallback["source"]
+
+
+def test_invalid_ollama_output(user, monkeypatch):
+    import httpx
+
+    def invalid(self, url, json):
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={
+                "message": {
+                    "content": '{"topic":"budget","perspective":"next","follow_up":"health","answer":"fabricated"}'
+                }
+            },
+        )
+
+    monkeypatch.setattr(httpx.Client, "post", invalid)
+    c, _ = user
+    reply = ok(
+        c.request(
+            "POST",
+            "coach/query",
+            json={"question": "What budget remains?", "local_ai": True},
+        )
+    )
+    assert reply["answer"] == "No budget set."
+    assert "unavailable" in reply["source"]
