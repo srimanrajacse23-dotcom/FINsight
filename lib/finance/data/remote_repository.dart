@@ -44,7 +44,40 @@ class RemoteRepository implements FinanceRepository {
   Future<FinancialSnapshot> snapshot() async {
     final data = await api.call('snapshot');
     if (data['uid'] != profile.ownerId) throw StateError('Profile changed');
-    final transactions = data['transactions'] as List;
+    final uid = profile.id;
+    List<Json> rows(String key) => (data[key] as List).cast<Json>();
+    final names = {
+      for (final a in rows('accounts')) a['id'] as String: a['name'] as String,
+    };
+    // Decode each page immediately. Never retain a second ledger of JSON maps.
+    final transactions = <Transaction>[];
+    void append(List raw) {
+      for (final t in raw.cast<Json>()) {
+        if (t['uid'] != null && t['uid'] != uid) {
+          throw StateError('Profile changed');
+        }
+        transactions.add(
+          Transaction(
+            id: t['id'],
+            accountId: names[t['account']]!,
+            type: TransactionType.values.byName(t['kind']),
+            amount: MonetaryAmount(t['amount']),
+            date: _instant(t['date']),
+            title: t['description'],
+            category: t['category'],
+            merchant: t['merchant'],
+            revision: t['revision'],
+            destinationId: names[t['destination']],
+            expenseId: t['expense'],
+            occurrenceId: t['bill'],
+            source: TransactionSource.values.byName(t['source']),
+            status: TransactionStatus.values.byName(t['status']),
+          ),
+        );
+      }
+    }
+
+    append(data.remove('transactions') as List);
     var more = data['more'] == true;
     while (more) {
       final page = await api.call(
@@ -54,14 +87,9 @@ class RemoteRepository implements FinanceRepository {
           (page['transactions'] as List).isEmpty) {
         throw StateError('Activity changed. Refresh the ledger.');
       }
-      transactions.addAll(page['transactions'] as List);
+      append(page['transactions'] as List);
       more = page['more'] == true;
     }
-    final uid = profile.id;
-    List<Json> rows(String key) => (data[key] as List).cast<Json>();
-    final names = {
-      for (final a in rows('accounts')) a['id'] as String: a['name'] as String,
-    };
     _ids
       ..clear()
       ..addEntries(names.entries.map((e) => MapEntry(e.value, e.key)));
@@ -88,25 +116,7 @@ class RemoteRepository implements FinanceRepository {
             MonetaryAmount(a['opening']),
           ),
       ],
-      transactions: [
-        for (final t in rows('transactions'))
-          Transaction(
-            id: t['id'],
-            accountId: names[t['account']]!,
-            type: TransactionType.values.byName(t['kind']),
-            amount: MonetaryAmount(t['amount']),
-            date: _instant(t['date']),
-            title: t['description'],
-            category: t['category'],
-            merchant: t['merchant'],
-            revision: t['revision'],
-            destinationId: names[t['destination']],
-            expenseId: t['expense'],
-            occurrenceId: t['bill'],
-            source: TransactionSource.values.byName(t['source']),
-            status: TransactionStatus.values.byName(t['status']),
-          ),
-      ],
+      transactions: transactions,
       period: Budget(
         uid,
         MonetaryAmount(current?['amount'] ?? 0),

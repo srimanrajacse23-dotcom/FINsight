@@ -20,7 +20,9 @@ Milestone 08 adds bounded work and Personal ledger responses, on-demand document
 
 Milestone 09 adds a reproducible [showcase and hosting guide](deploy/README.md), branded web and Android builds, external signing configuration, hosted startup checks, archive rotation and erasure replay. See [local measurements and remaining gates](PROJECT_STATUS.md).
 
-Next, qualify connected Android and Apple builds, verify store signing, exercise the deployment templates on staging and validate hosted CI before tagging. Profile peak memory across ledger sizes and reduce retained history.
+Milestone 10 decodes Personal history incrementally, shares immutable posted history, measures browser heap at two ledger sizes and exercises connected Android and local HTTPS staging. See [qualification results](PROJECT_STATUS.md).
+
+Next, verify signing and connected release builds on target hardware, execute the Apple and Android workflow jobs with hosted CI, and rehearse deployment and retention on a managed staging host before tagging. Evaluate a bounded history design with server-side reconciliation and on-demand transaction search.
 
 Each phase includes tests and a reviewed Git checkpoint. Start integration as soon as each contract is available.
 

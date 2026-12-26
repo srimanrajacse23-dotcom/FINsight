@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'money.dart';
 import 'planning.dart';
 import 'profile.dart';
@@ -271,7 +273,7 @@ class FinancialSnapshot {
     var income = zero, expenses = zero, reserved = zero;
     final refunds = <String, MonetaryAmount>{};
     final settled = <String>{};
-    final posted = <Transaction>[];
+    var allPosted = true;
     final schedule = {for (final b in bills) b.id: b};
     if (schedule.length != bills.length) throw ArgumentError('Duplicate bill');
     for (final t in entries) {
@@ -279,7 +281,10 @@ class FinancialSnapshot {
           (t.destinationId != null && !balances.containsKey(t.destinationId))) {
         throw ArgumentError('Unknown account');
       }
-      if (t.status != TransactionStatus.posted) continue;
+      if (t.status != TransactionStatus.posted) {
+        allPosted = false;
+        continue;
+      }
       if (t.occurrenceId case final id?) {
         if (t.type != TransactionType.expense ||
             schedule[id]?.amount != t.amount ||
@@ -287,7 +292,6 @@ class FinancialSnapshot {
           throw ArgumentError('Invalid bill settlement');
         }
       }
-      posted.add(t);
       final value = t.amount;
       final current = balances[t.accountId]!;
       balances[t.accountId] = t.isCredit ? current + value : current - value;
@@ -338,6 +342,8 @@ class FinancialSnapshot {
     final available = !period.active || free.minor < budget.remaining.minor
         ? free
         : budget.remaining;
+    // entries is a private sorted copy. Share it when every row is posted.
+    final history = UnmodifiableListView(entries);
     return FinancialSnapshot._(
       profile,
       Map.unmodifiable(balances),
@@ -345,8 +351,12 @@ class FinancialSnapshot {
       CashflowSummaryData(income, expenses),
       budget,
       available - reserved,
-      List.unmodifiable(posted),
-      List.unmodifiable(entries),
+      allPosted
+          ? history
+          : List.unmodifiable(
+              entries.where((t) => t.status == TransactionStatus.posted),
+            ),
+      history,
       period,
       plan,
       List.unmodifiable(bills),

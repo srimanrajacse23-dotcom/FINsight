@@ -53,3 +53,28 @@ jobs:
           flutter test
           flutter build web --release --dart-define=BACKEND=true --no-web-resources-cdn --output=build/connected
           flutter build web --release --dart-define=BACKEND=false --no-web-resources-cdn
+  connected-android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+      - run: |
+          flutter pub get --enforce-lockfile
+          flutter build apk --debug --dart-define=BACKEND=true --dart-define=API_URL=http://127.0.0.1:8039
+  apple-compile:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+      - run: |
+          flutter pub get --enforce-lockfile
+          flutter build ios --simulator --debug --dart-define=BACKEND=true --dart-define=API_URL=https://example.invalid
+          flutter build macos --debug --dart-define=BACKEND=true --dart-define=API_URL=https://example.invalid

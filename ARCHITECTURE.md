@@ -171,3 +171,7 @@ flowchart LR
 ```
 
 Hosted mode requires a private journal. Local mode uses it only when ERASURE_DIR is set. An empty marker named with the owner identifier is synced before commit. If the commit fails, the confirmed request survives and the live deletion needs reconciliation. Retain markers through the lifetime of all recoverable copies. A restore requires a matching journal and creates a fresh database. See the [operator guide](deploy/README.md).
+
+## Connected history memory
+
+The repository converts each transaction page to domain records before requesting the next offset. It rejects conflicting owners, changed versions and empty continuation pages. Reconciliation still uses the complete sorted ledger for cross-page refunds, settlement and balance checks. An all-posted snapshot shares one immutable list between history and posted activity. A mixed snapshot keeps the separate filtered list. Raw JSON no longer accumulates across pages, but domain history still grows linearly. See [Chrome measurements](PROJECT_STATUS.md).

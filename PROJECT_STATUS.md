@@ -2,6 +2,21 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Milestone 10 · Connected qualification and memory
+
+- Flutter analysis, 120 Flutter tests, connected and offline web builds, the connected Android debug build, Ruff, Alembic check, 30 backend tests and the PostgreSQL recovery drill passed. The Starlette warning remains. CI template syntax parsed locally.
+- Connected Android debug on a fresh API 37 ARM64 emulator used adb reverse and the 146-row fixture. Initial automated input attempts failed validation or authentication. After rotating the fictional password through the API and entering it again, sign-in succeeded. A cold restart refreshed the session and displayed the same ₹5,74,250 balance and ₹6,250 available. Logout returned 200. The emulator and both showcase databases were removed.
+- Separate visible Chrome windows measured the connected release at 1200 × 820. The second HTTPS run reloaded at 390 × 844 and verified refresh rotation and logout. Caddy served a loopback-only certificate. Hosted mode returned HSTS and a Secure, HttpOnly, SameSite Strict cookie. The API rejected a foreign origin with 403. The successful runs had no observed browser errors. The first automation attempt timed out because the matcher ignored the analytics query string. The corrected script compares URL paths.
+
+| Synthetic rows | Continuations | Sampled peak MiB, runs 1 / 2 | Post-GC MiB, runs 1 / 2 |
+|---|---|---|---|
+| 146 HTTP | 0 | 22.7 / 28.8 | 20.3 / 20.5 |
+| 5,146 HTTPS | 25 | 27.1 / 27.7 | 21.3 / 21.3 |
+
+Initial heap measured 14.4–14.5 MiB. Samples cover sign-in through two seconds after analytics, with a 100 ms delay between measurements. Runtime.getHeapUsage excludes GPU and process memory. Sampling misses short peaks. Transport, GC timing and machine load varied. These observations do not establish a speedup or a fixed memory ceiling. See the [reproduction guide](deploy/README.md).
+
+The staging rehearsal was local. Hosted Actions remains inactive because the configured GitHub credential previously lacked workflow permission. No distribution identity or full Xcode was available. Store verification, Apple builds, physical devices and public staging remain open. No release tag.
+
 ## Milestone 09 · Deployment and demonstration
 
 - Flutter analysis, 119 Flutter tests, both web releases, Ruff, Alembic check and 30 backend tests passed locally. The Starlette test-client warning remains. A fresh restore retained 12,500 paise, removed the erased owner and old sessions and expired the simulated 31-day archive. A second showcase verified SIGTERM cleanup after a fix to signal handling.

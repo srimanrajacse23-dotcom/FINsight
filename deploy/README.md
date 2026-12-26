@@ -41,3 +41,33 @@ With writes stopped, point PostgreSQL client variables at an isolated compatible
 Set JAVA_HOME to JDK 21 and ANDROID_HOME to the SDK. Run tool/android_preview.sh with build tools 36.0.0 or set BUILD_TOOLS. The offline ARM64 APK uses a separate .preview identity and a disposable signing key. A later preview needs a fresh install. For distribution leave FINSIGHT_PREVIEW unset and inject FINSIGHT_KEYSTORE (absolute path), FINSIGHT_KEY_ALIAS, FINSIGHT_STORE_PASSWORD and FINSIGHT_KEY_PASSWORD from protected storage. Build with flutter build appbundle --release using the intended environment. Verify the signing certificate against the registered identity and test upgrades before publishing.
 
 Keep release tags on hold until the hosted workflow runs successfully for the candidate SHA, deployment and recovery are exercised on staging, distribution credentials are verified and targeted native platforms pass qualification. The workflow template in tool/qualification.yml needs GitHub workflow write permission to install under .github/workflows.
+
+## Milestone 10 local staging rehearsal
+
+Use the connected release and the same disposable PostgreSQL setup as the showcase. With Caddy 2 and OpenSSL 3 on PATH, run each command in its own terminal at the checkout root.
+
+```sh
+backend/.venv/bin/python --version
+(cd backend && .venv/bin/python showcase.py --port 8039)
+(cd backend && .venv/bin/python showcase.py --port 8040 --proxy-port 8443 --large)
+tool/stage_local.sh
+```
+
+The proxy uses the deployment upstream with a temporary loopback certificate. No system trust installation is needed. With Chrome installed and playwright-core available to Node, pass the certificate and the two generated login file paths printed by those processes in this order.
+
+```sh
+node tool/profile_chrome.cjs "$CERT" "$SMALL_LOGIN" "$LARGE_LOGIN"
+```
+
+The script launches visible Chrome with an exception scoped to the temporary certificate key. It samples JS heap during sign-in until two seconds after analytics loads. It checks continuation counts, browser errors, HSTS, refresh cookie attributes, rotation on narrow-screen reload and sign-out. The click coordinates assume the default text scale and English layout. Use only the generated credentials. Stop all three terminals with Ctrl+C when done.
+
+For Android use a disposable emulator with the small showcase running. Replace the serial with the one shown by adb devices.
+
+```sh
+flutter build apk --debug --dart-define=BACKEND=true --dart-define=API_URL=http://127.0.0.1:8039
+adb -s emulator-5586 reverse tcp:8039 tcp:8039
+adb -s emulator-5586 install build/app/outputs/flutter-apk/app-debug.apk
+adb -s emulator-5586 shell am start -n com.finsight.app.finsight/.MainActivity
+```
+
+Sign in with the small fixture, stop and reopen the app to check session restoration, then log out. Remove the port mapping with adb reverse --remove tcp:8039 on that emulator. Release Android continues to disallow cleartext. The CI template also describes connected debug compilation on Android, iOS simulator and macOS. Apple compile jobs use a reserved invalid host and cannot validate a live session.

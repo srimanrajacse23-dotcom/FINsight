@@ -67,6 +67,43 @@ Json snapshot() => {
 };
 
 void main() {
+  test('multiple pages reconcile, share immutable posted history and reject foreign rows', () async {
+    var owner = 'u';
+    final api = ApiClient(
+      'https://example.test',
+      client: MockClient((r) async {
+        if (r.url.path.endsWith('login')) return tokens('ok');
+        final data = snapshot();
+        if (r.url.path.endsWith('snapshot')) {
+          data['accounts'][0]['balance'] = 200;
+          return json({...data, 'more': true, 'version': 'v'});
+        }
+        final offset = int.parse(r.url.queryParameters['offset']!);
+        expect(offset, inInclusiveRange(1, 2));
+        return json({
+          'transactions': [
+            {
+              ...data['transactions'][0] as Json,
+              'id': 't$offset',
+              'uid': owner,
+            },
+          ],
+          'more': offset == 1,
+          'version': 'v',
+        });
+      }),
+    );
+    await api.login('user@example.test', 'ignored');
+    final repo = RemoteRepository(api);
+    final result = await repo.snapshot();
+    expect(result.totalBalance.minor, 200);
+    expect(result.history, hasLength(3));
+    expect(identical(result.history, result.recentTransactions), isTrue);
+    expect(result.history.clear, throwsUnsupportedError);
+    owner = 'other';
+    await expectLater(repo.snapshot(), throwsStateError);
+  });
+
   test('history version changes reject partial reconciliation', () async {
     var version = 'same';
     final api = ApiClient(

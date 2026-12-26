@@ -126,7 +126,13 @@ def main():
         "--large", action="store_true", help="Add 5,000 balanced older entries"
     )
     parser.add_argument("--port", type=int, default=8039)
+    parser.add_argument(
+        "--proxy-port", type=int, help="Use hosted controls behind a local HTTPS proxy"
+    )
     args = parser.parse_args()
+    if args.proxy_port is not None and not 1024 <= args.proxy_port <= 65535:
+        parser.error("Choose an unprivileged HTTPS port")
+
     name = "fs_show_" + uuid.uuid4().hex
     if not Path("../build/connected/index.html").is_file():
         raise SystemExit("Build connected web first")
@@ -135,15 +141,17 @@ def main():
         psycopg.connect(dbname="postgres", autocommit=True) as admin,
     ):
         origin = f"http://127.0.0.1:{args.port}"
+        if args.proxy_port:
+            origin = f"https://127.0.0.1:{args.proxy_port}"
         os.environ.update(
             DATABASE_URL="postgresql+psycopg:///" + name,
             JWT_SECRET=secrets.token_hex(40),
             POLICY_SECRET=secrets.token_hex(40),
             WEB_DIR="../build/connected",
             WEB_ORIGIN=origin,
-            COOKIE_SECURE="false",
+            COOKIE_SECURE="true" if args.proxy_port else "false",
             ERASURE_DIR=tmp,
-            FINSIGHT_DEPLOYMENT="showcase",
+            FINSIGHT_DEPLOYMENT="hosted" if args.proxy_port else "showcase",
             OLLAMA_MODEL="finsight-unavailable:qa",
         )
         admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
