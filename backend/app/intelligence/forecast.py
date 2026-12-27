@@ -5,9 +5,9 @@ from ..ledger import shift, zone
 from .analytics import group, ratio, summary
 
 
-def commitments(bills, end):
+def commitments(bills, end, materialized=None):
     due = Counter()
-    ids = {b.id for b in bills}
+    ids = materialized if materialized is not None else {b.id for b in bills}
     events = []
     for bill in bills:
         d = bill.due.astimezone(zone).date()

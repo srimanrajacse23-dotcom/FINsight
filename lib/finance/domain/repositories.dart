@@ -67,6 +67,7 @@ abstract interface class HistoryRepository {
 typedef PaymentPage = ({List<Payment> rows, int total});
 
 abstract interface class PaymentHistoryRepository {
+  Future<List<BillOccurrence>> schedulePage(String version, int offset);
   Future<PaymentPage> paymentPage(
     String version,
     int offset, {

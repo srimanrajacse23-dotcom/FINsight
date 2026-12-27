@@ -109,6 +109,13 @@ def change(s, key, revision, body=None):
     return s.update(tx, key, status="reversed", revision=revision + 1)
 
 
+def verify_no_review(s, bill):
+    require(
+        not s.rows(payments, payments.c.bill == bill, payments.c.status == "pending"),
+        "A review is already open. Refresh the bill.",
+    )
+
+
 def review(s, v):
     existing = s.one(payments, v["id"], True)
     if existing:
@@ -120,6 +127,7 @@ def review(s, v):
     s.active(accounts, v["account"])
     if v.get("bill"):
         b = s.active(bills, v["bill"])
+        verify_no_review(s, b.id)
         require(b.amount == v["amount"])
     return s.add(payments, **v)
 

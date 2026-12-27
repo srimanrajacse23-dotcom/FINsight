@@ -195,6 +195,13 @@ def measure(app, engine, credentials):
             return client.get("snapshot?compact=true&paged=true").raise_for_status()
 
         active = paged()
+        small = client.get(
+            "snapshot?compact=true&paged=true&schedules=true"
+        ).raise_for_status()
+        view = small.json()
+        assert len(view["bills"]) == 10 and view["schedule"]["total"] == 1001
+        assert len(small.content) < len(active.content)
+        print("Schedule bytes before/after", len(active.content), len(small.content))
         if len(active.json()["bills"]) != 1001 or active.json()["payments"]:
             raise RuntimeError("Active bills or pending payment paging changed")
         with engine.begin() as db:

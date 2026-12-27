@@ -2,13 +2,14 @@ import base64
 
 from fastapi import APIRouter, Depends, Query, UploadFile
 from pydantic import AwareDatetime
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 
 from . import history as pages
 from . import ledger as l
 from . import models as m
 from . import schemas as f
 from .documents import limit, policy_values, public, storage
+from .intelligence.forecast import commitments
 from .repository import Store, require
 
 router = APIRouter()
@@ -43,9 +44,69 @@ def snapshot_history(offset: int = Query(ge=0), s: Store = Depends()):
     return ledger_page(s, offset)
 
 
+def schedule_version(s):
+    b = m.bills.c
+    count, latest = s.db.execute(
+        select(func.count(), func.max(b.updated)).where(b.uid == s.uid)
+    ).one()
+    return f"{l.period()[0].date()}:{count}:{latest}:{pages.payment_revision(s)}"
+
+
+def bill_page(s, offset):
+    b = m.bills.c
+    successor = m.bills.alias("successor").c
+    p = m.payments.c
+    next_exists = (
+        select(successor.id)
+        .where(
+            successor.uid == b.uid,
+            successor.id == b.id + "+",
+            successor.status != "archived",
+        )
+        .exists()
+    )
+    pending = (
+        select(p.id)
+        .where(p.uid == b.uid, p.bill == b.id, p.status == "pending")
+        .order_by(p.created.desc(), p.id)
+        .limit(1)
+        .scalar_subquery()
+    )
+    return (
+        s.db.execute(
+            select(
+                b.id,
+                b.name,
+                b.amount,
+                b.due,
+                b.frequency,
+                b.anchor,
+                next_exists.label("has_successor"),
+                pending.label("pending_id"),
+            )
+            .where(b.uid == s.uid, b.status == "active")
+            .order_by(b.due, b.id)
+            .offset(offset)
+            .limit(10)
+        )
+        .mappings()
+        .all()
+    )
+
+
+@router.get("/history/schedules")
+def schedules(version: str, offset: int = Query(ge=0), s: Store = Depends()):
+    require(version == schedule_version(s), "Schedules changed. Refresh the ledger.")
+    return dict(bills=bill_page(s, offset))
+
+
 @router.get("/snapshot")
 def snapshot(
-    s: Store = Depends(), compact: bool = False, paged: bool = False, lean: bool = False
+    s: Store = Depends(),
+    compact: bool = False,
+    paged: bool = False,
+    lean: bool = False,
+    schedules: bool = False,
 ):
     start, end = l.period()
     accounts = s.rows(m.accounts)
@@ -59,16 +120,24 @@ def snapshot(
     )
     if paged:
         ids = {b.id for b in bills}
-        bills = [
-            dict(b, has_successor=b.id + "+" in ids)
-            for b in bills
-            if b.status == "active"
-        ]
+        active = [b for b in bills if b.status == "active"]
+        if schedules:
+            amounts, _ = commitments(active, end.date(), ids)
+            activity["schedule"] = dict(
+                version=schedule_version(s),
+                total=len(active),
+                reserved=sum(amounts.values()),
+            )
+            bills = bill_page(s, 0)
+        else:
+            bills = [dict(b, has_successor=b.id + "+" in ids) for b in active]
         if "summary" in activity:
             activity["summary"]["paid"] = []
         activity["payment_version"] = pages.payment_revision(s)
         pending = m.payments.c
-        if lean:
+        if schedules:
+            payments = []
+        elif lean:
             # Match legacy newest-first review selection, without sending full payment rows.
             review_ids = {}
             for bill_id, payment_id in s.db.execute(
@@ -340,6 +409,7 @@ def bill(body: f.Bill, s: Store = Depends()):
 @router.put("/bills/{key}")
 def update_bill(key: str, body: f.Bill, s: Store = Depends()):
     s.active(m.bills, key)
+    l.verify_no_review(s, key)
     return s.save(s.update(m.bills, key, **bill_values(body)))
 
 

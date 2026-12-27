@@ -29,6 +29,27 @@ class RemoteRepository
   String? _budget;
   Future<Json> _write(String path, [Json? body, String method = 'POST']) =>
       api.call(path, method: method, body: body);
+  BillOccurrence _bill(Json b) => BillOccurrence(
+    b['id'],
+    profile.id,
+    MonetaryAmount(b['amount']),
+    _instant(b['due']),
+    name: b['name'],
+    frequency: Frequency.values.byName(b['frequency']),
+    anchor: b['anchor'],
+    hasSuccessor: b['has_successor'] == true,
+    pendingId: b['pending_id'],
+  );
+  @override
+  Future<List<BillOccurrence>> schedulePage(String version, int offset) async {
+    final path = Uri(
+      path: 'history/schedules',
+      queryParameters: {'version': version, 'offset': '$offset'},
+    );
+    final data = await api.call(path.toString());
+    return (data['bills'] as List).cast<Json>().map(_bill).toList();
+  }
+
   Future<void> addAccount(
     String name,
     String kind,
@@ -100,7 +121,9 @@ class RemoteRepository
 
   Future<FinancialSnapshot> _load(bool compact) async {
     final data = await api.call(
-      compact ? 'snapshot?compact=true&paged=true&lean=true' : 'snapshot',
+      compact
+          ? 'snapshot?compact=true&paged=true&lean=true&schedules=true'
+          : 'snapshot',
     );
     if (data['uid'] != profile.ownerId) throw StateError('Profile changed');
     final uid = profile.id;
@@ -139,6 +162,7 @@ class RemoteRepository
         (b['allocations'] as Json).map(
           (k, v) => MapEntry(k, MonetaryAmount(v)),
         );
+    final schedule = data['schedule'] as Json?;
     final facts = data['summary'] as Json?;
     final result = FinancialSnapshot.calculate(
       summary: facts == null
@@ -183,20 +207,14 @@ class RemoteRepository
         active: current != null,
         allocations: current == null ? {} : allocations(current),
       ),
-      bills: [
-        for (final b in rows('bills'))
-          BillOccurrence(
-            b['id'],
-            uid,
-            MonetaryAmount(b['amount']),
-            _instant(b['due']),
-            name: b['name'],
-            frequency: Frequency.values.byName(b['frequency']),
-            anchor: b['anchor'],
-            hasSuccessor: b['has_successor'] == true,
-            pendingId: b['pending_id'],
-          ),
-      ],
+      bills: rows('bills').map(_bill).toList(),
+      scheduleSummary: schedule == null
+          ? null
+          : (
+              total: schedule['total'] as int,
+              version: schedule['version'] as String,
+              reserved: MonetaryAmount(schedule['reserved']),
+            ),
       plan: PlanRecords(
         paymentVersion: data['payment_version'],
         archivedLimits: [
@@ -266,7 +284,7 @@ class RemoteRepository
   @override
   Future<Budget> budget() async => (await snapshot()).period;
   @override
-  Future<List<BillOccurrence>> bills() async => (await snapshot()).bills;
+  Future<List<BillOccurrence>> bills() async => (await _load(false)).bills;
   Json _draft(TransactionDraft d) => {
     'account': _ids[d.accountId],
     'amount': d.amount.minor,

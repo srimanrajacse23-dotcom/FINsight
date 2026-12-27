@@ -84,8 +84,9 @@ def build(s, period="month", start=None, end=None, *, as_of=None):
     )
     goals = s.rows(m.goals, m.goals.c.status != "archived")
     earmarked = sum(g.saved for g in goals)
-    bills = s.rows(m.bills, m.bills.c.status == "active")
-    due, upcoming = commitments(bills, stop)
+    schedules = s.rows(m.bills, m.bills.c.status != "archived")
+    bills = [b for b in schedules if b.status == "active"]
+    due, upcoming = commitments(bills, stop, {b.id for b in schedules})
     reserved = sum(due.values())
     projection = forecast(today, current, months[:3], balance, due)
     stats = result["summary"]

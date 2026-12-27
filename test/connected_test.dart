@@ -73,76 +73,91 @@ Json snapshot() => {
 };
 
 void main() {
-  testWidgets(
-    'active pages reserve every bill and load a pending review only on tap',
-    (tester) async {
-      var reads = 0;
-      final api = ApiClient(
-        'https://example.test',
-        client: MockClient((r) async {
-          if (r.url.path.endsWith('login')) return tokens('ok');
-          if (r.url.path.endsWith('snapshot')) {
-            expect(r.url.queryParameters['lean'], 'true');
+  for (final paged in [true, false]) {
+    testWidgets(
+      'server paging $paged active pages reserve every bill and load a pending review only on tap',
+      (tester) async {
+        var reads = 0;
+        final api = ApiClient(
+          'https://example.test',
+          client: MockClient((r) async {
+            if (r.url.path.endsWith('login')) return tokens('ok');
+            final next = r.url.path.endsWith('history/schedules');
+            if (next || r.url.path.endsWith('snapshot')) {
+              if (next) {
+                expect(r.url.queryParameters, {
+                  'version': 'v1',
+                  'offset': '10',
+                });
+              } else {
+                expect(r.url.queryParameters['schedules'], 'true');
+              }
+              return json({
+                ...snapshot(),
+                if (paged)
+                  'schedule': {'version': 'v1', 'total': 11, 'reserved': 1100},
+                'bills': [
+                  for (
+                    var i = next ? 11 : 1;
+                    i <= (paged && !next ? 10 : 11);
+                    i++
+                  )
+                    {
+                      'id': 'b$i',
+                      'name': 'Service $i',
+                      'frequency': 'once',
+                      'amount': 100,
+                      'due': DateTime.utc(2026, 1, i).toIso8601String(),
+                      if (i == 11) 'pending_id': 'p11',
+                    },
+                ],
+              });
+            }
+            expect(r.method, 'GET');
+            expect(r.url.path, endsWith('payments/p11/review'));
+            reads++;
             return json({
-              ...snapshot(),
-              'bills': [
-                for (var i = 1; i <= 11; i++)
-                  {
-                    'id': 'b$i',
-                    'name': 'Service $i',
-                    'frequency': 'once',
-                    'amount': 100,
-                    'due': DateTime.utc(2026, 1, i).toIso8601String(),
-                    if (i == 11) 'pending_id': 'p11',
-                  },
-              ],
+              'id': 'p11',
+              'uid': 'u',
+              'bill': 'b11',
+              'account': 'a',
+              'amount': 100,
+              'recipient': 'Utility',
+              'description': 'Review 11',
+              'created': '2026-01-01T00:00:00Z',
+              'status': 'pending',
             });
-          }
-          expect(r.method, 'GET');
-          expect(r.url.path, endsWith('payments/p11/review'));
-          reads++;
-          return json({
-            'id': 'p11',
-            'uid': 'u',
-            'bill': 'b11',
-            'account': 'a',
-            'amount': 100,
-            'recipient': 'Utility',
-            'description': 'Review 11',
-            'created': '2026-01-01T00:00:00Z',
-            'status': 'pending',
-          });
-        }),
-      );
-      await api.login('user@example.test', 'ignored');
-      final repo = RemoteRepository(api);
-      final data = await repo.snapshot();
-      expect(data.reserved.minor, 1100);
-      expect(data.safeToSpend.minor, 300);
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [financeRepositoryProvider.overrideWithValue(repo)],
-          child: MaterialApp(
-            home: Scaffold(
-              body: SingleChildScrollView(child: ActiveBills(data)),
+          }),
+        );
+        await api.login('user@example.test', 'ignored');
+        final repo = RemoteRepository(api);
+        final data = await repo.snapshot();
+        expect(data.reserved.minor, 1100);
+        expect(data.safeToSpend.minor, 300);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [financeRepositoryProvider.overrideWithValue(repo)],
+            child: MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(child: ActiveBills(data)),
+              ),
             ),
           ),
-        ),
-      );
-      expect(find.text('Pay'), findsNWidgets(10));
-      await tester.tap(find.byTooltip('Next bills'));
-      await tester.pumpAndSettle();
-      expect(reads, 0);
-      await tester.tap(find.text('Review'));
-      await tester.pumpAndSettle();
-      expect(find.text('Review simulation'), findsOneWidget);
-      expect(reads, 1);
-      await tester.tapAt(const Offset(4, 4));
-      await tester.pumpAndSettle();
-      expect(reads, 1);
-    },
-  );
-
+        );
+        expect(find.text('Pay'), findsNWidgets(10));
+        await tester.tap(find.byTooltip('Next bills'));
+        await tester.pumpAndSettle();
+        expect(reads, 0);
+        await tester.tap(find.text('Review'));
+        await tester.pumpAndSettle();
+        expect(find.text('Review simulation'), findsOneWidget);
+        expect(reads, 1);
+        await tester.tapAt(const Offset(4, 4));
+        await tester.pumpAndSettle();
+        expect(reads, 1);
+      },
+    );
+  }
   test(
     'a reopened cycle does not project an already settled successor',
     () async {

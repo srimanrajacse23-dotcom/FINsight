@@ -248,6 +248,45 @@ class _ActiveBillsState extends State<ActiveBills> {
   static const size = 10;
   int offset = 0;
   bool busy = false;
+  List<BillOccurrence>? currentPage;
+  Future<void> move(int start) async {
+    final summary = widget.data.scheduleSummary;
+    if (summary == null || start == 0) {
+      setState(() {
+        currentPage = null;
+        offset = start;
+      });
+      return;
+    }
+    final container = ProviderScope.containerOf(context, listen: false);
+    setState(() => busy = true);
+    try {
+      final repository =
+          container.read(financeRepositoryProvider) as PaymentHistoryRepository;
+      final rows = await repository.schedulePage(summary.version, start);
+      if (rows.length != (summary.total - start).clamp(0, size)) {
+        throw StateError('Incomplete schedule');
+      }
+      if (mounted) {
+        setState(() {
+          currentPage = rows;
+          offset = start;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        container.invalidate(snapshotProvider);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not load bills. Refreshing the schedule.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   late final bills = widget.data.upcoming;
 
   Future<void> open(BillOccurrence bill, Payment? pending) async {
@@ -329,28 +368,27 @@ class _ActiveBillsState extends State<ActiveBills> {
   @override
   Widget build(BuildContext context) {
     if (bills.isEmpty) return const Text('No unpaid bills');
-    final visible = bills.skip(offset).take(size).toList();
+    final total = widget.data.scheduleSummary?.total ?? bills.length;
+    final visible = currentPage ?? bills.skip(offset).take(size).toList();
     return Column(
       children: [
-        if (bills.length > size)
+        if (total > size)
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               IconButton(
                 tooltip: 'Previous bills',
-                onPressed: offset == 0
+                onPressed: busy || offset == 0
                     ? null
-                    : () => setState(() => offset -= size),
+                    : () => move(offset - size),
                 icon: const Icon(Icons.chevron_left),
               ),
-              Text(
-                '${offset + 1}–${offset + visible.length} of ${bills.length}',
-              ),
+              Text('${offset + 1}–${offset + visible.length} of $total'),
               IconButton(
                 tooltip: 'Next bills',
-                onPressed: offset + size >= bills.length
+                onPressed: busy || offset + size >= total
                     ? null
-                    : () => setState(() => offset += size),
+                    : () => move(offset + size),
                 icon: const Icon(Icons.chevron_right),
               ),
             ],

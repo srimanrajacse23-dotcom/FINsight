@@ -212,7 +212,14 @@ class LedgerSummary {
   final String? unusual;
 }
 
+typedef ScheduleSummary = ({
+  int total,
+  String version,
+  MonetaryAmount reserved,
+});
+
 class FinancialSnapshot {
+  final ScheduleSummary? scheduleSummary;
   FinancialSnapshot._(
     this.profile,
     this.balances,
@@ -228,6 +235,7 @@ class FinancialSnapshot {
     this.reserved,
     this.accounts,
     this.summary,
+    this.scheduleSummary,
   );
   final LedgerSummary? summary;
   final FinancialProfile profile;
@@ -239,9 +247,10 @@ class FinancialSnapshot {
   bool paid(String id) =>
       summary?.settled.contains(id) ??
       recentTransactions.any((t) => t.occurrenceId == id);
-  List<BillOccurrence> get upcoming =>
-      bills.where((b) => !paid(b.id)).toList()
-        ..sort((a, b) => a.due.compareTo(b.due));
+  List<BillOccurrence> get upcoming => bills.where((b) => !paid(b.id)).toList()
+    ..sort(
+      (a, b) => a.due == b.due ? a.id.compareTo(b.id) : a.due.compareTo(b.due),
+    );
   Map<String, MonetaryAmount> spending(DateTime start, DateTime end) {
     if (summary != null) {
       if (start == period.start && end == period.end) {
@@ -288,6 +297,7 @@ class FinancialSnapshot {
     required List<BillOccurrence> bills,
     PlanRecords plan = const PlanRecords(),
     LedgerSummary? summary,
+    ScheduleSummary? scheduleSummary,
   }) {
     final balances = <String, MonetaryAmount>{};
     for (final a in accounts) {
@@ -370,8 +380,18 @@ class FinancialSnapshot {
           if (included) expenses = expenses - value;
       }
     }
+    if (scheduleSummary != null) {
+      if (scheduleSummary.total < 0 ||
+          bills.length != scheduleSummary.total.clamp(0, 10) ||
+          scheduleSummary.reserved.minor < 0 ||
+          scheduleSummary.version.isEmpty) {
+        throw StateError('Invalid schedule summary');
+      }
+      reserved = scheduleSummary.reserved;
+    }
     for (final b in bills) {
       if (b.profileId != profile.id) throw ArgumentError('Foreign bill');
+      if (scheduleSummary != null) continue;
       if (!settled.contains(b.id) && b.due.isBefore(period.end)) {
         reserved = reserved + b.amount;
         // Project remaining cycles until the period ends. Materialised
@@ -414,6 +434,7 @@ class FinancialSnapshot {
       reserved,
       List.unmodifiable(accounts),
       summary,
+      scheduleSummary,
     );
   }
 }

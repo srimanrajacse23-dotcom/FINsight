@@ -191,3 +191,9 @@ Payment pages are scoped to the authenticated owner and checked against a count 
 The connected app requests compact, paged and lean snapshot options together. It still receives every active bill so reserves, materialised successors and the nearest due date do not depend on pagination. Home, Pay and Plan render ten bills at a time. A changed snapshot resets the page. Older servers and demo data can supply pending payment objects inline. Full payment history remains a separate 20-row query. Neither paging nor loading a review settles a payment.
 
 The lean response omits owner identifiers, database timestamps, category and state on bill rows. It preserves ID, amount, display name, due instant, recurrence, anchor, successor state and pending review ID. Reconciliation still checks settlement amounts and refund references. Database work still grows with ledger size, and the client retains all active schedules.
+
+## Connected schedule reconciliation
+
+With both paged and schedules enabled, the snapshot returns an owner-scoped count, reserve in paise and version alongside ten active bills ordered by due instant and ID. The server and analytics use the same calendar projection. An existing paid successor stops projection of the reopened predecessor. The full snapshot and offline fixtures retain client-side calculation.
+
+GET /api/v1/history/schedules takes version and offset. The version covers the local accounting month and bill and payment counts and latest update times. A mismatch returns 409 and Flutter refreshes the snapshot. Page reads never settle bills. Under the owner's write lock a second pending review or competing bill edit is rejected. Repeating confirmation returns the recorded outcome.

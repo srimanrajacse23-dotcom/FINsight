@@ -963,7 +963,11 @@ def test_paged_payments_and_reopened_schedule(user):
     assert view["summary"]["paid"] == [] and not view["payments"]
     assert view["summary"]["balances"][a] == 99000
     assert len(ok(c.get("snapshot"))["payments"]) == 2
+    prior = ok(c.get("analytics/overview"))["reserved"]
     ok(c.post(f"transactions/{settled['entry']}/reverse?revision=0"))
+    reopened = ok(c.get("snapshot?paged=true&schedules=true"))
+    assert reopened["schedule"]["reserved"] == prior + 500
+    assert ok(c.get("analytics/overview"))["reserved"] == prior + 500
     for i in range(21):
         ok(
             c.post(
@@ -1052,3 +1056,48 @@ def test_grouped_month_boundaries_and_cross_month_refund(user):
     assert [m["Other"] for m in summary["months"]] == [100, 101, 152, -200]
     assert summary["balances"][a] == 4697
     assert balance(c, a) == 4697
+
+
+def test_schedule_pages_and_competing_reviews(user):
+    c, cred = user
+    other = client()
+    login(other, cred)
+    a = account(c, opening=100000)
+    bill = dict(name="Power", amount=100, frequency="once", due=date())
+    ids = sorted(ok(c.post("bills", json=bill))["id"] for _ in range(21))
+    view = ok(c.get("snapshot?compact=true&paged=true&schedules=true"))
+    summary = view["schedule"]
+    assert summary["total"] == 21 and summary["reserved"] == 2100
+    params = dict(version=summary["version"], offset=10)
+    rows = ok(other.get("history/schedules", params=params))["bills"]
+    assert [b["id"] for b in view["bills"] + rows] == ids[:20]
+    key = ids[10]
+
+    def compete(pair):
+        session, order = pair
+        return session.post(
+            "payments",
+            json=dict(
+                id=order,
+                account=a,
+                amount=100,
+                description="Power",
+                recipient="Power",
+                bill=key,
+            ),
+        )
+
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(compete, [(c, "order1"), (other, "order2")]))
+        winner, loser = sorted(results, key=lambda r: r.status_code)
+        assert loser.status_code == 409
+        order = ok(winner)["id"]
+        assert c.put(f"bills/{key}", json=bill).status_code == 409
+        assert c.get("history/schedules", params=params).status_code == 409
+        settled = list(
+            pool.map(lambda s: ok(s.post(f"payments/{order}/confirm")), [c, other])
+        )
+        assert settled[0]["entry"] == settled[1]["entry"]
+    final = ok(c.get("snapshot?compact=true&paged=true&schedules=true"))
+    assert final["summary"]["balances"][a] == 99900
+    assert final["schedule"]["reserved"] == 2000
