@@ -6,7 +6,7 @@ from typing import Annotated, Literal, Union
 from fastapi import APIRouter, Depends
 from pydantic import Field
 
-from . import work
+from . import business, work
 from .auth import now
 from .ledger import zone
 from .models import accounts, plans, policies
@@ -32,6 +32,8 @@ class Price(Input):
 
 
 class Invoice(Input):
+    party: Key | None = None
+    category: Literal["Direct costs", "Overheads"] | None = None
     id: Key
     kind: Literal["invoice", "payable"]
     name: Name
@@ -65,6 +67,8 @@ class Project(Input):
 
 
 class Allocation(Input):
+    method: Literal["Cash", "Bank"] | None = None
+    reference: Name | None = None
     id: Key
     kind: Literal["collect", "pay", "expense"]
     parent: Key
@@ -157,6 +161,24 @@ def records(s, profile):
 @router.get("/{profile}")
 def overview(profile: Profile, s: Store = Depends()):
     rows = records(s, profile)
+    if profile == "business":
+        items = [
+            dict(**i, expenses=0, closed=i["remaining"] == 0)
+            for i in business.project(rows)[1].values()
+            if i["kind"] in ("invoice", "payable")
+        ]
+        for i in items:
+            i["amount"] -= i["credited"]
+        return dict(
+            gold=portfolio([]),
+            worth=[],
+            items=items[::-1],
+            activity=[
+                dict(kind=r.kind, day=business.day(r), **r.details)
+                for r in rows[:-31:-1]
+                if r.kind in allowed[profile]
+            ],
+        )
     summaries = {}
     for row in rows:
         d = row.details
@@ -200,6 +222,8 @@ def record(profile: Profile, body: Action, s: Store = Depends()):
     kind = body.kind
     require(kind in allowed[profile], "Wrong profile for this action")
     details = body.model_dump(mode="json", exclude={"kind", "id"})
+    if isinstance(body, (Invoice, Allocation)):
+        details = {k: v for k, v in details.items() if v is not None}
     old = s.one(plans, body.id, True)
     if old:
         require(
@@ -209,6 +233,27 @@ def record(profile: Profile, body: Action, s: Store = Depends()):
         return {"id": body.id}
     rows = records(s, profile)
     require(len(rows) < 5000, "Planning record limit reached")
+    if isinstance(body, Invoice):
+        require(not body.category or kind == "payable")
+        if body.party:
+            require(
+                business.project(rows)[0].get(body.party, {}).get("kind")
+                == ("customer" if kind == "invoice" else "vendor")
+            )
+    if isinstance(body, Allocation) and profile == "business":
+        s.one(plans, body.parent)
+        require(
+            body.amount
+            <= business.outstanding(
+                rows, body.parent, "invoice" if kind == "collect" else "payable"
+            ),
+            "Amount exceeds outstanding balance",
+        )
+        if body.reference:
+            require(
+                not any(r.details.get("reference") == body.reference for r in rows),
+                "Reference already recorded",
+            )
     posting = None
     if isinstance(body, (Trade, Price)):
         if isinstance(body, Trade):
@@ -259,7 +304,8 @@ def record(profile: Profile, body: Action, s: Store = Depends()):
                 posting = ("sale", body.units * body.price)
         else:
             require(
-                parent.kind
+                profile == "business"
+                or parent.kind
                 in {
                     "collect": ("invoice", "project"),
                     "pay": ("payable",),
@@ -298,7 +344,9 @@ def record(profile: Profile, body: Action, s: Store = Depends()):
                 id=entry_id,
                 kind=posting[0],
                 amount=posting[1],
-                label=parent.details["name"],
+                label=business.project(rows)[1][parent.id]["name"]
+                if profile == "business"
+                else parent.details["name"],
                 day=now().astimezone(zone).date(),
             ),
             s,

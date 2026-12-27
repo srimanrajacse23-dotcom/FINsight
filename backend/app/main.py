@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
 
-from . import api, auth, planner, wallet, work
+from . import api, auth, business, planner, wallet, work
 from .database import engine
 from .documents import limit
 from .intelligence.api import router as intelligence
@@ -51,6 +51,7 @@ for routes in (
     intelligence,
     history,
     work.router,
+    business.router,
     planner.router,
     wallet.router,
 ):
@@ -102,7 +103,9 @@ async def response_policy(request: Request, call_next):
     response.headers["Content-Security-Policy"] = (
         "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
     )
-    response.headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=()"
+    response.headers["Permissions-Policy"] = (
+        "camera=(self), microphone=(), geolocation=()"
+    )
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"

@@ -1549,3 +1549,92 @@ def test_wallet_expiry_contact_and_competing_payers(user, monkeypatch):
     )
     ok(payer.post("payments/byid/confirm"))
     assert balance(payee, b) == 501
+
+
+def test_business_books(user):
+    c, _ = user
+
+    def add(key, kind, **kw):
+        route = (
+            "planner/business"
+            if kind in ("collect", "pay", "invoice", "payable")
+            else "business/events"
+        )
+        return c.post(route, json=dict(id=key, kind=kind, **kw))
+
+    def books():
+        return ok(c.get("business/books"))
+
+    ok(add("a", "customer", name="Test", contact="test@example.com"))
+    ok(add("v", "vendor", name="Vendor"))
+    ok(add("d", "draft", name="Work", party="a", amount=900, due="2025-01-01"))
+    assert books()["revenue"] == 0
+    assert add("p", "collect", amount=1, parent="d").status_code == 409
+    revised = dict(parent="d", party="a", amount=900, due="2025-02-01", name="Revised")
+    ok(add("rev", "revise", **revised))
+    ok(add("i", "issue", parent="d"))
+    assert add("rev2", "revise", **revised).status_code == 409
+    assert books()["documents"][0]["name"] == "Revised"
+    ok(add("p", "collect", amount=200, parent="d", method="Cash", reference="X"))
+    assert (
+        add("dup", "collect", amount=200, parent="d", reference="X").status_code == 409
+    )
+    assert add("void", "cancel", parent="d").status_code == 409
+    ok(add("cn", "credit", parent="d", name="Adjustment", amount=100))
+    assert add("over", "collect", parent="d", amount=601).status_code == 409
+    ok(
+        add(
+            "b",
+            "payable",
+            name="Stock",
+            amount=300,
+            party="v",
+            category="Direct costs",
+            due="2025-02-01",
+        )
+    )
+    ok(add("pay", "pay", parent="b", amount=100))
+    ok(add("other", "invoice", name="Cancelled", amount=500, due="2025-01-01"))
+    ok(add("cancel", "cancel", parent="other"))
+    assert add("late", "collect", parent="other", amount=1).status_code == 409
+    b = books()
+    assert (b["revenue"], b["gross"], b["assets"], b["liabilities"], b["funds"]) == (
+        800,
+        500,
+        700,
+        200,
+        100,
+    )
+    assert not b["errors"] and b["matched"] == 2
+    assert sum(t["balance"] for t in b["trial"]) == 0
+    payer = client()
+    login(payer, register(payer))
+    assert not ok(payer.get("business/books"))["documents"]
+    assert (
+        payer.post(
+            "business/events", json=dict(kind="cancel", id="x", parent="d")
+        ).status_code
+        == 409
+    )
+    a = account(payer, opening=1900)
+    for key in ("first", "second"):
+        qr = ok(
+            c.post(
+                "wallet/receive",
+                json=dict(profile="business", invoice="d", note="Invoice", amount=600),
+            )
+        )
+        ok(
+            payer.post(
+                "wallet/review",
+                json=dict(
+                    kind="recipient", id=key, code=qr["code"], amount=600, account=a
+                ),
+            )
+        )
+    ok(payer.post("payments/first/confirm"))
+    assert payer.post("payments/second/confirm").status_code == 409
+    assert balance(payer, a) == 1300
+    b = books()
+    assert b["matched"] == 3 and not b["errors"] and b["funds"] == 700
+    assert b["net"] == 500

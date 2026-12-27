@@ -2,6 +2,7 @@
 
 import re
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from typing import Literal
 
 from fastapi import APIRouter, Depends
@@ -70,7 +71,8 @@ def address(s, key, lock=False):
 
 
 class Receive(Input):
-    profile: Literal["personal", "merchant"]
+    profile: Literal["personal", "merchant", "business"]
+    invoice: Key | None = None
     account: Key | None = None
     amount: Amount | None = None
     note: Name
@@ -79,10 +81,22 @@ class Receive(Input):
 
 @router.post("/receive")
 def receive(body: Receive, s: Store = Depends()):
+    from . import business, planner
+
     require((body.profile == "personal") == bool(body.account))
     if body.account:
         s.active(accounts, body.account)
     target = dict(account=body.account, profile=body.profile)
+    require((body.profile == "business") == bool(body.invoice))
+    if body.invoice:
+        require(
+            body.amount
+            and body.amount
+            <= business.outstanding(
+                planner.records(s, "business"), body.invoice, "invoice"
+            )
+        )
+        target["invoice"] = body.invoice
     old = s.rows(wallet, c.kind == "address", c.details == target)
     a = (
         old[0]
@@ -110,8 +124,12 @@ class Lookup(Input):
 
 
 def lookup(s, code, lock=False):
+    from . import business, planner
+
     if re.fullmatch(r"fin-[0-9a-f]{16}", code):
-        return address(s, code, lock)[1]
+        public = address(s, code, lock)[1]
+        require(public["profile"] != "business", "Use an invoice QR code")
+        return public
     require(
         re.fullmatch(r"FIN1:INR:fin-[0-9a-f]{16}:[0-9a-f]{32}", code),
         "Use a FINsight INR code. UPI and other formats are unsupported.",
@@ -127,6 +145,15 @@ def lookup(s, code, lock=False):
         and datetime.fromisoformat(d["expires"]) > now(),
         "Request expired, mismatched or already paid.",
     )
+    if public["profile"] == "business":
+        receiver = Store(SimpleNamespace(id=a.uid), s.db)
+        require(
+            d["amount"]
+            <= business.outstanding(
+                planner.records(receiver, "business"), a.details["invoice"], "invoice"
+            ),
+            "Invoice balance changed",
+        )
     return public | d | dict(reference=key)
 
 
@@ -276,6 +303,8 @@ def review(body: Order, s: Store = Depends()):
 
 
 def settle(s, p, order):
+    from . import planner
+
     d = order.details
     if d["order"]["kind"] != "recipient":
         return
@@ -308,6 +337,37 @@ def settle(s, p, order):
             accounts.update()
             .where(accounts.c.uid == a.uid, accounts.c.id == row.account)
             .values(balance=accounts.c.balance + p.amount, updated=now())
+        )
+    elif public["profile"] == "business":
+        receiver = Store(SimpleNamespace(id=a.uid), s.db)
+        rows = planner.records(receiver, "business")
+        require(len(rows) < 5000)
+        require(
+            not any(r.details.get("reference") == public["reference"] for r in rows),
+            "Reference already recorded",
+        )
+        receiver.add(
+            planner.plans,
+            id=ref,
+            profile="business",
+            kind="collect",
+            sequence=len(rows) + 1,
+            details=dict(
+                parent=a.details["invoice"],
+                amount=p.amount,
+                method="QR",
+                reference=public["reference"],
+            ),
+        )
+        ref = "plan-" + ref
+        receiver.add(
+            work_entries,
+            id=ref,
+            profile="business",
+            kind="receipt",
+            label="Invoice QR receipt",
+            amount=p.amount,
+            posted=now(),
         )
     else:
         s.db.execute(
