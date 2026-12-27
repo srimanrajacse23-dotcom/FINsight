@@ -94,27 +94,29 @@ class Fields {
     );
   }
 
-  Widget attachment() => StatefulBuilder(
+  Widget attachment({bool product = false}) => StatefulBuilder(
     builder: (context, set) => OutlinedButton.icon(
       icon: const Icon(Icons.attach_file),
       label: Text(
         image == null
-            ? 'Attach PNG or JPEG · 3 MB max'
+            ? (product
+                  ? 'Attach product image · 2 MB max'
+                  : 'Attach PNG or JPEG · 3 MB max')
             : 'Image attached · replace',
       ),
       onPressed: () async {
         try {
           final file = await openFile(
             acceptedTypeGroups: [
-              const XTypeGroup(
-                label: 'Policy image',
+              XTypeGroup(
+                label: product ? 'Product image' : 'Policy image',
                 extensions: ['png', 'jpg', 'jpeg'],
                 uniformTypeIdentifiers: ['public.png', 'public.jpeg'],
               ),
             ],
           );
           if (file == null) return;
-          if (await file.length() > Policy.maxBytes) {
+          if (await file.length() > (product ? 2000000 : Policy.maxBytes)) {
             throw const FormatException();
           }
           final bytes = await file.readAsBytes();
@@ -125,8 +127,10 @@ class Fields {
             await showDialog<void>(
               context: context,
               builder: (c) => AlertDialog(
-                content: const Text(
-                  'Choose a valid PNG or JPEG up to 3 MB and 16 megapixels.',
+                content: Text(
+                  product
+                      ? 'Choose a PNG or JPEG up to 2 MB and 10 megapixels.'
+                      : 'Choose a valid PNG or JPEG up to 3 MB and 16 megapixels.',
                 ),
                 actions: [
                   TextButton(

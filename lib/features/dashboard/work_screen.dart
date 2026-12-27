@@ -1,3 +1,4 @@
+import '../studio/workspace.dart';
 import '../business/workspace.dart';
 import '../payments/hub.dart';
 import "../planner/register.dart";
@@ -110,6 +111,25 @@ class _WorkState extends ConsumerState<WorkScreen> {
                         () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => const BusinessWorkspace(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (profile == ProfileType.freelancer ||
+                        profile == ProfileType.merchant) ...[
+                      action(
+                        profile == ProfileType.freelancer
+                            ? 'Freelance studio · Projects & invoices'
+                            : 'Retail desk · Stock & sales',
+                        profile == ProfileType.freelancer
+                            ? Icons.work_outline
+                            : Icons.store_outlined,
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ScaffoldMessenger(
+                              child: StudioWorkspace(profile),
+                            ),
                           ),
                         ),
                       ),

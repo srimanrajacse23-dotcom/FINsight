@@ -346,10 +346,11 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
             onPressed: () => Navigator.pop(c),
             child: const Text('Cancel'),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(c, 'save'),
-            child: const Text('Save beneficiary'),
-          ),
+          if (!person.invoiceOnly)
+            TextButton(
+              onPressed: () => Navigator.pop(c, 'save'),
+              child: const Text('Save beneficiary'),
+            ),
           FilledButton(
             onPressed: () => Navigator.pop(c, 'pay'),
             child: const Text('Continue'),
