@@ -1,3 +1,5 @@
+import 'own_transfer.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -131,6 +133,7 @@ class PayScreen extends ConsumerWidget {
               children: [
                 const Text('Simulated payments', style: AppTypography.headline),
                 const Text("Simulation only · No real money moves"),
+                if (!demo) TransferBar(data),
                 const Text('Send money to', style: AppTypography.title),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,16 +155,17 @@ class PayScreen extends ConsumerWidget {
                   ],
                 ),
                 FinsightSectionCard(
-                  title: 'Available by account',
+                  title: demo ? 'Available by account' : 'Pay a recipient',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: 12,
                     children: [
-                      for (final a in data.balances.entries)
-                        Text(
-                          '${accountName(a.key)} · ${formatRupees(a.value)}',
-                          style: AppTypography.subtitle,
-                        ),
+                      if (demo)
+                        for (final a in data.balances.entries)
+                          Text(
+                            '${accountName(a.key)} · ${formatRupees(a.value)}',
+                            style: AppTypography.subtitle,
+                          ),
                       FilledButton.icon(
                         onPressed: () => paymentFlow(context, data),
                         icon: const Icon(Icons.north_east),

@@ -79,6 +79,14 @@ abstract interface class PaymentHistoryRepository {
 }
 
 abstract interface class StatementRepository {
+  Future<void> transfer(
+    String id,
+    String source,
+    String destination,
+    MonetaryAmount amount,
+    String note,
+    DateTime date,
+  );
   Future<int> closingBalance(String account, String day);
   Future<void> splitExpense(
     TransactionDraft draft,

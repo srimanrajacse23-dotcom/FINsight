@@ -1368,3 +1368,38 @@ def test_position_and_statement_close(user):
         == 409
     )
     assert ok(c.get("planner/personal"))["worth"][0]["cash"] == 5100
+
+
+def test_transfer_replay_and_available_funds(user):
+    c, _ = user
+    a = account(c, opening=500)
+    b = account(c, "Reserve")
+    other = client()
+    login(other, register(other))
+    foreign = account(other)
+    move = dict(
+        id="move",
+        account=a,
+        destination=b,
+        kind="transfer",
+        amount=400,
+        description="Reserve",
+        category="Transfer",
+        date=date(),
+    )
+    for dest, code in [(a, 409), (foreign, 404)]:
+        assert (
+            c.post("transactions", json=dict(move, destination=dest)).status_code
+            == code
+        )
+    for _ in range(2):
+        ok(c.post("transactions", json=move))
+    assert c.post("transactions", json=dict(move, id="again")).status_code == 409
+    assert (balance(c, a), balance(c, b)) == (100, 400)
+    summary = ok(c.get("analytics/overview"))["summary"]
+    assert summary["expenses"] == summary["income"] == 0
+    entry(c, b, 100)
+    assert c.post("transactions/move/reverse?revision=0").status_code == 409
+    entry(c, b, 100, "income")
+    ok(c.post("transactions/move/reverse?revision=0"))
+    assert (balance(c, a), balance(c, b)) == (500, 0)

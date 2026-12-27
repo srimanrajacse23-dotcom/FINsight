@@ -2,6 +2,16 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Payment ecosystem · Own-account transfers
+
+On `feature/payment-ecosystem`, connected Personal Pay shows the ledger total and per-account balances with a visibility toggle. Create a second account if needed, select the two accounts, enter INR and an optional note, review the direction and amount, then confirm the simulation. Track holds the posted transfer. The receipt appears after confirmation. These are simulated ledger balances.
+
+The existing transaction contract needs no migration. Server checks now prevent a transfer from exceeding available funds and block reversal if the destination can no longer cover it. A retry retains the reference and timestamp. The transfer changes neither total cash nor income and expenses.
+
+Flutter analysis passed, 133 Flutter tests and 41 backend tests passed. One Starlette deprecation warning remains. Connected web built. Separate Chrome testing at 390×844 and 1200×820 verified a ₹25.50 transfer from Daily account to Reserve, leaving ₹5,74,183.50 and ₹25.50 respectively. The total stayed at ₹5,74,209. Mobile history reached rows 41–42. The revised pagination coordinates were exercised manually and the script syntax checked. The full HTTPS harness and native builds were not rerun in this batch.
+
+QR, registered recipients, external beneficiaries, recharge plans and the other expansion phases are pending. See [the implementation sequence](DEVELOPMENT_ROADMAP.md#product-expansion-sequence).
+
 ## Pre-qualification update · Planning, evidence and account controls
 
 Backend `c3fb586` and Flutter `4be1a79` extend Personal and all three work profiles. Upgrade to schema 1217 before starting the connected build. See the [demonstration, verification results and remaining proposals](IMPROVEMENTS.md).

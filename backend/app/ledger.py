@@ -23,13 +23,14 @@ def period():
 
 
 def check_entry(s, v):
-    s.active(accounts, v["account"])
+    source = s.active(accounts, v["account"])
     require(v["date"] <= now() and v["date"].year >= 1900, "Check transaction date")
     require((v["kind"] == "transfer") == (v["destination"] is not None))
     require((v["kind"] == "refund") == (v["expense"] is not None))
     if v["destination"]:
         s.active(accounts, v["destination"])
         require(v["destination"] != v["account"])
+        require(source.balance >= v["amount"], "Insufficient transfer balance")
     if v["expense"]:
         e = s.one(tx, v["expense"])
         require(
@@ -89,7 +90,8 @@ def change(s, key, revision, body=None):
     )
     s.active(accounts, row.account)
     if row.destination:
-        s.active(accounts, row.destination)
+        target = s.active(accounts, row.destination)
+        require(target.balance >= row.amount, "Insufficient balance to undo transfer")
     adjust(s, row, -1)
     if body:
         require(

@@ -57,6 +57,34 @@ class RemoteRepository
   }
 
   @override
+  Future<void> transfer(
+    String id,
+    String source,
+    String destination,
+    MonetaryAmount amount,
+    String note,
+    DateTime date,
+  ) async {
+    final row = await api.call(
+      'transactions',
+      method: 'POST',
+      body: {
+        'id': id,
+        'account': _ids[source]!,
+        'destination': _ids[destination]!,
+        'kind': 'transfer',
+        'amount': amount.minor,
+        'description': note,
+        'category': 'Transfer',
+        'date': _date(date),
+      },
+    );
+    if (row['id'] != id || row['status'] != 'posted') {
+      throw StateError('Check Track for the transfer status.');
+    }
+  }
+
+  @override
   Future<int> closingBalance(String account, String day) async =>
       (await api.call('reconcile/${_ids[account]!}?day=$day'))['total'] as int;
   @override

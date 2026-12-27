@@ -15,6 +15,7 @@ import 'package:finsight/finance/domain/transactions.dart';
 import 'package:finsight/finance/domain/ledger.dart';
 import 'package:finsight/finance/domain/insights.dart';
 import 'package:finsight/features/personal/account_setup.dart';
+import 'package:finsight/features/personal/own_transfer.dart';
 import 'package:finsight/features/personal/widgets/history_page.dart';
 import 'package:finsight/finance/state/finance.dart';
 import 'package:finsight/features/personal/widgets/payment_history.dart';
@@ -74,6 +75,59 @@ Json snapshot() => {
 };
 
 void main() {
+  testWidgets('Transfer only posts after explicit review and returns receipt', (
+    tester,
+  ) async {
+    int writes = 0;
+    final api = ApiClient(
+      'https://example.test',
+      client: MockClient((r) async {
+        if (r.url.path.endsWith('login')) return tokens('test');
+        if (r.method == 'POST') {
+          writes++;
+          final body = jsonDecode(r.body);
+          expect(body['account'], 'a');
+          expect(body['destination'], 'b');
+          expect(body['amount'], 125);
+          return json({'id': body['id'], 'status': 'posted'});
+        }
+        final data = snapshot();
+        data['accounts'] = [
+          ...data['accounts'],
+          {
+            'id': 'b',
+            'name': 'Reserve',
+            'opening': 0,
+            'balance': 0,
+            'kind': 'cash',
+          },
+        ];
+        return json(data);
+      }),
+    );
+    await api.login('user@example.test', 'ignored');
+    final repo = RemoteRepository(api);
+    final data = await repo.snapshot();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [financeRepositoryProvider.overrideWithValue(repo)],
+        child: MaterialApp(home: Scaffold(body: TransferBar(data))),
+      ),
+    );
+    Future<void> tap(String label) async {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Transfer between accounts');
+    await tester.enterText(find.byType(TextFormField).first, '1.25');
+    await tap('Review transfer');
+    expect(writes, 0);
+    await tap('Confirm simulation');
+    expect(writes, 1);
+    expect(find.text('Transfer receipt'), findsOneWidget);
+  });
+
   testWidgets(
     'First steps can be skipped and resumed at 200 percent text size',
     (tester) async {

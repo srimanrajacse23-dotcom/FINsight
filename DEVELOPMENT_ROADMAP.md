@@ -52,3 +52,14 @@ Each phase includes tests and a reviewed Git checkpoint. Start integration as so
 | 8. Deployment and demonstration | Configure signing, network permissions, web branding and hosting. Verify Android and web releases, then macOS and iOS where supported. Prepare sample data, architecture diagrams, evaluation and viva materials. | Reproduce a clean launch and demonstration from a tagged release, including recovery when inference is unavailable. |
 
 Design components and synthetic evaluation datasets can progress independently. Defer offline synchronisation until conflict policies are defined. Live payments require a separately approved provider, security and compliance milestone.
+
+## Product expansion sequence
+
+1. Payments. Start with reviewed transfers between owned ledger accounts. Next add server-issued receiving codes, camera scanning, verified recipients, saved beneficiaries, payment search, simulated billers and recharge plans. All settlement remains simulated. Scanning must only open a review.
+2. Business. Extend invoices and payables with customer and vendor records, journal entries, financial statements and invoice reconciliation.
+3. Freelancer. Add client records, time entries, timesheets and invoicing tied to existing projects.
+4. Merchant. Extend inventory with suppliers, sale lines, returns, closing and QR-linked sales.
+5. Personal. Add reviewed receipt extraction, categorisation, debt and subscription workflows.
+6. Shared services. Develop profile-scoped calendar, search, alerts, reporting and Coach evidence before release qualification.
+
+No live banking, UPI or telecom provider is connected. A future provider must use separate authorised integration and settlement controls.
