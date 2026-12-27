@@ -56,7 +56,7 @@ Design components and synthetic evaluation datasets can progress independently. 
 ## Product expansion sequence
 
 1. Payments. The connected release includes reviewed transfers between owned accounts, server-issued personal and merchant codes, camera scanning, ID verification, saved beneficiaries, payment search, simulated billers and recharge plans. Physical camera qualification remains open. All settlement remains simulated. Scanning must only open a review.
-2. Business. Extend invoices and payables with customer and vendor records, journal entries, financial statements and invoice reconciliation.
+2. Business. The connected Business workspace includes customer and vendor records, draft and issued invoices, payables, partial and QR settlement, credit notes, journal entries, financial statements and reconciliation. See [Business books](ARCHITECTURE.md#business-books).
 3. Freelancer. Add client records, time entries, timesheets and invoicing tied to existing projects.
 4. Merchant. Extend inventory with suppliers, sale lines, returns, closing and QR-linked sales.
 5. Personal. Add reviewed receipt extraction, categorisation, debt and subscription workflows.

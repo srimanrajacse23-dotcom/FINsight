@@ -258,3 +258,25 @@ The authenticated owner is locked for writes. A receiver lock uses NOWAIT so rec
 A cross-user payment records an expense and either Personal income or a Merchant sale. Unilateral reversal of either side is blocked. A merchant refund in the work ledger is a separate record and does not send money back. Own-account moves remain single neutral transfers. Eligible standalone simulation reversals use Track. Demo bill review creates a one-time scheduled obligation that remains due after cancellation or failure. A successful settlement releases the obligation. Demo recharge prices and plan metadata are server controlled.
 
 The wallet service is the simulation boundary. No external payment provider, banking network, carrier, contact sync or UPI service is connected. Browser camera use requires localhost or HTTPS and permission. Device capabilities determine camera switching and torch support.
+
+## Business books
+
+The connected Business workspace reads an owner-only projection at `GET /api/v1/business/books`. The shared Business viewer still receives monthly cash totals only. The session-scoped work repository supplies the authenticated API client. The projection reads the owner's Business planner events and cash entries. The existing tables, account deletion path and owner locks are reused. No schema change is required.
+
+Contact creation, edits, draft revisions, issuing, contact linking, credits and cancellation append planner events through `POST /api/v1/business/events`. The document number uses the original sequence and stays stable across revisions. Sequence gaps are expected because contacts and settlements share the sequence. Existing invoices and payables can be linked to a contact. Contact changes update the current display and print view. Drafts have no financial effect until issue. Credits reduce the outstanding balance without moving cash. Cancellation reverses an unpaid, uncredited accrual and preserves history.
+
+| Event | Debit | Credit |
+| --- | --- | --- |
+| Invoice issued | Receivables | Revenue |
+| Credit note | Revenue | Receivables |
+| Vendor bill | Direct costs or overheads | Payables |
+| Customer payment | Cash or bank | Receivables |
+| Vendor payment | Payables | Cash or bank |
+| Standalone receipt | Bank | Revenue |
+| Standalone payment | Overheads | Bank |
+
+Each allocation matches a work entry by its planner-derived ID, amount and direction. Matched rows are excluded from standalone activity. The projection compares open document balances with control accounts and checks assets against liabilities plus earnings. A negative cash or bank balance is flagged. The simulation assumes zero opening balances, treats legacy settlements as bank activity and recognises no outside assets, capital or tax adjustments.
+
+Business QR requests bind the private address to one invoice. Verification checks ownership and remaining amount. Confirmation repeats the checks under the recipient lock, then writes the allocation, receipt, consumed request and payer entry in one database transaction. A raw address cannot pay an invoice. No provider moves real funds.
+
+Reports use integer INR paise and India calendar dates. The trend includes the current month. The next-month estimate averages the prior three complete months including zero months. Runway assumes prompt settlement at projected monthly loss. Break-even uses the all-time gross margin and overheads, rounding up to the next paise. Concentration compares the largest linked customer's net invoices with all revenue. The workspace reads the full Business book in memory, subject to the existing 5,000 planner event limit. Large-book performance still needs qualification.

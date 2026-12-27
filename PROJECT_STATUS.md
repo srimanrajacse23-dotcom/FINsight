@@ -2,6 +2,14 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Business expansion · Phase 2
+
+Open **Business → Business books · Invoices & reports** in connected mode. Add contacts in People. Create or revise an invoice draft, issue it and record partial receipts. The invoice also provides a single-use QR request, credit notes, printable records and a copy-only overdue reminder. Record vendor expenses as payables and classify direct costs separately from overheads. Statements and Journal show the resulting postings. The original cash dashboard and invoice register remain available.
+
+All 138 Flutter and 45 backend tests passed. Flutter analysis, Ruff, schema drift checks and connected and demo web builds passed. The automated checks cover invoice lifecycle rules, cross-owner denial, repeat payment attempts, QR settlement, reconciliation, forecasts, overdue boundaries and break-even rounding. A standalone installed Chrome window used disposable records at 1200 × 820 and 390 × 844. Checks included customer and vendor creation, invoice editing and issue, bank and cash settlement, credits, QR display, cash warnings and statement totals. Chrome rendered the generated invoice sheet to PDF through automation. The operating system print dialog and native device builds were outside this pass.
+
+This is an educational simulation. PDF output uses the browser print flow. Reminders require user action. Forecasts are descriptive estimates. The journal is generated from supported activity. See [assumptions and limits](ARCHITECTURE.md#business-books).
+
 ## Payment ecosystem · Phase 1
 
 The connected app now supports simulated transfers by shared FINsight ID, saved and favourite payees, recent and frequent recipients, and single-use personal and merchant QR requests. Requests can specify an amount or let the payer enter one. Confirmation validates the request again and records both sides atomically. Payment history includes search, pagination, receipts and status events.
