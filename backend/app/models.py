@@ -217,3 +217,14 @@ work_entries = owned(
     CheckConstraint("(kind='refund') = (sale is not null)"),
 )
 Index("work_dates", work_entries.c.uid, work_entries.c.profile, work_entries.c.posted)
+
+plans = owned(
+    "plans",
+    col("profile"),
+    col("kind"),
+    col("details", JSONB),
+    col("sequence", Integer),
+    UniqueConstraint("uid", "profile", "sequence"),
+)
+Index("payment_review", payments.c.uid, payments.c.bill, payments.c.status)
+Index("scheduled_date", bills.c.uid, bills.c.status, bills.c.due, bills.c.id)

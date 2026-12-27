@@ -5,7 +5,7 @@ from datetime import date, datetime, time
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import EmailStr
+from pydantic import EmailStr, Field
 from sqlalchemy import case, func, select
 
 from .auth import now
@@ -234,4 +234,50 @@ def overview(
             )
             for r in rows
         ],
+    )
+
+
+class Lookup(Input):
+    term: Name
+    page: int = Field(ge=0, le=1000000, default=0)
+
+
+@router.post("/merchant/lookup")
+def lookup(body: Lookup, s: Store = Depends()):
+    c = entries.c
+    refund = entries.alias("refund").c
+    credited = (
+        select(func.coalesce(func.sum(refund.amount), 0))
+        .where(refund.uid == c.uid, refund.profile == "merchant", refund.sale == c.id)
+        .scalar_subquery()
+    )
+    balance = c.amount - credited
+    day = func.to_char(func.timezone(str(zone), c.posted), "YYYY-MM-DD")
+    match = (
+        c.label.icontains(body.term, autoescape=True)
+        | c.id.icontains(body.term, autoescape=True)
+        | day.contains(body.term, autoescape=True)
+    )
+    rows = (
+        s.db.execute(
+            select(
+                c.id, c.label, c.amount, day.label("day"), balance.label("remaining")
+            )
+            .where(
+                c.uid == s.uid,
+                c.profile == "merchant",
+                c.kind == "sale",
+                balance > 0,
+                match,
+            )
+            .order_by(c.posted.desc(), c.id)
+            .offset(20 * body.page)
+            .limit(21)
+        )
+        .mappings()
+        .all()
+    )
+    return dict(
+        items=[{**r, "remaining": int(r.remaining)} for r in rows[:20]],
+        more=len(rows) > 20,
     )

@@ -1101,3 +1101,270 @@ def test_schedule_pages_and_competing_reviews(user):
     final = ok(c.get("snapshot?compact=true&paged=true&schedules=true"))
     assert final["summary"]["balances"][a] == 99900
     assert final["schedule"]["reserved"] == 2000
+
+
+def test_private_planning_ledgers(user):
+    c, _ = user
+
+    def post(profile, key, kind, **values):
+        return c.post(f"planner/{profile}", json=dict(id=key, kind=kind, **values))
+
+    ok(post("personal", "g1", "buy", mg=1000, price=50001))
+    ok(post("personal", "g1", "buy", mg=1000, price=50001))
+    assert post("personal", "g2", "sell", mg=1001, price=80000).status_code == 409
+    ok(post("personal", "g2", "sell", mg=500, price=80000))
+    gold = ok(c.get("planner/personal"))["gold"]
+    assert (gold["cost"], gold["value"], gold["realised"]) == (25000, 40000, 14999)
+    ok(post("business", "b1", "invoice", amount=200, name="Demo", due=date()[:10]))
+    ok(post("business", "b2", "collect", parent="b1", amount=150))
+    ok(post("business", "b2", "collect", parent="b1", amount=150))
+    assert post("business", "b3", "collect", parent="b1", amount=51).status_code == 409
+    assert (
+        post("freelancer", "b3", "collect", parent="b1", amount=50).status_code == 409
+    )
+    assert len(ok(c.get("work/business"))["entries"]) == 1
+    ok(post("merchant", "p", "product", units=3, name="Sample", cost=25))
+    ok(post("merchant", "s", "sale", parent="p", units=2, price=50))
+    assert (
+        post("merchant", "t", "sale", parent="p", units=2, price=50).status_code == 409
+    )
+    product = ok(c.get("planner/merchant"))["items"][0]
+    assert (
+        product["units"] == 1 and product["paid"] == 100 and product["expenses"] == 50
+    )
+    ok(
+        post(
+            "freelancer",
+            "f",
+            "project",
+            amount=300,
+            hours=6,
+            name="Sample",
+            due=date()[:10],
+        )
+    )
+    ok(post("freelancer", "e", "expense", amount=40, parent="f"))
+    assert ok(c.get("planner/freelancer"))["items"][0]["expenses"] == 40
+    other = client()
+    login(other, register(other))
+    assert not ok(other.get("planner/business"))["items"]
+    assert (
+        other.post(
+            "planner/business",
+            json=dict(id="z", kind="collect", parent="b1", amount=10),
+        ).status_code
+        == 404
+    )
+
+
+def test_schedule_controls_and_claims(user):
+    c, _ = user
+    bill = ok(
+        c.post(
+            "bills", json=dict(name="Power", amount=100, frequency="weekly", due=date())
+        )
+    )["id"]
+
+    def action(name):
+        return ok(c.post(f"schedule/{bill}/{name}"))
+
+    action("pause")
+    assert ok(c.get("snapshot?paged=true&schedules=true"))["schedule"]["reserved"] == 0
+    action("resume")
+    action("skip")
+    assert ok(c.get("schedule/calendar"))["bills"][0]["id"] == bill + "+"
+    bill += "+"
+    action("end")
+    assert not ok(c.get("schedule/calendar"))["bills"]
+    policy = ok(
+        c.post(
+            "insurance",
+            json=dict(
+                provider="Test",
+                kind="Car",
+                number="FAKE123",
+                premium=100,
+                coverage=900,
+                start=date(-1),
+                renewal=date(1),
+                expiry=date(2),
+            ),
+        )
+    )["id"]
+    for _ in range(2):
+        ok(c.post(f"insurance/{policy}/premium"))
+    assert len(ok(c.get("schedule/calendar"))["bills"]) == 1
+    ok(
+        c.post(
+            f"insurance/{policy}/renew",
+            json=dict(premium=200, renewal=date(20), expiry=date(21)),
+        )
+    )
+    ok(
+        c.post(
+            "planner/personal",
+            json=dict(kind="claim", id="one", parent=policy, amount=100, name="Sample"),
+        )
+    )
+    ok(
+        c.post(
+            "planner/personal",
+            json=dict(kind="reimbursed", id="two", parent="one", amount=50),
+        )
+    )
+    assert (
+        c.post(
+            "planner/personal", json=dict(kind="declined", id="three", parent="one")
+        ).status_code
+        == 409
+    )
+    assert ok(c.get("planner/personal"))["items"][0]["closed"]
+
+
+def test_session_controls_and_batch_export(user):
+    c, cred = user
+    other = client()
+    login(other, cred)
+    assert len(ok(c.get("auth/sessions"))["items"]) == 2
+    ok(c.post("auth/sessions/end-others"))
+    assert other.get("auth/me").status_code == 401
+    assert ok(c.put("auth/me", json={"name": "Renamed"}))["name"] == "Renamed"
+    a = account(c)
+    body = [
+        dict(
+            id=str(i),
+            kind="expense",
+            description="Sample",
+            merchant="=1",
+            amount=300,
+            category="Other",
+            account=a,
+            date=date(-1),
+        )
+        for i in range(12)
+    ]
+    assert (
+        c.post(
+            "transactions/batch/add",
+            json=body + [dict(body[0], id="bad", account="foreign")],
+        ).status_code
+        == 404
+    )
+    assert not ok(c.get("snapshot"))["transactions"]
+    for _ in range(2):
+        ok(c.post("transactions/batch/add", json=body))
+    result = ok(
+        c.get("analytics/export", params=dict(start=date(-2)[:10], end=date()[:10]))
+    )
+    assert len(result["items"]) == 12 and not result["more"]
+
+
+def test_coach_evidence_and_followup(user):
+    from app.ledger import shift, zone
+
+    c, _ = user
+    a = account(c)
+    ok(
+        c.post(
+            "transactions",
+            json=dict(
+                account=a,
+                kind="expense",
+                description="Lunch",
+                category="Dining",
+                amount=31400,
+                date=shift(datetime.now(zone), -1, 2).isoformat(),
+            ),
+        )
+    )
+
+    def ask(question, **args):
+        return ok(c.post("coach/query", json=dict(question=question, **args)))
+
+    reply = ask("How much did I spend?")
+    assert reply["topic"] == "spending"
+    assert "314" in ask("What about last month?", previous=reply["topic"])["answer"]
+    assert (
+        "314"
+        in ask("How much did I spend on Dining last month?", local_ai=True)["answer"]
+    )
+    assert "Choose" in ask("How much did I spend on Unknown last month?")["answer"]
+    detail = ask("How much did I spend on Dining last month?")
+    assert detail["evidence"]["category"] == "Dining"
+    assert detail["evidence"]["start"].endswith("-01")
+    assert detail == ask("How much did I spend on Dining last month?", local_ai=True)
+    assert "314" in ask("Expenses last month?", previous="income")["answer"]
+    page = ok(c.get("analytics/entries", params=detail["evidence"]))
+    assert page["items"][0]["amount"] == 31400
+
+
+def test_refundable_sales_search_is_private_and_paged(user):
+    c, _ = user
+    from app.ledger import zone
+
+    today = datetime.now(zone).date().isoformat()
+    for i in range(21):
+        ok(
+            c.post(
+                "work/merchant/entries",
+                json=dict(
+                    day=today, kind="sale", id=f"s{i}", amount=300, label="Tea 5%"
+                ),
+            )
+        )
+    ok(
+        c.post(
+            "work/merchant/entries",
+            json=dict(
+                day=today,
+                kind="refund",
+                id="return",
+                amount=150,
+                sale="s1",
+                label="Partial",
+            ),
+        )
+    )
+    url = "work/merchant/lookup"
+    assert ok(c.post(url, json={"term": "Tea"}))["more"]
+    assert len(ok(c.post(url, json={"term": "%", "page": 1}))["items"]) == 1
+    assert ok(c.post(url, json={"term": "s1"}))["items"][0]["remaining"] == 150
+    other = client()
+    login(other, register(other))
+    assert not ok(other.post(url, json={"term": today}))["items"]
+
+
+def test_position_and_statement_close(user):
+    from app.ledger import zone
+
+    c, _ = user
+    a = account(c, opening=5000)
+    b = account(c, "Cash", opening=100)
+    day = datetime.now(zone).date()
+    ok(
+        c.post(
+            "transactions",
+            json=dict(
+                account=a,
+                destination=b,
+                description="Move",
+                category="Transfer",
+                kind="transfer",
+                date=date(),
+                amount=2000,
+            ),
+        )
+    )
+
+    def closing(key, d):
+        return ok(c.get(f"reconcile/{key}", params=dict(day=d.isoformat())))["total"]
+
+    assert closing(a, day) == 3000 and closing(b, day) == 2100
+    assert closing(a, day - timedelta(days=1)) == 5000
+    record = dict(id="position", kind="worth", cash=5100, assets=2000, debts=1000)
+    ok(c.post("planner/personal", json=record))
+    assert (
+        c.post("planner/personal", json=dict(record, id="bad", cash=5101)).status_code
+        == 409
+    )
+    assert ok(c.get("planner/personal"))["worth"][0]["cash"] == 5100

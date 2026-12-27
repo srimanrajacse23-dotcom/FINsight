@@ -19,6 +19,7 @@ def test_walk_forward():
     rows = history(18)
     result = evaluate(rows, FIRST)
     assert result.paired == 9
+    assert {"Random forest bands", "Damped trend"}.issubset(result.folds[6].predictions)
     assert [m.mae for m in result.metrics[:2]] == [100, 200]
     assert result.metrics[0].rmse == result.metrics[0].bias == 100
     assert result.coverage == 0

@@ -19,6 +19,7 @@ from .schemas import (
     Change,
     Input,
     Login,
+    Name,
     Password,
     PublicUser,
     Refresh,
@@ -223,7 +224,10 @@ def logout(
 def change(
     body: Change, response: Response, user=Depends(current), db=Depends(database)
 ):
-    check(user.password_hash, body.password)
+    try:
+        check(user.password_hash, body.password)
+    except HTTPException as exc:
+        raise HTTPException(409, "Check your current password.") from exc
     db.execute(
         users.update()
         .where(users.c.id == user.id)
@@ -252,3 +256,51 @@ def erase(body: Erase, response: Response, user=Depends(current), db=Depends(dat
     db.commit()
     response.delete_cookie("fin_refresh", path="/api/v1/auth")
     return {"ok": True}
+
+
+@router.get("/sessions")
+def list_sessions(request: Request, user=Depends(current), db=Depends(database)):
+    c = sessions.c
+    active = db.execute(
+        select(c.id, c.created, c.updated, c.expires)
+        .where(c.uid == user.id, c.status == "active", c.expires > now())
+        .order_by(c.updated.desc())
+    )
+    return {
+        "items": [
+            dict(
+                current=r.id == request.state.sid,
+                created=r.created,
+                updated=r.updated,
+                expires=r.expires,
+            )
+            for r in active
+        ]
+    }
+
+
+@router.post("/sessions/end-others")
+def end_others(request: Request, user=Depends(current), db=Depends(database)):
+    c = sessions.c
+    db.execute(
+        sessions.update()
+        .where(c.uid == user.id, c.id != request.state.sid, c.status == "active")
+        .values(status="revoked", updated=now())
+    )
+    db.commit()
+    return {"ok": True}
+
+
+class Rename(Input):
+    name: Name
+
+
+@router.put("/me", response_model=PublicUser)
+def rename(body: Rename, user=Depends(current), db=Depends(database)):
+    db.execute(
+        users.update()
+        .where(users.c.id == user.id)
+        .values(name=body.name, updated=now())
+    )
+    db.commit()
+    return dict(id=user.id, email=user.email, name=body.name)

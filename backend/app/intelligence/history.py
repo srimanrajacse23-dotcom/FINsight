@@ -163,13 +163,13 @@ def history(page: Page = 0, s: Store = Depends()):
     )
 
 
-@router.get("/entries")
-def entries(
+def entry_rows(
     start: date,
     end: date,
-    page: Page = 0,
-    category: Annotated[str | None, Query(max_length=120)] = None,
-    s: Store = Depends(),
+    page: int,
+    category: str | None,
+    s: Store,
+    size: int,
 ):
     try:
         a, b, _ = window(now().astimezone(zone).date(), "custom", start, end)
@@ -194,9 +194,9 @@ def entries(
         )
     )
     if category is not None:
-        query = query.where(label == category)
+        query = query.where(label == category, c.kind != "income")
     rows = s.db.execute(
-        query.order_by(c.date.desc(), c.id).offset(page * SIZE).limit(SIZE + 1)
+        query.order_by(c.date.desc(), c.id).offset(page * size).limit(size + 1)
     ).all()
     return dict(
         items=[
@@ -207,7 +207,33 @@ def entries(
                 merchant=r.merchant,
                 category=r.category,
             )
-            for r in rows[:SIZE]
+            for r in rows[:size]
         ],
-        more=len(rows) > SIZE,
+        more=len(rows) > size,
     )
+
+
+@router.get("/entries")
+def entries(
+    start: date,
+    end: date,
+    page: Page = 0,
+    category: Annotated[str | None, Query(max_length=120)] = None,
+    s: Store = Depends(),
+):
+    return entry_rows(start, end, page, category, s, SIZE)
+
+
+@router.get("/export")
+def export(
+    start: date,
+    end: date,
+    category: Annotated[str | None, Query(max_length=120)] = None,
+    s: Store = Depends(),
+):
+    result = entry_rows(start, end, 0, category, s, 10000)
+    if result["more"]:
+        raise HTTPException(
+            409, "Select a shorter period for exports over 10,000 rows."
+        )
+    return result

@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
 
-from . import api, auth, work
+from . import api, auth, planner, work
 from .database import engine
 from .documents import limit
 from .intelligence.api import router as intelligence
@@ -45,7 +45,14 @@ hosted = os.getenv("FINSIGHT_DEPLOYMENT") == "hosted"
 app = FastAPI(
     title="FINsight", version="1.0", openapi_url=None if hosted else "/openapi.json"
 )
-for routes in (auth.router, api.router, intelligence, history, work.router):
+for routes in (
+    auth.router,
+    api.router,
+    intelligence,
+    history,
+    work.router,
+    planner.router,
+):
     app.include_router(routes, prefix="/api/v1")
 
 
@@ -135,7 +142,7 @@ def ready():
                 .scalars()
                 .all()
             )
-        if revisions == ["1207"] and (
+        if revisions == ["1217"] and (
             not hosted or os.access(journal_root(), os.W_OK | os.X_OK)
         ):
             return {"status": "ready"}

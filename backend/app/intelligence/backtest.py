@@ -126,6 +126,22 @@ def nearest(samples, features):
     return sum(samples[int(i)][1] for i in indices) // len(indices)
 
 
+def forest(samples, features):
+    """Predict a spending band, then use its median historical tail in paise."""
+    from sklearn.ensemble import RandomForestClassifier
+
+    ordered = sorted(target for _, target in samples)
+    cut = ordered[len(ordered) // 2]
+    bands = [int(y > cut) for _, y in samples]
+    model = RandomForestClassifier(
+        n_estimators=16, random_state=17, max_depth=3, min_samples_leaf=2, n_jobs=1
+    )
+    model.fit([x for x, _ in samples], bands)
+    predicted = int(model.predict([features])[0])
+    matches = sorted(y for (_, y), label in zip(samples, bands) if label == predicted)
+    return matches[len(matches) // 2]
+
+
 def metrics(folds, key):
     errors = [r.predictions[key] - r.actual for r in folds]
     total = sum(abs(n) for n in errors)
@@ -175,6 +191,10 @@ def evaluate(events: list[Event], first: date) -> Evaluation:
         predictions = {"Last month": base + tails[0], "Rolling mean": estimate["value"]}
         if len(samples) >= 6:
             predictions["Nearest neighbours"] = base + nearest(samples, features)
+            predictions["Random forest bands"] = base + forest(samples, features)
+            predictions["Damped trend"] = base + max(
+                0, tails[0] + (tails[0] - tails[2]) // 4
+            )
         actual = summary(current)["expenses"]
         income = [incomes[shift(month, -lag, 1)] for lag in (1, 2, 3)]
         pattern = (

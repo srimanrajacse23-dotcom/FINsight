@@ -1,4 +1,5 @@
-from datetime import date, datetime
+import re
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -9,6 +10,7 @@ from ..ledger import shift, zone
 from ..models import insight_history
 from ..repository import Store
 from ..schemas import Amount, Input
+from .analytics import group, money, summary
 from .backtest import Evaluation, evaluate
 from .coach import simulate
 from .context import build, events
@@ -147,7 +149,14 @@ class Result(BaseModel):
     values: dict[str, int | None]
 
 
+class Evidence(BaseModel):
+    start: date
+    end: date
+    category: str | None = None
+
+
 class Reply(BaseModel):
+    evidence: Evidence | None = None
     topic: Topic | None = None
     explanation: str | None = None
     follow_up: str | None = None
@@ -204,6 +213,86 @@ def mark(
 
 @router.post("/coach/query", response_model=Reply)
 def query(body: Question, s: Store = Depends()):
+    # Specific ledger questions do not need model inference or disclosure.
+    question = body.question.casefold().strip()
+    last = "last month" in question or "previous month" in question
+    if re.search(r"\b(spent|spend|spending|income|expenses)\b", question) or (
+        last and body.previous in ("income", "spending")
+    ):
+        today = now().astimezone(zone).date()
+        first = today.replace(day=1)
+        start, end = (
+            (shift(first, -1, 1), first) if last else (first, today + timedelta(days=1))
+        )
+        rows = events(s, start, end)
+        cats = group(rows)
+        labels = [
+            label
+            for label in cats
+            if len(label) >= 3
+            and re.search(r"\b" + re.escape(label.casefold()) + r"\b", question)
+        ]
+        topic = (
+            "income"
+            if "income" in question
+            or (
+                last
+                and body.previous == "income"
+                and not re.search(r"spen[dt]|expenses", question)
+            )
+            else "spending"
+        )
+        simple = re.fullmatch(
+            r"(how much (did i |have i )?|what (was|is) my |my )?(spend|spent|spending|income|expenses)( (this|last|previous) month)?[?]?",
+            question,
+        )
+        follow = (
+            last
+            and body.previous in ("income", "spending")
+            and re.fullmatch(r"(what about |and )?(last|previous) month[?]?", question)
+        )
+        category_question = re.fullmatch(
+            r"(how much (did i |have i )?|my )?(spent|spend|spending|expenses) (on |for |in )?(.+?)(?: this month| last month| previous month)?[?]?",
+            question,
+        )
+        if (
+            not simple
+            and category_question
+            and len(labels) != 1
+            and not any(
+                k in question for k in ("forecast", "trend", "pattern", "why", "change")
+            )
+        ):
+            return dict(
+                answer="Choose a single recorded spending category for this period.",
+                source="Calculated from posted records",
+            )
+        if (len(labels) == 1 and category_question) or simple or follow:
+            if simple or follow:
+                labels = []
+            else:
+                topic = "spending"
+            name = labels[0] if labels else topic.capitalize()
+            amount = (
+                cats[labels[0]]
+                if labels
+                else summary(rows)["income" if topic == "income" else "expenses"]
+            )
+            return dict(
+                answer=f"{name} · {money(amount)} from {start} through {end - timedelta(days=1)}."
+                if rows
+                else f"No records from {start} through {end - timedelta(days=1)}.",
+                topic=topic,
+                evidence=Evidence(
+                    start=start,
+                    end=end - timedelta(days=1),
+                    category=labels[0] if labels else None,
+                ),
+                source="Posted income only. Transfers excluded."
+                if topic == "income"
+                else "Posted expenses less refunds. Transfers excluded.",
+                follow_up="What about last month?" if not last and not labels else None,
+            )
     data = build(s)
     s.db.rollback()  # release read locks before local inference
     return respond(data, body.question, body.local_ai, body.previous)

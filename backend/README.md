@@ -2,6 +2,22 @@
 
 Use synthetic data. This is a local development service. All payment confirmations simulate ledger entries. No payment provider is contacted.
 
+## Planning and statement upgrade
+
+Back up the previous database, stop writes, run `alembic upgrade head` in the activated backend environment and check `alembic check`. Readiness requires revision 1217. This adds an owner-scoped plans table and lookup indexes on bills and payments. Downgrading would discard the planning register. Keep the backup private and follow the documented restore and erasure procedure before serving a recovered database.
+
+All routes below are under `/api/v1` and require the authenticated owner. The [engineering notes](../ARCHITECTURE.md#planning-records-and-statement-integrity) explain what changes cash.
+
+| Route | Purpose |
+|---|---|
+| GET or POST `/planner/{profile}` | Read the register or append an action with a stable ID. The API explorer lists each action schema. |
+| GET `/schedule/calendar` and POST `/schedule/{key}/{action}` | List active and paused occurrences. Pause, resume, skip or end after resolving pending reviews. |
+| POST `/transactions/batch/add` | Submit 1–100 manual income or expense entries atomically. Keep IDs identical across retries. |
+| GET `/reconcile/{key}?day=YYYY-MM-DD` | Read the end-of-day account balance in paise. |
+| GET `/analytics/export` | Supply inclusive start and end dates and optionally category. Narrow the period when the 10,000 row limit is exceeded. |
+| POST `/work/merchant/lookup` | Find refundable sales by label, reference or India calendar date, in groups of 20. |
+| PUT `/auth/me`, GET `/auth/sessions`, POST `/auth/sessions/end-others` | Update display name, inspect session dates or revoke other sessions. Changing the password revokes all sessions. |
+
 ## Starting the configured workspace
 
 This workspace uses Homebrew PostgreSQL 17 on a Unix socket, Python 3.14, Flutter 3.47.9 and Dart 3.13.7. The connected release runs at [127.0.0.1 on port 8018](http://127.0.0.1:8018/). Use that exact host for the cookie and origin checks. Register a new fictional user, then create a bank or cash account. Leave opening balance blank for zero.
@@ -170,7 +186,7 @@ Authenticated `POST /api/v1/analytics/history/remove` requires day (ISO calendar
 
 ## Milestone 07 work API
 
-Upgrade to revision 1207. The authenticated prefix is `/api/v1/work/{profile}` where profile is business, freelancer or merchant. All writes derive the owner from the active session. A GET returns entries, daily net, six monthly aggregates, recurring target and applicable viewer information.
+Use `alembic upgrade head` (revision 1217). The authenticated prefix is `/api/v1/work/{profile}` where profile is business, freelancer or merchant. All writes derive the owner from the active session. A GET returns entries, daily net, six monthly aggregates, recurring target and applicable viewer information.
 
 - POST `/entries` accepts id, label, kind, day (India calendar date), positive amount in integer paise and optional sale ID. Business supports receipt/payment, Freelancer receipt/expense and Merchant sale/refund. Use the original sale ID for a refund. Retry an unchanged request with the same id.
 - POST `/target` accepts a positive amount in paise.

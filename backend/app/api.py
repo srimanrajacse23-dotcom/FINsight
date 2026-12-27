@@ -1,8 +1,10 @@
 import base64
+from datetime import date, datetime, time, timedelta
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, UploadFile
+from fastapi import APIRouter, Body, Depends, Query, UploadFile
 from pydantic import AwareDatetime
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 
 from . import history as pages
 from . import ledger as l
@@ -183,6 +185,8 @@ def snapshot(
         payments = s.rows(m.payments)
     policies = [public(p) for p in s.rows(m.policies, m.policies.c.status == "active")]
     visible = {p["id"] for p in policies}
+    if not paged:
+        bills = [b for b in bills if b.status in ("active", "paid")]
     return dict(
         uid=s.uid,
         start=start,
@@ -230,6 +234,8 @@ def resource(path, t):
         @router.post("/" + path + "/{key}/archive", name="archive_" + path)
         def archive(key: str, s: Store = Depends()):
             row = s.active(t, key)
+            if t == m.bills:
+                l.verify_no_review(s, key)
             if t == m.accounts:
                 require(
                     not row.balance and len(s.rows(t, t.c.status == "active")) > 1,
@@ -508,3 +514,112 @@ def confirm(key: str, s: Store = Depends()):
 @router.post("/payments/{key}/cancel")
 def cancel(key: str, s: Store = Depends()):
     return s.save(l.resolve(s, key, True))
+
+
+@router.get("/schedule/calendar")
+def calendar(s: Store = Depends()):
+    rows = s.rows(m.bills, m.bills.c.status.in_(("active", "paused")))
+    return dict(
+        bills=[
+            {k: b[k] for k in ("id", "name", "due", "amount", "frequency", "status")}
+            for b in sorted(rows, key=lambda b: (b.due, b.id))
+        ]
+    )
+
+
+@router.post("/schedule/{key}/{action}")
+def reschedule(
+    key: str, action: Literal["pause", "resume", "skip", "end"], s: Store = Depends()
+):
+    b = s.one(m.bills, key)
+    l.verify_no_review(s, key)
+    require(
+        b.status == ("paused" if action == "resume" else "active"),
+        "Schedule changed. Refresh first.",
+    )
+    if action == "skip":
+        require(b.frequency != "once", "Only recurring bills can skip a cycle")
+        l.successor(s, b)
+    status = {"skip": "skipped", "pause": "paused", "resume": "active", "end": "ended"}[
+        action
+    ]
+    s.update(m.bills, key, status=status)
+    return s.save(dict(status=status))
+
+
+@router.post("/transactions/batch/add")
+def batch(
+    body: Annotated[list[f.NewEntry], Body(min_length=1, max_length=100)],
+    s: Store = Depends(),
+):
+    require(len({b.id for b in body}) == len(body), "Duplicate references")
+    for entry in body:
+        require(
+            entry.id
+            and entry.status == "posted"
+            and entry.kind in ("income", "expense")
+        )
+        l.post(s, entry)
+    return s.save(dict(count=len(body)))
+
+
+class Renewal(f.Input):
+    renewal: AwareDatetime
+    expiry: AwareDatetime
+    premium: f.Amount
+
+
+@router.post("/insurance/{key}/renew")
+def renew(key: str, body: Renewal, s: Store = Depends()):
+    p = s.active(m.policies, key)
+    require(
+        p.start <= body.renewal <= body.expiry and body.expiry > p.expiry,
+        "Extend expiry and check renewal date",
+    )
+    s.update(m.policies, key, **body.model_dump())
+    return s.save(dict(ok=True))
+
+
+@router.post("/insurance/{key}/premium")
+def premium(key: str, s: Store = Depends()):
+    p = s.active(m.policies, key)
+    bill_id = f"premium-{key}-{p.renewal.date().isoformat()}"
+    if not s.one(m.bills, bill_id, True):
+        s.add(
+            m.bills,
+            id=bill_id,
+            name=p.provider[:80] + " premium",
+            amount=p.premium,
+            due=p.renewal,
+            anchor=p.renewal.astimezone(l.zone).day,
+            category="Insurance",
+            frequency="once",
+        )
+    return s.save(dict(id=bill_id))
+
+
+@router.get("/reconcile/{key}")
+def reconcile(key: str, day: date, s: Store = Depends()):
+    account = s.one(m.accounts, key)
+    require(
+        date(1900, 1, 1) <= day <= l.now().astimezone(l.zone).date(),
+        "Select a past or current day.",
+    )
+    end = datetime.combine(day + timedelta(days=1), time.min, l.zone)
+    c = m.transactions.c
+    delta = case(
+        (c.destination == key, c.amount),
+        (c.kind.in_(("income", "refund")), c.amount),
+        else_=-c.amount,
+    )
+    change = s.db.scalar(
+        select(func.sum(delta)).where(
+            c.uid == s.uid,
+            c.status == "posted",
+            c.date < end,
+            or_(c.account == key, c.destination == key),
+        )
+    )
+    total = account.opening + int(change or 0)
+    require(abs(total) <= 9007199254740991)
+    return dict(total=total)
