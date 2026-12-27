@@ -1,3 +1,4 @@
+import '../business/workspace.dart';
 import '../payments/hub.dart';
 import "../planner/register.dart";
 
@@ -102,6 +103,18 @@ class _WorkState extends ConsumerState<WorkScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
+                    if (profile == ProfileType.business) ...[
+                      action(
+                        'Business books · Invoices & reports',
+                        Icons.menu_book_outlined,
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const BusinessWorkspace(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     DashboardBanner(
                       '${profile.goal} · ${workMoney(book.progress)}',
                       '${current.month}  ·  ${profile.credit}s ${workMoney(current.incoming)}\n${profile.debit}s ${workMoney(current.outgoing)}  ·  Net ${workMoney(current.net)}',
