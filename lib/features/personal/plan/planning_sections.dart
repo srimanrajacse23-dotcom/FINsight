@@ -151,23 +151,7 @@ class PlanningSections extends StatelessWidget {
           const Text(
             'Payments are simulated. Confirming a payment records an expense.',
           ),
-          for (final b in data.upcoming) ...[
-            billRow(context, data, b),
-            if (!data.plan.payments.any(
-              (p) =>
-                  p.billId == b.id &&
-                  p.status != PaymentStatus.failed &&
-                  p.status != PaymentStatus.cancelled,
-            ))
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => edit(b),
-                  child: Text('Edit ${b.name}'),
-                ),
-              ),
-            const Divider(),
-          ],
+          ActiveBills(data, onEdit: edit),
           Text('Bill history', style: Theme.of(context).textTheme.titleMedium),
           PaymentHistory(
             plan: data.plan,

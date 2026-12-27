@@ -35,7 +35,7 @@ async function measure(browser, origin, login, expected) {
   await page.keyboard.insertText(user.email);
   await page.mouse.click(550,436);
   await page.keyboard.insertText(user.password);
-  const snapshot = page.waitForResponse(r => r.url().endsWith('/snapshot?compact=true&paged=true') && r.ok());
+  const snapshot = page.waitForResponse(r => r.url().endsWith('/snapshot?compact=true&paged=true&lean=true') && r.ok());
   const ready = page.waitForResponse(r => new URL(r.url()).pathname.endsWith('/analytics/overview') && r.ok(), {timeout: 90000});
   let peak = initial, samples = 0, done = false;
   const sampling = (async () => {

@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends
 from pydantic import AwareDatetime, Field
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 
 from . import models as m
 from .ledger import shift
@@ -51,38 +51,51 @@ def compact(s, accounts, bills, start, end, version):
     balances = {a.id: a.opening for a in accounts}
     months = [{} for _ in range(4)]
     boundaries = [shift(start, i, 1) for i in range(-3, 2)]
-    paid, recent = [], []
+    paid = []
     income = expense_count = 0
     posted = s.query(tx).where(c.status == "posted")
-    rows = s.db.execute(
-        posted.order_by(c.date.desc(), c.id).execution_options(yield_per=200)
-    ).mappings()
-    for row in rows:
-        if len(recent) < 10:
-            recent.append(row)
-        amount = row.amount
-        balances[row.account] += amount if row.kind in ("income", "refund") else -amount
-        if row.kind == "transfer":
-            balances[row.destination] += amount
-        if row.bill:
-            require(
-                row.kind == "expense" and schedule.get(row.bill) == amount,
-                "Invalid bill settlement",
-            )
-            paid.append(row.bill)
-        if row.date < boundaries[0] or row.date >= end:
-            continue
-        if row.kind == "income" and row.date >= start:
-            income += amount
-        if row.kind in ("expense", "refund"):
-            # Refund categories are copied from the original by check_entry.
-            index = next(i for i in range(4) if row.date < boundaries[i + 1])
-            totals = months[index]
-            totals[row.category] = totals.get(row.category, 0) + (
-                amount if row.kind == "expense" else -amount
-            )
-            if index == 3 and row.kind == "expense":
-                expense_count += 1
+    recent = (
+        s.db.execute(posted.order_by(c.date.desc(), c.id).limit(10)).mappings().all()
+    )
+
+    # SUM(bigint) is PostgreSQL numeric. Keep integer paise throughout.
+    movements = posted.with_only_columns(
+        c.account, c.destination, c.kind, func.sum(c.amount)
+    ).group_by(c.account, c.destination, c.kind)
+    for account, destination, kind, total in s.db.execute(movements):
+        amount = int(total)
+        balances[account] += amount if kind in ("income", "refund") else -amount
+        if kind == "transfer":
+            balances[destination] += amount
+
+    settlements = (
+        posted.with_only_columns(c.bill, c.amount, c.kind)
+        .where(c.bill.is_not(None))
+        .order_by(c.date.desc(), c.id)
+    )
+    for bill, amount, kind in s.db.execute(settlements):
+        require(
+            kind == "expense" and schedule.get(bill) == amount,
+            "Invalid bill settlement",
+        )
+        paid.append(bill)
+
+    month = case(*[(c.date < boundaries[i + 1], i) for i in range(3)], else_=3)
+    totals = (
+        posted.with_only_columns(
+            month, c.kind, c.category, func.sum(c.amount), func.count()
+        )
+        .where(c.date >= boundaries[0], c.date < end)
+        .group_by(month, c.kind, c.category)
+    )
+    for index, kind, category, total, count in s.db.execute(totals):
+        if kind == "income" and index == 3:
+            income += int(total)
+        if kind in ("expense", "refund"):
+            amount = int(total) if kind == "expense" else -int(total)
+            months[index][category] = months[index].get(category, 0) + amount
+            if kind == "expense" and index == 3:
+                expense_count += count
     require(
         all(a.balance == balances[a.id] for a in accounts),
         "Account reconciliation failed",

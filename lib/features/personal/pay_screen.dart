@@ -87,9 +87,9 @@ Future<void> paymentFlow(
     final updated = await container.read(snapshotProvider.future);
     final status = updated.plan.paymentVersion == null
         ? updated.plan.payments.singleWhere((v) => v.id == id).status
-        : await (container.read(
+        : (await (container.read(
             financeRepositoryProvider,
-          ) as PaymentHistoryRepository).paymentStatus(id);
+          ) as PaymentHistoryRepository).paymentDetails(id)).status;
     result = status == PaymentStatus.failed
         ? 'Failed · insufficient funds in ${p.account}'
         : accountName(status.name);
@@ -172,13 +172,7 @@ class PayScreen extends ConsumerWidget {
                 ),
                 FinsightSectionCard(
                   title: 'Upcoming bills',
-                  child: Column(
-                    children: [
-                      if (data.upcoming.isEmpty) const Text('No unpaid bills'),
-                      for (final bill in data.upcoming)
-                        billRow(context, data, bill),
-                    ],
-                  ),
+                  child: ActiveBills(data),
                 ),
                 FinsightSectionCard(
                   title: 'Payment history',
@@ -241,17 +235,130 @@ class PayScreen extends ConsumerWidget {
   );
 }
 
-Widget billRow(BuildContext context, FinancialSnapshot data, BillOccurrence b) {
-  final pending = data.plan.payments
-      .where((p) => p.billId == b.id && p.status == PaymentStatus.pending)
-      .firstOrNull;
-  return ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text('${b.name} · ${formatRupees(b.amount)}'),
-    subtitle: Text('${localDate(b.due)} · ${b.frequency.name}'),
-    trailing: TextButton(
-      onPressed: () => paymentFlow(context, data, bill: b, pending: pending),
-      child: Text(pending == null ? 'Pay' : 'Review'),
-    ),
-  );
+class ActiveBills extends StatefulWidget {
+  ActiveBills(this.data, {this.onEdit}) : super(key: ObjectKey(data));
+  final FinancialSnapshot data;
+  final ValueChanged<BillOccurrence>? onEdit;
+
+  @override
+  State<ActiveBills> createState() => _ActiveBillsState();
+}
+
+class _ActiveBillsState extends State<ActiveBills> {
+  static const size = 10;
+  int offset = 0;
+  bool busy = false;
+  late final bills = widget.data.upcoming;
+
+  Future<void> open(BillOccurrence bill, Payment? pending) async {
+    if (busy) return;
+    final id = bill.pendingId;
+    if (id == null) {
+      return paymentFlow(context, widget.data, bill: bill, pending: pending);
+    }
+    final container = ProviderScope.containerOf(context, listen: false);
+    setState(() => busy = true);
+    try {
+      final repository =
+          container.read(financeRepositoryProvider) as PaymentHistoryRepository;
+      final review = await repository.paymentDetails(id);
+      if (!mounted) return;
+      if (review.status != PaymentStatus.pending ||
+          review.billId != bill.id ||
+          review.amount != bill.amount) {
+        container.invalidate(snapshotProvider);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Payment changed. Check the refreshed bill.'),
+          ),
+        );
+        return;
+      }
+      setState(() => busy = false);
+      await paymentFlow(context, widget.data, bill: bill, pending: review);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not load this review. Try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Widget item(BillOccurrence b) {
+    final related = widget.data.plan.payments.where((p) => p.billId == b.id);
+    final pending = related
+        .where((p) => p.status == PaymentStatus.pending)
+        .firstOrNull;
+    final review = b.pendingId != null || pending != null;
+    return Column(
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('${b.name} · ${formatRupees(b.amount)}'),
+          subtitle: Text('${localDate(b.due)} · ${b.frequency.name}'),
+          trailing: TextButton(
+            onPressed: busy ? null : () => open(b, pending),
+            child: Text(review ? 'Review' : 'Pay'),
+          ),
+        ),
+        if (widget.onEdit != null) ...[
+          if (!review &&
+              !related.any(
+                (p) =>
+                    p.status != PaymentStatus.failed &&
+                    p.status != PaymentStatus.cancelled,
+              ))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => widget.onEdit!(b),
+                child: Text('Edit ${b.name}'),
+              ),
+            ),
+          const Divider(),
+        ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (bills.isEmpty) return const Text('No unpaid bills');
+    final visible = bills.skip(offset).take(size).toList();
+    return Column(
+      children: [
+        if (bills.length > size)
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Previous bills',
+                onPressed: offset == 0
+                    ? null
+                    : () => setState(() => offset -= size),
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Text(
+                '${offset + 1}–${offset + visible.length} of ${bills.length}',
+              ),
+              IconButton(
+                tooltip: 'Next bills',
+                onPressed: offset + size >= bills.length
+                    ? null
+                    : () => setState(() => offset += size),
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
+        if (busy)
+          const LinearProgressIndicator(semanticsLabel: 'Loading review'),
+        for (final bill in visible) item(bill),
+      ],
+    );
+  }
 }

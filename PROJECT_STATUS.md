@@ -2,6 +2,24 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Milestone 14 · Reconciliation and active reviews
+
+PostgreSQL groups posted movements and monthly spending. The dashboard keeps every active schedule for reserve calculations, displays ten at a time and loads a linked review on demand. Legacy snapshot options remain available. No migration is required.
+
+| Active bills | Linked reviews | Before bytes | After bytes | Reconciliation ms before / after | Snapshot ms before / after |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 0 | 6,462 | 6,308 | 68.75 / 21.27 | 80.15 / 33.10 |
+| 101 | 0 | 37,972 | 22,818 | 72.22 / 29.98 | 93.79 / 45.13 |
+| 101 | 100 | 68,051 | 23,508 | 72.45 / 25.66 | 98.27 / 41.20 |
+| 1,001 | 0 | 323,273 | 173,119 | 50.34 / 33.74 | 257.77 / 76.61 |
+| 1,001 | 1,000 | 626,052 | 181,009 | 50.76 / 17.88 | 240.93 / 61.81 |
+
+The [benchmark](backend/README.md#deep-history-benchmark) used 5,146 synthetic transactions with unchanged posted balances and five timed requests per workload after warm-up. The baseline used the previous implementation with the new measurement harness. Timings are local medians and vary with cache and host load. Sizes are uncompressed response bytes. These timings exclude browser and network latency.
+
+- Flutter analysis, 124 Flutter tests, both release web builds, Ruff, Alembic check, 32 backend tests and the recovery drill passed. The Starlette warning remains. Tests cover cross-month refunds, exact month boundaries, reserve totals across pages and read-only review loading.
+- Separate visible Chrome testing at 1200 × 820 and 390 × 844 covered deep search, 42 distinct payment records, local HTTPS, session rotation and logout. A second fixture had 21 active bills and 20 pending reviews. Confirming Service 11 on page two reduced the fictional balance from ₹5,74,250 to ₹5,74,249 and left 20 active bills. After reload, Service 12 opened on page two and was dismissed. The final build cleared the progress indicator before the review dialog. No observed browser errors. Disposable databases were removed.
+- No signing identity, attached Android hardware, full Xcode or managed staging host was available. The inactive workflow template still requires GitHub workflow write access. No release tag.
+
 ## Milestone 13 · Payment history and completed schedules
 
 Connected Pay and Plan request 20 payments per page. Plan filters to bill-linked payments with due dates and frequency. Pending reviews sort first. The initial dashboard keeps active commitments and pending reviews linked to those commitments. Confirmation reads the selected payment status directly. Legacy servers and the demo retain their local lists. No migration is needed.

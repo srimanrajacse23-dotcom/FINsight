@@ -44,7 +44,9 @@ def snapshot_history(offset: int = Query(ge=0), s: Store = Depends()):
 
 
 @router.get("/snapshot")
-def snapshot(s: Store = Depends(), compact: bool = False, paged: bool = False):
+def snapshot(
+    s: Store = Depends(), compact: bool = False, paged: bool = False, lean: bool = False
+):
     start, end = l.period()
     accounts = s.rows(m.accounts)
     bills = s.rows(m.bills, m.bills.c.status != "archived")
@@ -66,15 +68,48 @@ def snapshot(s: Store = Depends(), compact: bool = False, paged: bool = False):
             activity["summary"]["paid"] = []
         activity["payment_version"] = pages.payment_revision(s)
         pending = m.payments.c
-        payments = s.rows(
-            m.payments,
-            pending.status == "pending",
-            pending.bill.in_(
-                select(m.bills.c.id).where(
-                    m.bills.c.uid == s.uid, m.bills.c.status == "active"
+        if lean:
+            # Match legacy newest-first review selection, without sending full payment rows.
+            review_ids = {}
+            for bill_id, payment_id in s.db.execute(
+                select(pending.bill, pending.id)
+                .where(
+                    pending.uid == s.uid,
+                    pending.status == "pending",
+                    pending.bill.is_not(None),
                 )
-            ),
-        )
+                .order_by(pending.created.desc(), pending.id)
+            ):
+                review_ids.setdefault(bill_id, payment_id)
+            bills = [
+                {
+                    **{
+                        key: b[key]
+                        for key in (
+                            "id",
+                            "name",
+                            "amount",
+                            "due",
+                            "frequency",
+                            "anchor",
+                            "has_successor",
+                        )
+                    },
+                    "pending_id": review_ids.get(b["id"]),
+                }
+                for b in bills
+            ]
+            payments = []
+        else:
+            payments = s.rows(
+                m.payments,
+                pending.status == "pending",
+                pending.bill.in_(
+                    select(m.bills.c.id).where(
+                        m.bills.c.uid == s.uid, m.bills.c.status == "active"
+                    )
+                ),
+            )
     else:
         payments = s.rows(m.payments)
     policies = [public(p) for p in s.rows(m.policies, m.policies.c.status == "active")]

@@ -119,8 +119,7 @@ class Overview extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('${formatRupees(data.reserved)} reserved through month end'),
-              if (data.upcoming.isEmpty) const Text('No unpaid bills'),
-              for (final bill in data.upcoming) billRow(context, data, bill),
+              ActiveBills(data),
             ],
           ),
         ),

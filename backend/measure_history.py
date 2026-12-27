@@ -13,6 +13,9 @@ from sqlalchemy import text
 def measure(app, engine, credentials):
     if not re.fullmatch(r"fs_show_[0-9a-f]{32}", engine.url.database or ""):
         raise RuntimeError("Expected a disposable showcase database")
+    from unittest.mock import patch
+
+    from app import history
     from app.models import bills, payments
 
     with TestClient(
@@ -46,6 +49,49 @@ def measure(app, engine, credentials):
                     raise RuntimeError("Unexpected fixture size")
             timings[offset] = round(median(samples[1:]), 2)
         print("Median search milliseconds", json.dumps(timings))
+
+        def profile(label, linked):
+            samples, elapsed = [], []
+            reconcile = history.compact
+
+            def timed(*args, **kwargs):
+                start = perf_counter()
+                result = reconcile(*args, **kwargs)
+                samples.append((perf_counter() - start) * 1000)
+                return result
+
+            with patch.object(history, "compact", timed):
+                for _ in range(6):
+                    start = perf_counter()
+                    response = client.get(
+                        "snapshot?compact=true&paged=true&lean=true"
+                    ).raise_for_status()
+                    elapsed.append((perf_counter() - start) * 1000)
+            data = response.json()
+            reviews = len(data["payments"]) + sum(
+                bool(b.get("pending_id")) for b in data["bills"]
+            )
+            if (
+                reviews != linked
+                or data["summary"]["balances"] != baseline["summary"]["balances"]
+            ):
+                raise RuntimeError("Review or balance mismatch")
+            print(
+                "Profile",
+                label,
+                "bills",
+                len(data["bills"]),
+                "reviews",
+                reviews,
+                "bytes",
+                len(response.content),
+                "reconcile ms",
+                round(median(samples[1:]), 2),
+                "snapshot ms",
+                round(median(elapsed[1:]), 2),
+            )
+
+        profile("baseline", 0)
 
         def report(n):
             response = dashboard()
@@ -127,6 +173,20 @@ def measure(app, engine, credentials):
                     ],
                 )
             report(n)
+            profile("active", 0)
+            with engine.begin() as db:
+                db.execute(
+                    text(
+                        "UPDATE payments SET bill='bill' || substr(id,8), updated=now() WHERE uid=:uid"
+                    ),
+                    dict(uid=uid),
+                )
+            profile("linked", n)
+            with engine.begin() as db:
+                db.execute(
+                    text("UPDATE payments SET bill=NULL, updated=now() WHERE uid=:uid"),
+                    dict(uid=uid),
+                )
             previous = n
 
         # Reuse the generated pending payments to settle the generated bills.

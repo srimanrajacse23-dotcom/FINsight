@@ -71,3 +71,7 @@ adb -s emulator-5586 shell am start -n com.finsight.app.finsight/.MainActivity
 ```
 
 Sign in with the small fixture, stop and reopen the app to check session restoration, then log out. Remove the port mapping with adb reverse --remove tcp:8039 on that emulator. Release Android continues to disallow cleartext. The CI template also describes connected debug compilation on Android, iOS simulator and macOS. Apple compile jobs use a reserved invalid host and cannot validate a live session.
+
+## Active review rehearsal
+
+From the activated backend, run `python showcase.py --large --reviews --port 8042` and use the printed temporary sign-in file at http://127.0.0.1:8042. The fixture adds twenty linked pending payments and retains the original Phone bill. In Pay move to the second group of bills, open Service 11 and check the account and ₹1.00 amount. Dismiss to keep it pending or confirm the simulation. After confirmation expect twenty active bills and a ₹1.00 reduction in balance. Stop the fixture with Ctrl+C.

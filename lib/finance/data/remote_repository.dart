@@ -100,7 +100,7 @@ class RemoteRepository
 
   Future<FinancialSnapshot> _load(bool compact) async {
     final data = await api.call(
-      compact ? 'snapshot?compact=true&paged=true' : 'snapshot',
+      compact ? 'snapshot?compact=true&paged=true&lean=true' : 'snapshot',
     );
     if (data['uid'] != profile.ownerId) throw StateError('Profile changed');
     final uid = profile.id;
@@ -194,6 +194,7 @@ class RemoteRepository
             frequency: Frequency.values.byName(b['frequency']),
             anchor: b['anchor'],
             hasSuccessor: b['has_successor'] == true,
+            pendingId: b['pending_id'],
           ),
       ],
       plan: PlanRecords(
@@ -406,9 +407,13 @@ class RemoteRepository
   }
 
   @override
-  Future<PaymentStatus> paymentStatus(String id) async {
+  Future<Payment> paymentDetails(String id) async {
     final row = await api.call('payments/${Uri.encodeComponent(id)}/review');
-    return _payment(row, _names).status;
+    final payment = _payment(row, _names);
+    if (payment.id != id) {
+      throw StateError('Payment changed');
+    }
+    return payment;
   }
 
   @override

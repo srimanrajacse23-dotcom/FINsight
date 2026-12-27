@@ -72,5 +72,5 @@ abstract interface class PaymentHistoryRepository {
     int offset, {
     required bool billsOnly,
   });
-  Future<PaymentStatus> paymentStatus(String id);
+  Future<Payment> paymentDetails(String id);
 }

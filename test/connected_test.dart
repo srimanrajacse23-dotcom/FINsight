@@ -17,6 +17,7 @@ import 'package:finsight/finance/domain/insights.dart';
 import 'package:finsight/features/personal/widgets/history_page.dart';
 import 'package:finsight/finance/state/finance.dart';
 import 'package:finsight/features/personal/widgets/payment_history.dart';
+import 'package:finsight/features/personal/pay_screen.dart';
 import 'package:finsight/finance/domain/planning.dart';
 
 class MemoryCredentials implements Credentials {
@@ -72,6 +73,76 @@ Json snapshot() => {
 };
 
 void main() {
+  testWidgets(
+    'active pages reserve every bill and load a pending review only on tap',
+    (tester) async {
+      var reads = 0;
+      final api = ApiClient(
+        'https://example.test',
+        client: MockClient((r) async {
+          if (r.url.path.endsWith('login')) return tokens('ok');
+          if (r.url.path.endsWith('snapshot')) {
+            expect(r.url.queryParameters['lean'], 'true');
+            return json({
+              ...snapshot(),
+              'bills': [
+                for (var i = 1; i <= 11; i++)
+                  {
+                    'id': 'b$i',
+                    'name': 'Service $i',
+                    'frequency': 'once',
+                    'amount': 100,
+                    'due': DateTime.utc(2026, 1, i).toIso8601String(),
+                    if (i == 11) 'pending_id': 'p11',
+                  },
+              ],
+            });
+          }
+          expect(r.method, 'GET');
+          expect(r.url.path, endsWith('payments/p11/review'));
+          reads++;
+          return json({
+            'id': 'p11',
+            'uid': 'u',
+            'bill': 'b11',
+            'account': 'a',
+            'amount': 100,
+            'recipient': 'Utility',
+            'description': 'Review 11',
+            'created': '2026-01-01T00:00:00Z',
+            'status': 'pending',
+          });
+        }),
+      );
+      await api.login('user@example.test', 'ignored');
+      final repo = RemoteRepository(api);
+      final data = await repo.snapshot();
+      expect(data.reserved.minor, 1100);
+      expect(data.safeToSpend.minor, 300);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [financeRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: ActiveBills(data)),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Pay'), findsNWidgets(10));
+      await tester.tap(find.byTooltip('Next bills'));
+      await tester.pumpAndSettle();
+      expect(reads, 0);
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      expect(find.text('Review simulation'), findsOneWidget);
+      expect(reads, 1);
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(reads, 1);
+    },
+  );
+
   test(
     'a reopened cycle does not project an already settled successor',
     () async {

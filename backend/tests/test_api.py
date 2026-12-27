@@ -944,6 +944,11 @@ def test_paged_payments_and_reopened_schedule(user):
     ok(c.post("payments", json=payment))
     before = snapshot()
     assert before["payments"][0]["id"] == "first"
+    lean = ok(c.get("snapshot?compact=true&paged=true&lean=true"))
+    assert not lean["payments"]
+    assert lean["bills"][0]["pending_id"] == "first"
+    assert "uid" not in lean["bills"][0]
+    assert ok(c.get("payments/first/review"))["bill"] == bill
     settled = ok(c.post("payments/first/confirm"))
     assert (
         c.get(
@@ -1007,3 +1012,43 @@ def test_paged_payments_and_reopened_schedule(user):
     ok(c.post("payments/order0/cancel"))
     assert ok(c.get("payments/order0/review"))["status"] == "cancelled"
     assert balance(c, a) == 99500
+
+
+def test_grouped_month_boundaries_and_cross_month_refund(user):
+    from app.ledger import period, shift
+
+    c, _ = user
+    a = account(c, opening=5000)
+    start, _ = period()
+
+    def post(at, amount, kind="expense", **extra):
+        return ok(
+            c.post(
+                "transactions",
+                json=dict(
+                    date=at.isoformat(),
+                    kind=kind,
+                    account=a,
+                    category="Other",
+                    amount=amount,
+                    description="Boundary",
+                    **extra,
+                ),
+            )
+        )
+
+    # A paid schedule selects server reconciliation even for a short ledger.
+    bill = ok(c.post("bills", json=dict(name="Gas", amount=100, due=date())))["id"]
+    ok(c.post(f"bills/{bill}/pay", json=dict(account=a, id="gas")))
+    original = post(shift(start, -3, 1) - timedelta(microseconds=1), 400)
+    for i in range(3):
+        post(shift(start, i - 3, 1), 100 + i)
+    post(start - timedelta(microseconds=1), 50)
+    post(start, 200, "refund", expense=original["id"])
+    post(start, 250, "income")
+    post(start, 100, "income")
+    summary = ok(c.get("snapshot?compact=true&paged=true&lean=true"))["summary"]
+    assert summary["income"] == 350
+    assert [m["Other"] for m in summary["months"]] == [100, 101, 152, -200]
+    assert summary["balances"][a] == 4697
+    assert balance(c, a) == 4697

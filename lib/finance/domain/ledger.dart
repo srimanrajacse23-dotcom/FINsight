@@ -127,6 +127,7 @@ class BillOccurrence {
     this.name = 'Utilities',
     this.frequency = Frequency.once,
     this.hasSuccessor = false,
+    this.pendingId,
     int? anchor,
   }) : anchor = anchor ?? due.toLocal().day {
     if (name.trim().isEmpty) throw ArgumentError('Bill name required');
@@ -141,6 +142,7 @@ class BillOccurrence {
   final String name;
   final Frequency frequency;
   final bool hasSuccessor;
+  final String? pendingId;
   final int anchor;
   BillOccurrence next() {
     final d = due.toLocal();
