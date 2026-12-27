@@ -12,6 +12,7 @@ import '../../../finance/domain/planning.dart';
 import '../../../finance/domain/transactions.dart';
 import '../../../shared/widgets/finsight_section_card.dart';
 import '../pay_screen.dart';
+import '../widgets/payment_history.dart';
 import '../widgets/budget_progress_card.dart';
 import 'editor.dart';
 
@@ -168,12 +169,17 @@ class PlanningSections extends StatelessWidget {
             const Divider(),
           ],
           Text('Bill history', style: Theme.of(context).textTheme.titleMedium),
-          if (!data.plan.payments.any((p) => p.billId != null))
-            const Text('No bill payments yet.'),
-          for (final p in data.plan.payments.where((p) => p.billId != null))
-            Text(
-              '${p.description} · ${formatRupees(p.amount)} · ${p.status == PaymentStatus.successful ? 'Paid' : p.status.name} · ${localDate(p.date)}',
+          PaymentHistory(
+            plan: data.plan,
+            billsOnly: true,
+            tile: (p) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                '${p.description} · ${formatRupees(p.amount)} · ${p.status == PaymentStatus.successful ? 'Paid' : p.status.name} · ${localDate(p.date)}'
+                '${p.due == null ? "" : "\nDue ${localDate(p.due!)} · ${p.frequency!.name}"}',
+              ),
             ),
+          ),
         ],
       ),
     );

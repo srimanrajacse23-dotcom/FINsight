@@ -180,3 +180,41 @@ def search(body: Search, s: Store = Depends()):
     return dict(
         transactions=rows[::-1] if reverse else rows, more=remaining > 0, total=total
     )
+
+
+def payment_revision(s):
+    p = m.payments.c
+    count, updated = s.db.execute(
+        select(func.count(), func.max(p.updated)).where(p.uid == s.uid)
+    ).one()
+    return f"{count}-{updated}"
+
+
+@router.get("/history/payments")
+def payment_history(
+    version: str, offset: int = 0, bills_only: bool = False, s: Store = Depends()
+):
+    require(offset >= 0, "Invalid offset")
+    require(version == payment_revision(s), "Payments changed. Refresh the ledger.")
+    p, b = m.payments.c, m.bills.c
+    query = (
+        s.query(m.payments)
+        .outerjoin(m.bills, and_(b.uid == p.uid, b.id == p.bill))
+        .add_columns(b.due.label("due"), b.frequency.label("frequency"))
+    )
+    if bills_only:
+        query = query.where(p.bill.is_not(None))
+    total = s.db.scalar(
+        query.with_only_columns(func.count(), maintain_column_froms=True)
+    )
+    # Reviews stay reachable even when a newer payment has been completed.
+    rows = (
+        s.db.execute(
+            query.order_by((p.status == "pending").desc(), p.created.desc(), p.id)
+            .offset(offset)
+            .limit(20)
+        )
+        .mappings()
+        .all()
+    )
+    return dict(payments=rows, total=total)

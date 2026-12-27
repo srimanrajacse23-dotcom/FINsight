@@ -2,6 +2,15 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Milestone 13 · Payment history and completed schedules
+
+Connected Pay and Plan request 20 payments per page. Plan filters to bill-linked payments with due dates and frequency. Pending reviews sort first. The initial dashboard keeps active commitments and pending reviews linked to those commitments. Confirmation reads the selected payment status directly. Legacy servers and the demo retain their local lists. No migration is needed.
+
+- Flutter analysis, 123 Flutter tests, both release web builds, Ruff, Alembic check, 31 backend tests and the disposable PostgreSQL recovery drill passed. The Starlette warning remains. Test clients now have isolated rate windows because the combined suite exhausted the login allowance. Production limits are unchanged.
+- Separate visible Chrome testing covered 1200 × 820 and 390 × 844, local HTTPS, refresh rotation, logout, transaction pages 1, 2, 250 and 1, and 42 distinct payments over three pages. After a long pause an expired session returned 401, refreshed and retried successfully. The clean repeat passed without browser errors. Confirming the pending ₹1.50 simulation reduced ₹5,74,209 to ₹5,74,207.50. Plan showed 41 bill payments and the active ₹1,000 Phone commitment. The last bill opened on page three. Disposable databases were removed.
+- The [benchmark](backend/README.md#deep-history-benchmark) measured 323,273 uncompressed bytes with 1,000 extra active schedules. After the 1,000 settlements the legacy response used 625,847 bytes and the paged response used 18,479 bytes with identical balances. The final 20 bill payments remained accessible. Active schedules still grow with the number of commitments. Server reconciliation still scans history.
+- No distribution identity, attached Android hardware, full Xcode or managed staging host was available. Hosted Actions remains inactive pending workflow write access. No release tag.
+
 ## Milestone 12 · Deep search and metadata growth
 
 Connected Personal history now shows the filtered total and supports direct jumps to the first and last pages for results spanning more than two pages. Older servers retain previous and next controls. No migration is required.

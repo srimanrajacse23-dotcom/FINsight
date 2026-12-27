@@ -63,3 +63,14 @@ abstract interface class HistoryRepository {
     String version,
   );
 }
+
+typedef PaymentPage = ({List<Payment> rows, int total});
+
+abstract interface class PaymentHistoryRepository {
+  Future<PaymentPage> paymentPage(
+    String version,
+    int offset, {
+    required bool billsOnly,
+  });
+  Future<PaymentStatus> paymentStatus(String id);
+}

@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from psycopg import sql
 
 
-def seed(app, extra):
+def seed(app, extra, history=False):
     from app.database import engine
     from app.ledger import shift, zone
     from app.models import accounts, transactions
@@ -111,6 +111,23 @@ def seed(app, extra):
             amount=amount,
         )
         post(f"work/{profile}/target", amount=90000)
+    if history:
+        for i in range(41):
+            bill = post(
+                "bills",
+                name=f"Archive bill {i + 1:02}",
+                amount=100,
+                due=shift(first, -i - 1, 1).isoformat(),
+            )
+            post(f"bills/{bill['id']}/pay", account=a, id=f"paid{i}")
+        post(
+            "payments",
+            id="review",
+            account=a,
+            amount=150,
+            recipient="Sample",
+            description="Pending review",
+        )
     post("auth/logout")
     print(
         f"Seeded {len(rows)} Personal transactions and three work profiles.", flush=True
@@ -129,6 +146,11 @@ def main():
         "--measure",
         action="store_true",
         help="Measure deep search and metadata on disposable fixtures, then exit",
+    )
+    parser.add_argument(
+        "--history",
+        action="store_true",
+        help="Add 41 completed bills and one pending review",
     )
     parser.add_argument("--port", type=int, default=8039)
     parser.add_argument(
@@ -174,7 +196,9 @@ def main():
                     engine.dispose()
                 return
             login = Path(tmp) / "login.json"
-            login.write_text(json.dumps(seed(app, 5000 if args.large else 0)))
+            login.write_text(
+                json.dumps(seed(app, 5000 if args.large else 0, args.history))
+            )
             print(f"Open {origin} · Temporary sign-in file {login}", flush=True)
             uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
             engine.dispose()

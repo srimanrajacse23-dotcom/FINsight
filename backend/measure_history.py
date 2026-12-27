@@ -128,3 +128,72 @@ def measure(app, engine, credentials):
                 )
             report(n)
             previous = n
+
+        # Reuse the generated pending payments to settle the generated bills.
+        # This fixture exists only inside the disposable database above.
+        def paged():
+            return client.get("snapshot?compact=true&paged=true").raise_for_status()
+
+        active = paged()
+        if len(active.json()["bills"]) != 1001 or active.json()["payments"]:
+            raise RuntimeError("Active bills or pending payment paging changed")
+        with engine.begin() as db:
+            params = dict(uid=uid, account=account)
+            db.execute(
+                text("""
+                INSERT INTO transactions(uid,id,account,kind,amount,description,merchant,
+                    category,date,source,bill)
+                SELECT uid, 'entry-' || id, :account, 'expense', amount, name, name,
+                    category, now(), 'recurring', id
+                FROM bills WHERE uid=:uid AND id LIKE 'bill%'
+            """),
+                params,
+            )
+            db.execute(
+                text("""
+                UPDATE payments SET status='successful', bill='bill' || substr(id,8),
+                    entry='entry-bill' || substr(id,8), updated=now()
+                WHERE uid=:uid AND id LIKE 'payment%'
+            """),
+                params,
+            )
+            db.execute(
+                text(
+                    "UPDATE bills SET status='paid' WHERE uid=:uid AND id LIKE 'bill%'"
+                ),
+                params,
+            )
+            db.execute(
+                text(
+                    "UPDATE accounts SET balance=balance-100000 WHERE uid=:uid AND id=:account"
+                ),
+                params,
+            )
+        legacy = dashboard()
+        compact = paged()
+        data = compact.json()
+        if (
+            len(data["bills"]) != 1
+            or data["payments"]
+            or data["summary"]["paid"]
+            or data["summary"]["balances"] != legacy.json()["summary"]["balances"]
+        ):
+            raise RuntimeError("Completed schedule paging changed the ledger")
+        last = (
+            client.get(
+                "history/payments",
+                params=dict(
+                    version=data["payment_version"], offset=980, bills_only=True
+                ),
+            )
+            .raise_for_status()
+            .json()
+        )
+        if last["total"] != 1000 or len(last["payments"]) != 20:
+            raise RuntimeError("Missing completed schedules")
+        print(
+            "1000 active, completed legacy, completed paged bytes",
+            len(active.content),
+            len(legacy.content),
+            len(compact.content),
+        )

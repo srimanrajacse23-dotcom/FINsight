@@ -35,7 +35,7 @@ async function measure(browser, origin, login, expected) {
   await page.keyboard.insertText(user.email);
   await page.mouse.click(550,436);
   await page.keyboard.insertText(user.password);
-  const snapshot = page.waitForResponse(r => r.url().endsWith('/snapshot?compact=true') && r.ok());
+  const snapshot = page.waitForResponse(r => r.url().endsWith('/snapshot?compact=true&paged=true') && r.ok());
   const ready = page.waitForResponse(r => new URL(r.url()).pathname.endsWith('/analytics/overview') && r.ok(), {timeout: 90000});
   let peak = initial, samples = 0, done = false;
   const sampling = (async () => {
@@ -81,24 +81,44 @@ async function measure(browser, origin, login, expected) {
       const {transactions, more, total} = await response.json();
       assert.equal(transactions.length, 20);
       assert.equal(more, offset+20 < total);
-      if (term === 'Archive') assert.equal(total, 5000);
+      if (term === 'stress') assert.equal(total, 5000);
       await page.waitForTimeout(650);
       return transactions.map(t => t.id);
     };
     await search(() => page.mouse.click(195, 802), '', 0);
     const first = await search(async () => {
       await page.mouse.click(140, 311);
-      await page.keyboard.insertText('Archive');
-    }, 'Archive', 0);
-    const second = await search(() => page.mouse.click(263, 456), 'Archive', 20);
+      await page.keyboard.insertText('stress');
+    }, 'stress', 0);
+    const second = await search(() => page.mouse.click(263, 456), 'stress', 20);
     assert.ok(second.every(id => !first.includes(id)));
-    const last = await search(() => page.mouse.click(312, 456), 'Archive', 4980);
+    const last = await search(() => page.mouse.click(312, 456), 'stress', 4980);
     const expected = Array.from({length:5000}, (_,i) => 'stress'+i).sort();
     assert.deepEqual(last, expected.slice(-20));
-    const back = await search(() => page.mouse.click(77, 456), 'Archive', 0);
+    const back = await search(() => page.mouse.click(77, 456), 'stress', 0);
     assert.deepEqual(back, first);
     assert.equal(pages, 0);
     console.log('Compact dashboard and mobile pages 1, 2, 250 and 1 passed');
+    if (process.argv.includes('--history')) {
+      const payments = async (x,y,offset) => {
+        const next = page.waitForResponse(r => r.url().includes('/history/payments?') && r.ok());
+        await page.mouse.click(x,y);
+        const response = await next;
+        assert.equal(Number(new URL(response.url()).searchParams.get('offset')),offset);
+        const result = await response.json();
+        assert.equal(result.total,42);
+        await page.waitForTimeout(700);
+        return result.payments;
+      };
+      const pending = await payments(115,802,0);
+      assert.equal(pending[0].status,'pending');
+      const middle = await payments(254,690,20);
+      const end = await payments(254,690,40);
+      assert.equal(end.length,2);
+      assert.equal(new Set([...pending,...middle,...end].map(p=>p.id)).size,42);
+      assert.ok(end.every(p=>p.due && p.frequency && p.status==='successful'));
+      console.log('42 distinct payment records, including a pending review and 41 completed schedules');
+    }
     const logout = page.waitForResponse(r => r.url().endsWith('/auth/logout') && r.ok());
     await page.mouse.click(344, 27);
     await logout;

@@ -126,6 +126,7 @@ class BillOccurrence {
     this.due, {
     this.name = 'Utilities',
     this.frequency = Frequency.once,
+    this.hasSuccessor = false,
     int? anchor,
   }) : anchor = anchor ?? due.toLocal().day {
     if (name.trim().isEmpty) throw ArgumentError('Bill name required');
@@ -139,6 +140,7 @@ class BillOccurrence {
   final DateTime due;
   final String name;
   final Frequency frequency;
+  final bool hasSuccessor;
   final int anchor;
   BillOccurrence next() {
     final d = due.toLocal();
@@ -373,6 +375,7 @@ class FinancialSnapshot {
         // Project remaining cycles until the period ends. Materialised
         // successors are already counted by the outer loop.
         if (b.frequency != Frequency.once &&
+            !b.hasSuccessor &&
             !schedule.containsKey('${b.id}+')) {
           var next = b.next();
           while (next.due.isBefore(period.end)) {

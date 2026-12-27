@@ -26,7 +26,9 @@ Milestone 11 introduces server reconciliation and on-demand Personal search for 
 
 Milestone 12 adds exact history totals, first and last page navigation and repeatable [deep-search and metadata measurements](PROJECT_STATUS.md).
 
-Next, page historical payments and completed schedules while preserving active commitments, review actions and balance calculations. Verify signing and connected releases on target hardware, run the Apple and Android jobs in hosted CI, and rehearse deployment and retention on a managed staging host before tagging.
+Milestone 13 pages payment and bill history, retains active reviews and protects recurring reserves after reversal. See [verification and measured payloads](PROJECT_STATUS.md).
+
+Next, profile server reconciliation and active schedule growth, including workloads with large numbers of pending bill reviews. Verify signing and connected releases on target hardware, run the Apple and Android jobs in hosted CI, and rehearse deployment and retention on a managed staging host before tagging.
 
 Each phase includes tests and a reviewed Git checkpoint. Start integration as soon as each contract is available.
 

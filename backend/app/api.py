@@ -44,16 +44,39 @@ def snapshot_history(offset: int = Query(ge=0), s: Store = Depends()):
 
 
 @router.get("/snapshot")
-def snapshot(s: Store = Depends(), compact: bool = False):
+def snapshot(s: Store = Depends(), compact: bool = False, paged: bool = False):
     start, end = l.period()
     accounts = s.rows(m.accounts)
     bills = s.rows(m.bills, m.bills.c.status != "archived")
     count, version = pages.revision(s)
     activity = (
         pages.compact(s, accounts, bills, start, end, version)
-        if compact and count > 200
+        if (compact and count > 200)
+        or (paged and any(b.status == "paid" for b in bills))
         else ledger_page(s, 0, (count, version))
     )
+    if paged:
+        ids = {b.id for b in bills}
+        bills = [
+            dict(b, has_successor=b.id + "+" in ids)
+            for b in bills
+            if b.status == "active"
+        ]
+        if "summary" in activity:
+            activity["summary"]["paid"] = []
+        activity["payment_version"] = pages.payment_revision(s)
+        pending = m.payments.c
+        payments = s.rows(
+            m.payments,
+            pending.status == "pending",
+            pending.bill.in_(
+                select(m.bills.c.id).where(
+                    m.bills.c.uid == s.uid, m.bills.c.status == "active"
+                )
+            ),
+        )
+    else:
+        payments = s.rows(m.payments)
     policies = [public(p) for p in s.rows(m.policies, m.policies.c.status == "active")]
     visible = {p["id"] for p in policies}
     return dict(
@@ -65,7 +88,7 @@ def snapshot(s: Store = Depends(), compact: bool = False):
         budgets=budget_rows(s),
         bills=bills,
         goals=s.rows(m.goals),
-        payments=s.rows(m.payments),
+        payments=payments,
         policies=policies,
         attachments=list(
             s.db.scalars(

@@ -9,6 +9,8 @@ import '../../finance/state/finance.dart';
 import '../../shared/widgets/financial_view.dart';
 import '../../shared/widgets/finsight_section_card.dart';
 import 'plan/editor.dart';
+import 'widgets/payment_history.dart';
+import '../../finance/domain/repositories.dart';
 import 'transaction_dialog.dart';
 
 const _recipients = ['Garden Cafe', 'City Market', 'Demo recipient'];
@@ -83,7 +85,11 @@ Future<void> paymentFlow(
         .read(transactionCommandsProvider)
         .submit((repo) => repo.resolve(id, cancel: !decision));
     final updated = await container.read(snapshotProvider.future);
-    final status = updated.plan.payments.singleWhere((v) => v.id == id).status;
+    final status = updated.plan.paymentVersion == null
+        ? updated.plan.payments.singleWhere((v) => v.id == id).status
+        : await (container.read(
+            financeRepositoryProvider,
+          ) as PaymentHistoryRepository).paymentStatus(id);
     result = status == PaymentStatus.failed
         ? 'Failed · insufficient funds in ${p.account}'
         : accountName(status.name);
@@ -114,7 +120,6 @@ class PayScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => FinancialView(
     builder: (data, demo) {
-      final payments = data.plan.payments;
       return SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Center(
@@ -177,61 +182,54 @@ class PayScreen extends ConsumerWidget {
                 ),
                 FinsightSectionCard(
                   title: 'Payment history',
-                  child: Column(
-                    children: [
-                      if (payments.isEmpty)
-                        const Text('Your simulated payments will appear here.'),
-                      for (final p in payments)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            '${p.recipient} · ${formatRupees(p.amount)}',
-                          ),
-                          subtitle: Text(
-                            '${p.description}\n${accountName(p.status.name)} · ${p.account} · ${localDate(p.date)}',
-                          ),
-                          trailing: p.status == PaymentStatus.pending
-                              ? TextButton(
-                                  onPressed: () =>
-                                      paymentFlow(context, data, pending: p),
-                                  child: const Text('Review'),
-                                )
-                              : null,
-                          onTap: p.status == PaymentStatus.successful
-                              ? () async {
-                                  final id = p.entryId ?? p.id;
-                                  try {
-                                    final row = data.summary == null
-                                        ? data.history.singleWhere(
-                                            (t) => t.id == id,
-                                          )
-                                        : await ref
-                                              .read(financeRepositoryProvider)
-                                              .transaction(id);
-                                    if (context.mounted) {
-                                      await openTransaction(
-                                        context,
-                                        data,
-                                        row.type,
-                                        record: row,
-                                      );
-                                    }
-                                  } catch (_) {
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                'Cannot load payment details. Try again.',
-                                              ),
-                                            ),
-                                          );
-                                    }
-                                  }
+                  child: PaymentHistory(
+                    plan: data.plan,
+                    tile: (p) => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${p.recipient} · ${formatRupees(p.amount)}'),
+                      subtitle: Text(
+                        '${p.description}\n${accountName(p.status.name)} · ${p.account} · ${localDate(p.date)}',
+                      ),
+                      trailing: p.status == PaymentStatus.pending
+                          ? TextButton(
+                              onPressed: () =>
+                                  paymentFlow(context, data, pending: p),
+                              child: const Text('Review'),
+                            )
+                          : null,
+                      onTap: p.status == PaymentStatus.successful
+                          ? () async {
+                              final id = p.entryId ?? p.id;
+                              try {
+                                final row = data.summary == null
+                                    ? data.history.singleWhere(
+                                        (t) => t.id == id,
+                                      )
+                                    : await ref
+                                          .read(financeRepositoryProvider)
+                                          .transaction(id);
+                                if (context.mounted) {
+                                  await openTransaction(
+                                    context,
+                                    data,
+                                    row.type,
+                                    record: row,
+                                  );
                                 }
-                              : null,
-                        ),
-                    ],
+                              } catch (_) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Cannot load payment details. Try again.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              }
+                            }
+                          : null,
+                    ),
                   ),
                 ),
               ],

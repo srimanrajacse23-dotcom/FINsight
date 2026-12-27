@@ -49,17 +49,17 @@ Use the connected release and the same disposable PostgreSQL setup as the showca
 ```sh
 backend/.venv/bin/python --version
 (cd backend && .venv/bin/python showcase.py --port 8039)
-(cd backend && .venv/bin/python showcase.py --port 8040 --proxy-port 8443 --large)
+(cd backend && .venv/bin/python showcase.py --port 8040 --proxy-port 8443 --large --history)
 tool/stage_local.sh
 ```
 
 The proxy uses the deployment upstream with a temporary loopback certificate. No system trust installation is needed. With Chrome installed and playwright-core available to Node, pass the certificate and the two generated login file paths printed by those processes in this order.
 
 ```sh
-node tool/profile_chrome.cjs "$CERT" "$SMALL_LOGIN" "$LARGE_LOGIN"
+node tool/profile_chrome.cjs "$CERT" "$SMALL_LOGIN" "$LARGE_LOGIN" --history
 ```
 
-The script launches visible Chrome with an exception scoped to the temporary certificate key. It samples JS heap during sign-in until two seconds after analytics loads. It checks snapshot sizes, continuation counts, browser errors, HSTS, refresh cookie attributes, rotation on narrow-screen reload, two disjoint Archive search pages, the exact last 20 IDs on page 250, return to page one and sign-out. The click coordinates assume the default text scale and English layout. Use only the generated credentials. Stop all three terminals with Ctrl+C when done.
+The script launches visible Chrome with an exception scoped to the temporary certificate key. It samples JS heap during sign-in until two seconds after analytics loads. It checks snapshot sizes, continuation counts, browser errors, HSTS, refresh cookie attributes, rotation on narrow-screen reload, two disjoint stress ID search pages, the exact last 20 IDs on page 250, return to page one and sign-out. The history flag checks three payment pages containing 41 completed schedules and one pending review. Use a fresh showcase before manual payment tests. The click coordinates assume the default text scale and English layout. Use only the generated credentials. Stop all three terminals with Ctrl+C when done.
 
 For Android use a disposable emulator with the small showcase running. Replace the serial with the one shown by adb devices.
 

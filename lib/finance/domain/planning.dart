@@ -16,6 +16,8 @@ class Payment {
     this.date, {
     this.billId,
     this.entryId,
+    this.due,
+    this.frequency,
     this.status = PaymentStatus.pending,
   }) {
     if ([id, account, recipient, description].any((s) => s.trim().isEmpty) ||
@@ -23,6 +25,8 @@ class Payment {
       throw ArgumentError('Invalid payment');
     }
   }
+  final DateTime? due;
+  final Frequency? frequency;
   final String id, account, recipient, description;
   final String? billId, entryId;
   final MonetaryAmount amount;
@@ -37,6 +41,8 @@ class Payment {
     date,
     billId: billId,
     entryId: entryId,
+    due: due,
+    frequency: frequency,
     status: value,
   );
 }
@@ -120,10 +126,12 @@ class PlanRecords {
     this.goals = const [],
     this.policies = const [],
     this.payments = const [],
+    this.paymentVersion,
     this.archivedLimits = const [],
   });
   final List<SavingsGoal> goals;
   final List<Policy> policies;
+  final String? paymentVersion;
   final List<Payment> payments;
   final List<ArchivedBudget> archivedLimits;
   MonetaryAmount get earmarked => goals
@@ -137,6 +145,7 @@ class PlanRecords {
   }) => PlanRecords(
     goals: List.unmodifiable(goals ?? this.goals),
     policies: List.unmodifiable(policies ?? this.policies),
+    paymentVersion: paymentVersion,
     payments: List.unmodifiable(payments ?? this.payments),
     archivedLimits: List.unmodifiable(archivedLimits ?? this.archivedLimits),
   );

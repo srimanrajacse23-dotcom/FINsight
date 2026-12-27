@@ -11,7 +11,8 @@ import '../domain/transactions.dart';
 DateTime _instant(String value) => DateTime.parse(value).toUtc();
 String _date(DateTime value) => value.toUtc().toIso8601String();
 
-class RemoteRepository implements FinanceRepository, HistoryRepository {
+class RemoteRepository
+    implements FinanceRepository, HistoryRepository, PaymentHistoryRepository {
   RemoteRepository(this.api)
     : profile = FinancialProfile(
         api.user!['id'],
@@ -98,7 +99,9 @@ class RemoteRepository implements FinanceRepository, HistoryRepository {
   }
 
   Future<FinancialSnapshot> _load(bool compact) async {
-    final data = await api.call(compact ? 'snapshot?compact=true' : 'snapshot');
+    final data = await api.call(
+      compact ? 'snapshot?compact=true&paged=true' : 'snapshot',
+    );
     if (data['uid'] != profile.ownerId) throw StateError('Profile changed');
     final uid = profile.id;
     List<Json> rows(String key) => (data[key] as List).cast<Json>();
@@ -190,9 +193,11 @@ class RemoteRepository implements FinanceRepository, HistoryRepository {
             name: b['name'],
             frequency: Frequency.values.byName(b['frequency']),
             anchor: b['anchor'],
+            hasSuccessor: b['has_successor'] == true,
           ),
       ],
       plan: PlanRecords(
+        paymentVersion: data['payment_version'],
         archivedLimits: [
           for (final b in rows('budgets'))
             if (b['status'] == 'archived')
@@ -213,20 +218,7 @@ class RemoteRepository implements FinanceRepository, HistoryRepository {
               archived: g['status'] == 'archived',
             ),
         ],
-        payments: [
-          for (final p in rows('payments'))
-            Payment(
-              p['id'],
-              names[p['account']]!,
-              p['recipient'],
-              p['description'],
-              MonetaryAmount(p['amount']),
-              _instant(p['created']),
-              billId: p['bill'],
-              status: PaymentStatus.values.byName(p['status']),
-              entryId: p['entry'],
-            ),
-        ],
+        payments: [for (final p in rows('payments')) _payment(p, names)],
         policies: [
           for (final p in rows('policies'))
             Policy(
@@ -364,6 +356,59 @@ class RemoteRepository implements FinanceRepository, HistoryRepository {
       'expiry': _date(p.expiry),
       if (p.image != null) 'image': base64Encode(p.image!),
     });
+  }
+
+  Payment _payment(Json p, Map<String, String> names) {
+    if (p['uid'] != null && p['uid'] != profile.ownerId) {
+      throw StateError('Profile changed');
+    }
+    return Payment(
+      p['id'],
+      names[p['account']]!,
+      p['recipient'],
+      p['description'],
+      MonetaryAmount(p['amount']),
+      _instant(p['created']),
+      billId: p['bill'],
+      status: PaymentStatus.values.byName(p['status']),
+      entryId: p['entry'],
+
+      due: p['due'] == null ? null : _instant(p['due']),
+      frequency: p['frequency'] == null
+          ? null
+          : Frequency.values.byName(p['frequency']),
+    );
+  }
+
+  @override
+  Future<PaymentPage> paymentPage(
+    String version,
+    int offset, {
+    required bool billsOnly,
+  }) async {
+    final names = _names;
+    final path = Uri(
+      path: 'history/payments',
+      queryParameters: {
+        'version': version,
+        'offset': '$offset',
+        'bills_only': '$billsOnly',
+      },
+    );
+    final result = await api.call(path.toString());
+    return (
+      rows: (result['payments'] as List)
+          .cast<Json>()
+          .map((p) => _payment(p, names))
+          .toList(),
+      total: result['total'] as int,
+    );
+  }
+
+  @override
+  Future<PaymentStatus> paymentStatus(String id) async {
+    final row = await api.call('payments/${Uri.encodeComponent(id)}/review');
+    return _payment(row, _names).status;
   }
 
   @override

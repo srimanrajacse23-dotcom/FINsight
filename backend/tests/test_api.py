@@ -915,3 +915,95 @@ def test_limits(monkeypatch):
         assert c.post("auth/erase", json={}).status_code == 401
     assert c.post("auth/erase", json={}).status_code == 429
     assert c.get("auth/me").status_code == 401
+
+
+def test_paged_payments_and_reopened_schedule(user):
+    c, _ = user
+    a = account(c, opening=100000)
+
+    def snapshot():
+        return ok(c.get("snapshot?compact=true&paged=true"))
+
+    def page(version, **params):
+        return ok(c.get("history/payments", params=dict(version=version, **params)))
+
+    bill = ok(
+        c.post(
+            "bills",
+            json=dict(name="Power", amount=500, frequency="monthly", due=date(-40)),
+        )
+    )["id"]
+    payment = dict(
+        account=a,
+        amount=500,
+        recipient="Power",
+        description="Power",
+        bill=bill,
+        id="first",
+    )
+    ok(c.post("payments", json=payment))
+    before = snapshot()
+    assert before["payments"][0]["id"] == "first"
+    settled = ok(c.post("payments/first/confirm"))
+    assert (
+        c.get(
+            "history/payments", params={"version": before["payment_version"]}
+        ).status_code
+        == 409
+    )
+    second = bill + "+"
+    ok(c.post(f"bills/{second}/pay", json=dict(account=a, id="next")))
+    view = snapshot()
+    assert [b["id"] for b in view["bills"]] == [bill + "++"]
+    assert view["summary"]["paid"] == [] and not view["payments"]
+    assert view["summary"]["balances"][a] == 99000
+    assert len(ok(c.get("snapshot"))["payments"]) == 2
+    ok(c.post(f"transactions/{settled['entry']}/reverse?revision=0"))
+    for i in range(21):
+        ok(
+            c.post(
+                "payments",
+                json=dict(
+                    account=a,
+                    amount=100,
+                    recipient="Cafe",
+                    description="Tea",
+                    id=f"order{i}",
+                ),
+            )
+        )
+    view = snapshot()
+    assert not view["payments"]
+    assert next(b for b in view["bills"] if b["id"] == bill)["has_successor"]
+    assert view["summary"]["balances"][a] == 99500
+    version = view["payment_version"]
+    first = page(version)
+    last = page(version, offset=20)
+    assert (
+        first["total"] == 23
+        and len(first["payments"]) == 20
+        and len(last["payments"]) == 3
+    )
+    assert len({p["id"] for p in first["payments"] + last["payments"]}) == 23
+    assert last["payments"][0]["status"] == "pending"
+    scheduled = page(version, bills_only=True)
+    assert scheduled["total"] == 2
+    assert {p["status"] for p in scheduled["payments"]} == {"successful", "reversed"}
+    assert all(p["frequency"] == "monthly" and p["due"] for p in scheduled["payments"])
+    other = client()
+    login(other, register(other))
+    empty = ok(other.get("snapshot?paged=true"))
+    assert (
+        ok(
+            other.get("history/payments", params=dict(version=empty["payment_version"]))
+        )["total"]
+        == 0
+    )
+    assert other.get("payments/first/review").status_code == 404
+    assert (
+        c.get("history/payments", params=dict(version=version, offset=-1)).status_code
+        == 409
+    )
+    ok(c.post("payments/order0/cancel"))
+    assert ok(c.get("payments/order0/review"))["status"] == "cancelled"
+    assert balance(c, a) == 99500

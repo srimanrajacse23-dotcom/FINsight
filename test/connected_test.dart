@@ -16,6 +16,8 @@ import 'package:finsight/finance/domain/ledger.dart';
 import 'package:finsight/finance/domain/insights.dart';
 import 'package:finsight/features/personal/widgets/history_page.dart';
 import 'package:finsight/finance/state/finance.dart';
+import 'package:finsight/features/personal/widgets/payment_history.dart';
+import 'package:finsight/finance/domain/planning.dart';
 
 class MemoryCredentials implements Credentials {
   String? value;
@@ -70,6 +72,114 @@ Json snapshot() => {
 };
 
 void main() {
+  test(
+    'a reopened cycle does not project an already settled successor',
+    () async {
+      final api = ApiClient(
+        'https://example.test',
+        client: MockClient((r) async {
+          if (r.url.path.endsWith('login')) return tokens('ok');
+          expect(r.url.queryParameters['paged'], 'true');
+          return json({
+            ...snapshot(),
+            'payment_version': 'v1',
+            'bills': [
+              {
+                'id': 'rent',
+                'name': 'Rent',
+                'amount': 300,
+                'due': '2025-12-05T00:00:00Z',
+                'frequency': 'monthly',
+                'anchor': 5,
+                'has_successor': true,
+              },
+              {
+                'id': 'rent++',
+                'name': 'Rent',
+                'amount': 300,
+                'due': '2026-02-05T00:00:00Z',
+                'frequency': 'monthly',
+                'anchor': 5,
+              },
+            ],
+          });
+        }),
+      );
+      await api.login('user@example.test', 'ignored');
+      final data = await RemoteRepository(api).snapshot();
+      expect(data.upcoming.length, 2);
+      expect(data.reserved.minor, 300);
+      expect(data.safeToSpend.minor, 1100);
+    },
+  );
+
+  testWidgets(
+    'payment history reads a second page and refreshes on version change',
+    (tester) async {
+      final offsets = <int>[];
+      final api = ApiClient(
+        'https://example.test',
+        client: MockClient((r) async {
+          if (r.url.path.endsWith('login')) return tokens('ok');
+          if (r.url.path.endsWith('snapshot')) {
+            return json({...snapshot(), 'payment_version': 'v1'});
+          }
+          final q = r.url.queryParameters;
+          expect(q['bills_only'], 'true');
+          final offset = int.parse(q['offset']!);
+          offsets.add(offset);
+          return json({
+            'total': 21,
+            'payments': [
+              for (var i = offset; i < offset + 20 && i < 21; i++)
+                {
+                  'uid': 'u',
+                  'id': 'p$i',
+                  'account': 'a',
+                  'amount': 100,
+                  'description': 'Bill $i',
+                  'recipient': 'Utility',
+                  'created': '2026-01-01T00:00:00Z',
+                  'status': 'successful',
+                  'bill': 'b$i',
+                  'due': '2026-01-02T00:00:00Z',
+                  'frequency': 'monthly',
+                },
+            ],
+          });
+        }),
+      );
+      await api.login('user@example.test', 'ignored');
+      final repo = RemoteRepository(api);
+      final data = await repo.snapshot();
+      expect(data.plan.payments, isEmpty);
+      Widget view(PlanRecords plan) => ProviderScope(
+        overrides: [financeRepositoryProvider.overrideWithValue(repo)],
+        child: MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: PaymentHistory(
+                plan: plan,
+                billsOnly: true,
+                tile: (p) => Text('${p.description} ${p.frequency!.name}'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(view(data.plan));
+      await tester.pumpAndSettle();
+      expect(find.text('1–20 of 21'), findsOneWidget);
+      await tester.tap(find.byTooltip('Next payments'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bill 20 monthly'), findsOneWidget);
+      expect(find.text('Bill 0 monthly'), findsNothing);
+      await tester.pumpWidget(view(const PlanRecords(paymentVersion: 'v2')));
+      await tester.pumpAndSettle();
+      expect(offsets, [0, 20, 0]);
+    },
+  );
+
   testWidgets(
     'compact ledger uses full totals and requests only the selected page',
     (tester) async {
