@@ -34,6 +34,8 @@ Milestone 15 adds server-side schedule pages, a whole-ledger reserve and concurr
 
 Milestone 16 adds hosted readiness and response controls, a service template, HTTPS checks and a connected Android preview build. Local qualification passed. Hosted and device qualification remain open.
 
+The [pre-qualification product update](IMPROVEMENTS.md) adds the Personal planning tools and work registers, statement handling, account controls and evidence links. The guide separates tested functionality from partial workflows and remaining proposals.
+
 Milestone 17 targets final regression and demonstration. Before tagging, verify distribution signing and connected releases on target hardware, run hosted CI including Apple and Android jobs, and rehearse deployment and retention on a managed staging host.
 
 Each phase includes tests and a reviewed Git checkpoint. Start integration as soon as each contract is available.

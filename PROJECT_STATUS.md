@@ -2,6 +2,16 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Pre-qualification update · Planning, evidence and account controls
+
+Backend `c3fb586` and Flutter `4be1a79` extend Personal and all three work profiles. Upgrade to schema 1217 before starting the connected build. See the [demonstration, verification results and remaining proposals](IMPROVEMENTS.md).
+
+Flutter analysis passed and 132 Flutter tests and 40 backend tests passed. The backend still reports a Starlette deprecation warning. Both web releases and a disposable Android arm64 preview built. The signature verified. Ruff, Alembic, recovery and local HTTPS checks passed.
+
+In the final separate Chrome run the small HTTP and large HTTPS dashboards each retained approximately 20.9 MiB of JavaScript heap after collection. Peaks sampled during sign-in were 23.7 and 23.9 MiB. No full transaction continuation was requested. These samples exclude GPU, native memory and unsampled peaks. Schedule paging still reduced the 1,001-bill fixture from 323,273 bytes to 19,762 bytes.
+
+The disposable Chrome fixture showed ₹19,750 in current spending. The Coach follow-up returned ₹21,850 for the prior month, matching the seven-entry export preview. Importing a single ₹12.34 expense twice changed the displayed count from 5,146 to 5,147 only once. All disposable showcase databases were removed after testing. The connected service returned ready. Distribution and final release qualification remain open.
+
 ## Milestones 15 and 16 · Schedule paging and release preparation
 
 The connected dashboard requests ten active bills at a time. With 1,001 active bills and no linked reviews, the synthetic snapshot fell from 323,273 bytes for the original paged payment endpoint (173,119 with the lean option) to 19,762 with schedule paging. Server reserve calculation still reads the schedule set. This measures response size, not constant-time query performance.

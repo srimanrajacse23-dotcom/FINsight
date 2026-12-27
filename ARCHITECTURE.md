@@ -197,3 +197,35 @@ The lean response omits owner identifiers, database timestamps, category and sta
 With both paged and schedules enabled, the snapshot returns an owner-scoped count, reserve in paise and version alongside ten active bills ordered by due instant and ID. The server and analytics use the same calendar projection. An existing paid successor stops projection of the reopened predecessor. The full snapshot and offline fixtures retain client-side calculation.
 
 GET /api/v1/history/schedules takes version and offset. The version covers the local accounting month and bill and payment counts and latest update times. A mismatch returns 409 and Flutter refreshes the snapshot. Page reads never settle bills. Under the owner's write lock a second pending review or competing bill edit is rejected. Repeating confirmation returns the recorded outcome.
+
+## Planning records and statement integrity
+
+The authenticated provider scope owns repositories. The planning provider reads one profile at a time and disposes unused results. The UI calls a command only after a user action. The backend derives ownership from the session and holds a user row lock across a write. All four profiles keep their established navigation.
+
+```mermaid
+flowchart LR
+  Screen[Flutter screen] --> State[Riverpod scope]
+  State --> Repo[Repository]
+  Repo --> API[FastAPI session and owner checks]
+  API --> Personal[Personal ledger]
+  API --> Plan[Planning register]
+  Plan -->|Work cash event in same transaction| Work[Work ledger]
+  Personal --> Facts[Aggregates and forecast evaluation]
+  Facts --> Coach[Calculated Coach answer]
+  Facts -->|Optional summary labels| Model[Local Ollama]
+  Model -->|Validated topic and perspective| Coach
+```
+
+Revision 1217 stores an ordered series of actions keyed by owner and command ID with a unique per-profile sequence. Reusing an ID with a different action, profile or payload fails. Reads fold up to 5,000 actions per profile, return the latest 30 activity entries and retain up to 24 valuations in the view. This bounded register needs pagination or a materialised projection before increasing that limit. Owner erasure includes the plans table.
+
+- Personal cash comes from the ledger. Net worth adds the most recently entered other assets and subtracts entered debts. A changed cash total invalidates a pending valuation. Goal reserves already belong to cash. Simulated gold, claim decisions, scenario comparisons and loan projections leave cash unchanged.
+- Gold uses integer milligrams, paise per gram and half-up rounding. A sale removes proportional carrying cost and records the realised difference. The most recent trade or entered price supplies the valuation. No price feed or broker is connected.
+- A work invoice, payable or project starts as a planning record. A settlement or expense writes its work entry in the same commit. Product sales reduce units and record one Merchant sale. Cost uses the product's initial unit cost. Gross margin precedes returns. Cash refunds do not automatically return units to stock.
+- Personal CSV references are scoped to an account. A two-way split produces two separately correctable expenses. Both use the atomic batch endpoint. Any conflicting ID, invalid entry or failed ownership check aborts the batch. A lost acknowledgement for a single manual entry triggers a read by the original ID and comparison with the submitted facts.
+- Reconciliation starts with the opening balance. Posted transactions through the end of the selected Asia/Kolkata day count with direction, including both sides of transfers on their respective accounts. Report ranges instead omit transfers and treat refunds on the refund date as expense offsets. The CSV writer escapes quotes and guards formula-leading values. Browser printing builds text nodes.
+
+### Evidence and forecast evaluation
+
+Simple income, spending and category questions return inclusive India dates and an optional category. The client opens those records in the report viewer. Records are live and can change after a correction. Local interpretation remains optional. The display cover removes the screen from focus and accessibility until reveal. It provides visual privacy only. Anyone can reveal it.
+
+The day-15 backtest adds damped trend and a fixed-seed random forest classifier when six prior training examples exist. It splits training tails around their median and uses the median of the predicted band in integer paise. Each fold takes its features and labels from information available by the cutoff. Compare errors on common folds. Live estimates still use the established rolling method.

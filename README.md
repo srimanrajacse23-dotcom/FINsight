@@ -10,9 +10,18 @@ Follow the [backend setup, database and test guide](backend/README.md) for first
 
 Build from the project root with `flutter build web --release --dart-define=BACKEND=true --no-web-resources-cdn --output=build/connected`. Serve that directory through FastAPI on the same origin. View the [API explorer](http://127.0.0.1:8018/docs) and [engineering results](PROJECT_STATUS.md).
 
+## Planning and reporting update
+
+Upgrade to Alembic head 1217 and rebuild before using the connected app. The [demonstration and verification guide](IMPROVEMENTS.md) covers the tested paths and the remaining roadmap.
+
+- **Personal Home** opens the Safe to spend calculation and review list. From an account, use **Check statement** to compare a daily closing balance.
+- **Track** imports a statement from the upload icon. Use **Reports & analytics** to select a period, inspect a category and export CSV or print in the browser. **Coach** opens supporting records for simple ledger questions.
+- **Plan** includes net worth, loan instalments, virtual gold, budget reuse, goal pacing, schedule controls and insurance claims. Other profiles have their own Plan registers for invoices, projects and stock.
+- **Account settings** offers display name, password, active sessions, motion controls and a visual cover. Continue using fictional information.
+
 ## Milestone 08 · Release qualification
 
-In connected mode, Track pages through work activity in groups of 20. Merchant Pay uses the same pages to locate refundable sales. Personal downloads transaction pages for reconciliation and fetches policy images only on **View attachment**.
+In connected mode, Track pages through work activity in groups of 20. Merchant Pay also searches refundable sales by reference, date or label. Personal downloads transaction pages for reconciliation and fetches policy images only on **View attachment**.
 
 **Account settings** beside Switch profile permanently erases the signed-in account and its four profiles after password verification and typed confirmation. Existing backup copies may remain. Use disposable accounts. See [qualification results and limits](PROJECT_STATUS.md) and the [recovery drill](backend/README.md#release-qualification).
 
