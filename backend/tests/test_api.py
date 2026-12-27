@@ -1403,3 +1403,149 @@ def test_transfer_replay_and_available_funds(user):
     entry(c, b, 100, "income")
     ok(c.post("transactions/move/reverse?revision=0"))
     assert (balance(c, a), balance(c, b)) == (500, 0)
+
+
+def test_qr_wallet(user):
+    c, cred = user
+    a = account(c, opening=50000)
+    receiver = client()
+    login(receiver, register(receiver))
+    b = account(receiver)
+
+    def generate(**kw):
+        return ok(receiver.post("wallet/receive", json=dict(note="Test", **kw)))
+
+    code = generate(account=b, profile="personal", amount=3000)
+    for invalid in [
+        "upi://pay",
+        "http://example.org",
+        code["code"] + "0",
+        code["code"].replace(":INR:", ":USD:"),
+    ]:
+        assert c.post("wallet/lookup", json=dict(code=invalid)).status_code == 409
+    public = ok(c.post("wallet/lookup", json=dict(code=code["code"])))
+    assert public["amount"] == 3000 and "account" not in public and "uid" not in public
+    assert (
+        receiver.post("wallet/lookup", json=dict(code=code["code"])).status_code == 409
+    )
+    saved = dict(handle=code["handle"], label="Sam", action="favourite")
+    ok(c.post("wallet/contact", json=saved))
+    assert ok(c.get("wallet/home"))["contacts"][0]["favourite"]
+    assert not ok(receiver.get("wallet/home"))["contacts"]
+    order = dict(kind="recipient", account=a, code=code["code"], amount=3000, id="qr1")
+    assert c.post("wallet/review", json=dict(order, amount=1)).status_code == 409
+    for key in ["qr1", "qr2"]:
+        ok(c.post("wallet/review", json=dict(order, id=key)))
+    assert balance(c, a) == 50000 and balance(receiver, b) == 0
+    second = client()
+    login(second, cred)
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(lambda x: x.post("payments/qr1/confirm"), [c, second]))
+    assert all(ok(r)["status"] == "successful" for r in results)
+    assert c.post("payments/qr2/confirm").status_code == 409
+    assert balance(c, a) == 47000 and balance(receiver, b) == 3000
+    receipt = ok(c.get("wallet/receipt/qr1"))
+    assert [r["status"] for r in receipt["timeline"]] == ["pending", "successful"]
+    assert receiver.get("wallet/receipt/qr1").status_code == 404
+    assert (
+        c.post("transactions/" + receipt["entry"] + "/reverse?revision=0").status_code
+        == 409
+    )
+    assert ok(c.get("wallet/home"))["recent"][0]["count"] == 1
+    ok(c.post("wallet/contact", json=dict(saved, action="remove")))
+    merchant = generate(profile="merchant")
+    ok(c.post("wallet/review", json=dict(order, id="store", code=merchant["code"])))
+    ok(c.post("payments/store/confirm"))
+    assert ok(receiver.get("work/merchant"))["daily"] == 3000
+    assert balance(receiver, b) == 3000
+
+
+def test_recharges_and_bills(user):
+    c, _ = user
+    a = account(c, opening=22000)
+    order = dict(
+        kind="recharge",
+        account=a,
+        id="phone",
+        customer="9999999999",
+        provider="Vi",
+        service="Prepaid",
+        plan="Starter",
+        amount=19900,
+    )
+    for changes in [dict(amount=10), dict(provider="unknown"), dict(customer="123")]:
+        assert c.post("wallet/review", json=order | changes).status_code == 409
+    ok(c.post("wallet/review", json=order))
+    ok(c.post("payments/phone/confirm"))
+    assert balance(c, a) == 2100
+    assert len(ok(c.get("wallet/history?term=Vi&status=successful"))["items"]) == 1
+    bill = dict(
+        kind="bill",
+        id="power",
+        account=a,
+        provider="Electricity",
+        amount=3000,
+        customer="AC-1",
+        due=date(1),
+    )
+    ok(c.post("wallet/review", json=bill))
+    ok(c.post("wallet/review", json=bill))
+    assert ok(c.post("payments/power/confirm"))["status"] == "failed"
+    assert balance(c, a) == 2100
+    assert len(ok(c.get("schedule/calendar"))["bills"]) == 1
+
+
+def test_wallet_expiry_contact_and_competing_payers(user, monkeypatch):
+    from app import wallet
+
+    payer, _ = user
+    payee = client()
+    login(payee, register(payee))
+    b = account(payee)
+    a = account(payer, opening=501)
+    request = ok(
+        payee.post(
+            "wallet/receive",
+            json=dict(profile="personal", account=b, note="Movie", hours=1),
+        )
+    )
+    body = dict(
+        kind="recipient", code=request["code"], amount=500, id="expired", account=a
+    )
+    ok(payer.post("wallet/review", json=body))
+    with monkeypatch.context() as patch:
+        later = datetime.now(UTC) + timedelta(hours=2)
+        patch.setattr(wallet, "now", lambda: later)
+        assert payer.post("payments/expired/confirm").status_code == 409
+    assert balance(payer, a) == 501
+    ok(payer.post("payments/expired/cancel"))
+    other = client()
+    login(other, register(other))
+    d = account(other, opening=501)
+    for x, k in [(payer, a), (other, d)]:
+        ok(x.post("wallet/review", json=dict(body, id="race", account=k)))
+    with ThreadPoolExecutor(2) as pool:
+        results = list(
+            pool.map(lambda x: x.post("payments/race/confirm"), [payer, other])
+        )
+    assert sum(r.status_code == 200 for r in results) == 1
+    assert balance(payee, b) == 500
+    assert balance(other, d) + balance(payer, a) == 502
+    receipts = ok(payee.get("wallet/incoming/personal"))["items"]
+    assert len(receipts) == 1 and receipts[0]["amount"] == 500
+    assert not ok(payee.get("wallet/incoming/merchant"))["items"]
+    assert not ok(other.get("wallet/incoming/personal"))["items"]
+    assert (
+        payee.post(
+            "transactions/" + receipts[0]["entry"] + "/reverse?revision=0"
+        ).status_code
+        == 409
+    )
+    ok(
+        payer.post(
+            "wallet/review",
+            json=dict(body, id="byid", amount=1, code=request["handle"]),
+        )
+    )
+    ok(payer.post("payments/byid/confirm"))
+    assert balance(payee, b) == 501

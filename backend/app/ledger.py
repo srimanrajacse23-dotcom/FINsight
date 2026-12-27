@@ -2,9 +2,10 @@ from calendar import monthrange
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
-from .models import accounts, bills, goals, payments
+from .models import accounts, bills, goals, payments, wallet
 from .models import transactions as tx
 from .repository import new_id, now, require
+from .wallet import events, intent, settle
 
 zone = ZoneInfo("Asia/Kolkata")
 
@@ -88,6 +89,15 @@ def change(s, key, revision, body=None):
         not s.rows(tx, tx.c.expense == key, tx.c.status == "posted"),
         "Reverse refunds first",
     )
+    if row.source == "payment":
+        require(
+            not s.rows(
+                wallet,
+                wallet.c.kind == "received",
+                wallet.c.details["entry"].astext == key,
+            ),
+            "Received transfers cannot be reversed independently.",
+        )
     s.active(accounts, row.account)
     if row.destination:
         target = s.active(accounts, row.destination)
@@ -107,7 +117,13 @@ def change(s, key, revision, body=None):
     if row.bill:
         s.update(bills, row.bill, status="active")
     for p in s.rows(payments, payments.c.entry == key):
-        s.update(payments, p.id, status="reversed")
+        require(
+            not s.rows(
+                wallet, wallet.c.kind == "sent", wallet.c.details["id"].astext == p.id
+            ),
+            "Settled recipient payments cannot be reversed independently.",
+        )
+        transition(s, p.id, "reversed")
     return s.update(tx, key, status="reversed", revision=revision + 1)
 
 
@@ -131,7 +147,15 @@ def review(s, v):
         b = s.active(bills, v["bill"])
         verify_no_review(s, b.id)
         require(b.amount == v["amount"])
-    return s.add(payments, **v)
+    row = s.add(payments, **v)
+    events(s, "audit", id=row.id, status="pending", amount=row.amount)
+    return row
+
+
+def transition(s, key, status, **values):
+    row = s.update(payments, key, status=status, **values)
+    events(s, "audit", id=key, status=status, amount=row.amount, entry=row.entry)
+    return row
 
 
 def successor(s, b):
@@ -162,13 +186,16 @@ def resolve(s, key, cancel=False):
     if p.status != "pending":
         return p
     if cancel:
-        return s.update(payments, key, status="cancelled")
+        return transition(s, key, "cancelled")
     account = s.active(accounts, p.account)
     b = s.one(bills, p.bill) if p.bill else None
     if account.balance < p.amount or (
         b and (b.status != "active" or b.amount != p.amount)
     ):
-        return s.update(payments, key, status="failed")
+        return transition(s, key, "failed")
+    order = intent(s, key)
+    if order:
+        settle(s, p, order)
     entry = s.add(
         tx,
         account=p.account,
@@ -178,14 +205,18 @@ def resolve(s, key, cancel=False):
         bill=p.bill,
         description=p.description,
         merchant=p.recipient,
-        category=b.category if b else "Other",
+        category=b.category
+        if b
+        else "Recharge"
+        if order and order.details["order"]["kind"] == "recharge"
+        else "Other",
         source="recurring" if b else "payment",
     )
     adjust(s, entry)
     if b:
         s.update(bills, b.id, status="paid")
         successor(s, b)
-    return s.update(payments, key, status="successful", entry=entry.id)
+    return transition(s, key, "successful", entry=entry.id)
 
 
 def contribute(s, key, amount):

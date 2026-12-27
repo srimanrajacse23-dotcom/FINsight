@@ -228,3 +228,6 @@ plans = owned(
 )
 Index("payment_review", payments.c.uid, payments.c.bill, payments.c.status)
 Index("scheduled_date", bills.c.uid, bills.c.status, bills.c.due, bills.c.id)
+
+wallet = owned("wallet", col("kind"), col("details", JSONB), UniqueConstraint("id"))
+Index("wallet_owner_kind", wallet.c.uid, wallet.c.kind, wallet.c.created)

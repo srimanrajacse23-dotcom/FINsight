@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
 
-from . import api, auth, planner, work
+from . import api, auth, planner, wallet, work
 from .database import engine
 from .documents import limit
 from .intelligence.api import router as intelligence
@@ -52,6 +52,7 @@ for routes in (
     history,
     work.router,
     planner.router,
+    wallet.router,
 ):
     app.include_router(routes, prefix="/api/v1")
 
@@ -101,7 +102,7 @@ async def response_policy(request: Request, call_next):
     response.headers["Content-Security-Policy"] = (
         "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
     )
-    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=()"
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -142,7 +143,7 @@ def ready():
                 .scalars()
                 .all()
             )
-        if revisions == ["1217"] and (
+        if revisions == ["1218"] and (
             not hosted or os.access(journal_root(), os.W_OK | os.X_OK)
         ):
             return {"status": "ready"}
