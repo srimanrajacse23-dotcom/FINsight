@@ -78,7 +78,23 @@ async def security(request: Request, call_next):
             + 16384
         ):
             return JSONResponse({"detail": "Invalid body size"}, 413)
-    response = await call_next(request)
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def response_policy(request: Request, call_next):
+    if (
+        hosted
+        and request.headers.get("host", "").lower()
+        != urlsplit(os.environ["WEB_ORIGIN"]).netloc.lower()
+    ):
+        response = JSONResponse({"detail": "Invalid host"}, 400)
+    else:
+        response = await call_next(request)
+    response.headers["Content-Security-Policy"] = (
+        "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+    )
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -108,6 +124,24 @@ async def database_problem(request, exc):
     if isinstance(exc, (IntegrityError, DataError)):
         return JSONResponse({"detail": "Duplicate or invalid record"}, 409)
     return JSONResponse({"detail": "Database unavailable"}, 503)
+
+
+@app.get("/ready")
+def ready():
+    try:
+        with engine.connect() as db:
+            revisions = (
+                db.execute(text("select version_num from alembic_version"))
+                .scalars()
+                .all()
+            )
+        if revisions == ["1207"] and (
+            not hosted or os.access(journal_root(), os.W_OK | os.X_OK)
+        ):
+            return {"status": "ready"}
+    except (SQLAlchemyError, OSError, RuntimeError):
+        pass
+    return JSONResponse({"status": "unavailable"}, 503)
 
 
 @app.get("/health")

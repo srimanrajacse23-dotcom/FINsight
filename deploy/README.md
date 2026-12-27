@@ -75,3 +75,11 @@ Sign in with the small fixture, stop and reopen the app to check session restora
 ## Active review rehearsal
 
 From the activated backend, run `python showcase.py --large --reviews --port 8042` and use the printed temporary sign-in file at http://127.0.0.1:8042. The fixture adds twenty linked pending payments and retains the original Phone bill. In Pay move to the second group of bills, open Service 11 and check the account and ₹1.00 amount. Dismiss to keep it pending or confirm the simulation. After confirmation expect twenty active bills and a ₹1.00 reduction in balance. Stop the fixture with Ctrl+C.
+
+## Milestone 16 staging checks
+
+Install finsight.service alongside the backup units on Linux. Supply the hosted settings above in a root-only /etc/finsight/web.env and set ERASURE_DIR=/var/lib/finsight/erasure. Create that directory owned by finsight with mode 0700 on storage independent of the database. Publish only Caddy. Preserve the public Host header and use a canonical origin without an explicit default port. The service binds loopback on port 8018.
+
+After migration and startup run `tool/verify_staging.sh https://your-staging-host`. For the local proxy pass https://127.0.0.1:8443 and the printed temporary certificate path as the second argument. The probe checks readiness, security headers and rejection of a foreign origin. Readiness requires schema head 1207 and hosted journal access. Update the expected revision with the next migration. Keep traffic off a failed candidate and restore the previous compatible release.
+
+Use `tool/android_preview.sh --connected https://your-staging-host` with a publicly trusted test endpoint for the disposable arm64 preview. The workflow template uses example.invalid only for compilation and signature verification. Do not distribute this build as a store release.

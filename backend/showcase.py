@@ -26,7 +26,9 @@ def seed(app, extra, history=False, reviews=False):
 
     creds = dict(email="demo@example.com", password=secrets.token_urlsafe(18))
     c = TestClient(
-        app, base_url="http://127.0.0.1/api/v1/", headers={"x-client": "native"}
+        app,
+        base_url=os.getenv("WEB_ORIGIN", "http://127.0.0.1") + "/api/v1/",
+        headers={"x-client": "native"},
     )
 
     def post(path, **values):

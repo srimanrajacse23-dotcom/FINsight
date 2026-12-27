@@ -68,6 +68,7 @@ jobs:
       - run: |
           flutter pub get --enforce-lockfile
           flutter build apk --debug --dart-define=BACKEND=true --dart-define=API_URL=http://127.0.0.1:8039
+          tool/android_preview.sh --connected https://example.invalid
   apple-compile:
     runs-on: macos-latest
     steps:

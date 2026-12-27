@@ -2,6 +2,16 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Milestones 15 and 16 · Schedule paging and release preparation
+
+The connected dashboard requests ten active bills at a time. With 1,001 active bills and no linked reviews, the synthetic snapshot fell from 323,273 bytes for the original paged payment endpoint (173,119 with the lean option) to 19,762 with schedule paging. Server reserve calculation still reads the schedule set. This measures response size, not constant-time query performance.
+
+Flutter analysis passed, 125 Flutter tests and 34 PostgreSQL backend tests passed. The backend emitted one Starlette test client deprecation warning. Tests covered concurrent review creation and confirmation in two authenticated sessions, stale page rejection, and agreement between analytics and the snapshot after a reversal. Alembic reported no drift. The recovery drill restored 12,500 paise, replayed erasure and expired an aged archive.
+
+Both web release builds succeeded. Separate Chrome windows exercised local HTTP and Caddy HTTPS, mobile transaction pages 1, 2, 250 and back, 42 payment rows, refresh rotation and logout. In the 21-bill fixture, confirming the second page's Service 11 simulation reduced the daily balance by one rupee and left 20 unpaid bills.
+
+Android arm64 connected release packaging and APK signature verification passed with a disposable key and example.invalid. No live endpoint or store signing was exercised. Hosted CI is still a template pending workflow permission. Apple builds, physical hardware, systemd deployment and managed staging retention remain unverified. No release tag.
+
 ## Milestone 14 · Reconciliation and active reviews
 
 PostgreSQL groups posted movements and monthly spending. The dashboard keeps every active schedule for reserve calculations, displays ten at a time and loads a linked review on demand. Legacy snapshot options remain available. No migration is required.

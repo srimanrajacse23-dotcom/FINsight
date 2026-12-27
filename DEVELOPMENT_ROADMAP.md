@@ -30,7 +30,11 @@ Milestone 13 pages payment and bill history, retains active reviews and protects
 
 Milestone 14 profiles server reconciliation and pending-review growth, groups ledger movements in PostgreSQL and fetches payment details on demand. See [measurements and release limits](PROJECT_STATUS.md).
 
-Next, evaluate server-side schedule paging against the existing reserve calculation and test concurrent review changes across devices. Verify signing and connected releases on target hardware, run the Apple and Android jobs in hosted CI, and rehearse deployment and retention on a managed staging host before tagging.
+Milestone 15 adds server-side schedule pages, a whole-ledger reserve and concurrent review checks.
+
+Milestone 16 adds hosted readiness and response controls, a service template, HTTPS checks and a connected Android preview build. Local qualification passed. Hosted and device qualification remain open.
+
+Milestone 17 targets final regression and demonstration. Before tagging, verify distribution signing and connected releases on target hardware, run hosted CI including Apple and Android jobs, and rehearse deployment and retention on a managed staging host.
 
 Each phase includes tests and a reviewed Git checkpoint. Start integration as soon as each contract is available.
 

@@ -39,3 +39,24 @@ def test_expiry_refuses_damaged_journal(tmp_path):
 
     with pytest.raises(RuntimeError):
         expire(tmp_path, datetime.now(timezone.utc), "*" * 32)
+
+
+def test_hosted_readiness(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app import main
+
+    monkeypatch.setattr(main, "hosted", True)
+    monkeypatch.setenv("WEB_ORIGIN", "https://example.test")
+    monkeypatch.setenv("ERASURE_DIR", str(tmp_path))
+    with TestClient(main.app, base_url="https://example.test") as c:
+        assert c.get("/ready").json() == {"status": "ready"}
+        assert c.get("/ready", headers={"host": "wrong.test"}).status_code == 400
+        blocked = c.post(
+            "/api/v1/auth/login", headers={"origin": "https://wrong.test"}, json={}
+        )
+        assert blocked.status_code == 403
+        assert blocked.headers["Cache-Control"] == "no-store"
+        assert "frame-ancestors 'none'" in blocked.headers["Content-Security-Policy"]
+        tmp_path.chmod(0o755)
+        assert c.get("/ready").status_code == 503
