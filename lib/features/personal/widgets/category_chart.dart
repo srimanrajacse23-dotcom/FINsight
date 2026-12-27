@@ -16,7 +16,8 @@ const _palette = [
 ];
 
 class CategoryChart extends StatelessWidget {
-  const CategoryChart(this.categories, {super.key});
+  const CategoryChart(this.categories, {this.open, super.key});
+  final ValueChanged<String>? open;
   final List<MapEntry<String, MonetaryAmount>> categories;
   @override
   Widget build(BuildContext context) {
@@ -40,7 +41,17 @@ class CategoryChart extends StatelessWidget {
                     color: _palette[i % _palette.length],
                   ),
                 ),
-              Expanded(child: Text('${c.key} · ${formatRupees(c.value)}')),
+              Expanded(
+                child: open == null
+                    ? Text('${c.key} · ${formatRupees(c.value)}')
+                    : TextButton(
+                        onPressed: () => open!(c.key),
+                        style: TextButton.styleFrom(
+                          alignment: Alignment.centerLeft,
+                        ),
+                        child: Text('${c.key} · ${formatRupees(c.value)} ›'),
+                      ),
+              ),
             ],
           ),
       ],

@@ -1,3 +1,6 @@
+import "../finance/state/planner.dart";
+import "../finance/data/planner_repository.dart";
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,6 +26,9 @@ class AuthGate extends ConsumerWidget {
         key: ValueKey(session.value!['id']),
         overrides: [
           goRouterProvider.overrideWith(buildRouter),
+          plannerProvider.overrideWith(
+            (ref) => PlannerRepository(ref.watch(apiProvider)),
+          ),
           workRepositoryProvider.overrideWith(
             (ref) => WorkRepository(ref.watch(apiProvider)),
           ),

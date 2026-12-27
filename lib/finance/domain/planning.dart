@@ -74,6 +74,7 @@ class SavingsGoal {
 
 class Policy {
   Policy({
+    this.id,
     required this.provider,
     required this.kind,
     required this.number,
@@ -98,6 +99,7 @@ class Policy {
     }
   }
   static const maxBytes = 3 * 1024 * 1024;
+  final String? id;
   final String provider, kind, number;
   final MonetaryAmount premium, coverage;
   final DateTime start, renewal, expiry;

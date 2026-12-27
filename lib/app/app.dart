@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'router.dart';
+import 'privacy.dart';
 import 'theme/app_theme.dart';
 
 class FinSightApp extends ConsumerWidget {
@@ -13,6 +14,7 @@ class FinSightApp extends ConsumerWidget {
       title: 'FINsight',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      builder: (context, child) => PrivacyCover(child: child!),
       routerConfig: ref.watch(goRouterProvider),
     );
   }

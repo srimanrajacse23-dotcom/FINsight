@@ -5,6 +5,32 @@ import '../domain/profile.dart';
 class WorkRepository {
   WorkRepository(this.api);
   final ApiClient api;
+  Future<({List<WorkEntry> items, bool more})> lookup(
+    String term,
+    int page,
+  ) async {
+    final data = await api.call(
+      'work/merchant/lookup',
+      method: 'POST',
+      body: {'term': term, 'page': page},
+    );
+    return (
+      more: data['more'] as bool,
+      items: [
+        for (final r in data['items'])
+          (
+            id: r['id'] as String,
+            label: r['label'] as String,
+            kind: 'sale',
+            day: r['day'] as String,
+            amount: r['amount'] as int,
+            remaining: r['remaining'] as int?,
+            sale: null,
+          ),
+      ],
+    );
+  }
+
   Future<WorkBook> load(ProfileType profile, {int page = 0}) async {
     final data = await api.call('work/${profile.name}?page=$page');
     return WorkBook(

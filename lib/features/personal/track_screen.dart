@@ -12,6 +12,7 @@ import 'widgets/history_page.dart';
 import 'widgets/recent_transactions.dart';
 
 import 'reports.dart';
+import 'statements.dart';
 
 class TrackScreen extends StatefulWidget {
   const TrackScreen({super.key});
@@ -101,7 +102,17 @@ class _TrackState extends State<TrackScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 14,
               children: [
-                const Text('Transactions', style: AppTypography.headline),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Transactions',
+                        style: AppTypography.headline,
+                      ),
+                    ),
+                    if (!demo) ImportButton(data),
+                  ],
+                ),
                 if (demo) const Text(demoNote, style: AppTypography.caption),
                 if (!demo) const ReportLink(),
                 ExpansionTile(
@@ -122,7 +133,7 @@ class _TrackState extends State<TrackScreen> {
                   children: [CategoryChart(Insights(data).categories)],
                 ),
                 Wrap(
-                  spacing: 10,
+                  spacing: 6,
                   runSpacing: 8,
                   children: [
                     FilledButton.icon(

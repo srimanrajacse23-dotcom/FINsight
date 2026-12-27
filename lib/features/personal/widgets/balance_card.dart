@@ -12,9 +12,11 @@ class BalanceCard extends StatefulWidget {
     required this.totalBalance,
     required this.safeToSpend,
     this.initiallyVisible = true,
+    this.explain,
     required this.demo,
   });
 
+  final VoidCallback? explain;
   final MonetaryAmount totalBalance;
   final MonetaryAmount safeToSpend;
   final bool initiallyVisible, demo;
@@ -160,13 +162,21 @@ class _BalanceCardState extends State<BalanceCard> {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            widget.demo ? demoNote : 'Available after reserved bills',
-            style: AppTypography.caption.copyWith(
-              color: AppColors.textOnDarkMuted,
-              fontSize: 10,
+          if (widget.explain != null && _isBalanceVisible)
+            TextButton.icon(
+              onPressed: widget.explain,
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              icon: const Icon(Icons.info_outline, size: 18),
+              label: const Text('See calculation'),
             ),
-          ),
+          if (widget.demo || widget.explain == null)
+            Text(
+              widget.demo ? demoNote : 'Available after reserved bills',
+              style: AppTypography.caption.copyWith(
+                color: AppColors.textOnDarkMuted,
+                fontSize: 10,
+              ),
+            ),
         ],
       ),
     );

@@ -1,3 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../auth/session.dart';
+import '../../core/responsive/finsight_layout.dart';
+import 'widgets/spending_details.dart';
+import '../../finance/domain/money.dart';
+import 'plan/editor.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -31,11 +39,44 @@ class PersonalHomeScreen extends StatelessWidget {
     return FinancialView(
       builder: (dashboard, demo) {
         final insights = Insights(dashboard, includeDemoForecast: demo);
+        final next = dashboard.upcoming.firstOrNull;
+        final wide =
+            !demo &&
+            FinLayout.formFactor(context) == FinFormFactor.desktop &&
+            MediaQuery.textScalerOf(context).scale(16) < 22;
+        final primary = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            BalanceCard(
+              demo: demo,
+              totalBalance: dashboard.totalBalance,
+              safeToSpend: dashboard.safeToSpend,
+              explain: () => spendingDetails(context, dashboard),
+            ),
+            const SizedBox(height: 16),
+            QuickActions(snapshot: dashboard),
+            if (!demo) FirstSteps(dashboard),
+            if (next != null)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.event_note),
+                title: Text('Next bill · ${next.name}'),
+                subtitle: Text(
+                  '${localDate(next.due)} · ${formatRupees(next.amount)}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go(AppRoutes.plan(PlanSection.bills)),
+              ),
+            CashflowSummary(cashflow: dashboard.cashflow),
+          ],
+        );
         return SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
+              constraints: BoxConstraints(
+                maxWidth: wide ? FinLayout.contentMaxWidth : 720,
+              ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.page,
@@ -46,41 +87,55 @@ class PersonalHomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    BrandHeader(insights.insights),
-                    DashboardHeader(now: currentTime),
-
-                    const SizedBox(height: AppSpacing.xl),
-
-                    BalanceCard(
-                      demo: demo,
-                      totalBalance: dashboard.totalBalance,
-                      safeToSpend: dashboard.safeToSpend,
+                    BrandHeader(
+                      insights.insights,
+                      hasReviews: hasReviews(dashboard),
+                      onReview: () => reviewAlerts(context, dashboard),
                     ),
-
-                    const SizedBox(height: AppSpacing.lg),
-
-                    QuickActions(snapshot: dashboard),
-                    if (!demo)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 12),
-                        child: AddAccount(),
-                      ),
-
-                    const SizedBox(height: AppSpacing.xl),
-
-                    if (!demo)
-                      const Highlights()
+                    if (demo)
+                      DashboardHeader(now: currentTime)
                     else
-                      FinancialHealthCard(
-                        health: HealthScoreData(
-                          insights.score,
-                          'Illustrative',
-                          insights.explanation,
+                      Consumer(
+                        builder: (context, ref, _) => DashboardHeader(
+                          now: currentTime,
+                          name: ref.watch(sessionProvider).value?['name'],
                         ),
                       ),
-                    const SizedBox(height: AppSpacing.lg),
-                    CashflowSummary(cashflow: dashboard.cashflow),
 
+                    const SizedBox(height: AppSpacing.xl),
+
+                    Flex(
+                      direction: wide ? Axis.horizontal : Axis.vertical,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 18,
+                      children: [
+                        if (wide) Expanded(child: primary) else primary,
+                        if (wide)
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Highlights(),
+                                const SizedBox(height: 14),
+                                if (dashboard.period.active)
+                                  BudgetProgressCard(budget: dashboard.budget),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (!wide)
+                      if (!demo)
+                        const Highlights()
+                      else
+                        FinancialHealthCard(
+                          health: HealthScoreData(
+                            insights.score,
+                            'Illustrative',
+                            insights.explanation,
+                          ),
+                        ),
                     const SizedBox(height: AppSpacing.lg),
 
                     const Text('Quick access', style: AppTypography.title),
@@ -111,13 +166,14 @@ class PersonalHomeScreen extends StatelessWidget {
                         ),
                     ], mint: true),
                     const SizedBox(height: AppSpacing.lg),
-                    if (dashboard.period.active)
+                    if (!wide && dashboard.period.active)
                       BudgetProgressCard(budget: dashboard.budget)
-                    else
+                    else if (!dashboard.period.active)
                       const Text('No active budget · Create one in Plan'),
 
                     const SizedBox(height: AppSpacing.lg),
 
+                    if (!demo) const AddAccount(),
                     Overview(dashboard, insights),
                     const SizedBox(height: AppSpacing.lg),
                     RecentTransactions(

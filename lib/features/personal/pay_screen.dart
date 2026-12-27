@@ -249,9 +249,39 @@ class _ActiveBillsState extends State<ActiveBills> {
   int offset = 0;
   bool busy = false;
   List<BillOccurrence>? currentPage;
+  Object get storageKey => (
+    widget.data.profile.id,
+    widget.onEdit != null,
+    ModalRoute.of(context)?.settings.name,
+    'billPage',
+  );
+  bool restored = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (restored) return;
+    restored = true;
+    final saved =
+        PageStorage.maybeOf(context)?.readState(context, identifier: storageKey)
+            as int? ??
+        0;
+    final total = widget.data.scheduleSummary?.total ?? bills.length;
+    final start = saved.clamp(0, ((total - 1) ~/ size) * size);
+    if (start > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) move(start);
+      });
+    }
+  }
+
+  void remember(int start) =>
+      PageStorage.maybeOf(context)
+          ?.writeState(context, start, identifier: storageKey);
+
   Future<void> move(int start) async {
     final summary = widget.data.scheduleSummary;
     if (summary == null || start == 0) {
+      remember(start);
       setState(() {
         currentPage = null;
         offset = start;
@@ -269,12 +299,14 @@ class _ActiveBillsState extends State<ActiveBills> {
       }
       if (mounted) {
         setState(() {
+          remember(start);
           currentPage = rows;
           offset = start;
         });
       }
     } catch (_) {
       if (mounted) {
+        remember(0);
         container.invalidate(snapshotProvider);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

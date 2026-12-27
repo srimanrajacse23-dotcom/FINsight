@@ -1,0 +1,27 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../auth/session.dart';
+import '../domain/profile.dart';
+import '../domain/tools.dart';
+import '../data/planner_repository.dart';
+import 'finance.dart';
+
+final plannerProvider = Provider(
+  (ref) => PlannerRepository(ref.watch(apiProvider)),
+  dependencies: [],
+);
+final bookProvider = FutureProvider.autoDispose.family<PlanBook, ProfileType>(
+  (ref, p) => ref.watch(plannerProvider).load(p),
+  dependencies: [plannerProvider],
+  retry: (_, _) => null,
+);
+final calendarProvider = FutureProvider.autoDispose<List<CalendarEntry>>(
+  (ref) async {
+    final repo = ref.watch(plannerProvider);
+    await ref.watch(snapshotProvider.future);
+    if (!ref.mounted) throw StateError('Calendar closed');
+    return repo.calendar();
+  },
+  dependencies: [plannerProvider, snapshotProvider],
+  retry: (_, _) => null,
+);

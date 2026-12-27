@@ -28,6 +28,10 @@ class FinancialView extends ConsumerWidget {
                       children: [
                         Text('Start your personal ledger'),
                         Text('Create a bank or cash account to get started.'),
+                        Text(
+                          'Use fictional data. Enter an opening balance or leave it blank for zero. You can then record a transaction and set an optional monthly budget.',
+                          textAlign: TextAlign.center,
+                        ),
                         AddAccount(),
                       ],
                     ),

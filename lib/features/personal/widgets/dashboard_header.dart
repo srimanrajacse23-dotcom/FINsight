@@ -8,10 +8,12 @@ class DashboardHeader extends StatelessWidget {
   const DashboardHeader({
     super.key,
     this.now,
+    this.name,
     this.onNotificationTap,
     this.hasUnreadNotifications = false,
   });
 
+  final String? name;
   final DateTime? now;
   final VoidCallback? onNotificationTap;
   final bool hasUnreadNotifications;
@@ -72,7 +74,9 @@ class DashboardHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _greeting(currentTime),
+                name == null || name!.trim().isEmpty
+                    ? _greeting(currentTime)
+                    : '${_greeting(currentTime)}, ${name!.trim().split(" ").first}',
                 style: AppTypography.headline.copyWith(
                   fontSize: 23,
                   color: AppColors.textPrimary,

@@ -9,6 +9,7 @@ import '../../shared/widgets/dashboard_design.dart';
 import '../../shared/widgets/finsight_section_card.dart';
 import 'widgets/category_chart.dart';
 import 'report_history.dart';
+import 'statements.dart';
 
 class ReportLink extends StatelessWidget {
   const ReportLink({super.key});
@@ -260,6 +261,7 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
                             ),
                           ),
                         ),
+                      if (!r.empty) ExportButton(r),
                       Text(r.prior, style: AppTypography.caption),
                       Bars(
                         'Income vs expenses',
@@ -271,7 +273,17 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
                           child: Column(
                             spacing: 14,
                             children: [
-                              CategoryChart(r.distribution),
+                              CategoryChart(
+                                r.distribution,
+                                open: (category) => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => ReportHistory(
+                                      report: r,
+                                      initialCategory: category,
+                                    ),
+                                  ),
+                                ),
+                              ),
                               Text(r.extremes),
                             ],
                           ),
@@ -475,6 +487,7 @@ class AccuracyScreen extends ConsumerWidget {
                       const Text(
                         'We reconstruct month-end spending from records dated through the 15th. Scheduled payments are excluded. Live forecasts still use the rolling mean plus commitments.',
                       ),
+                      if (r.points.isNotEmpty) ForecastComparison(r.points),
                       if (r.models.isNotEmpty) ...[
                         Text(
                           '${r.paired > 0 ? r.paired : r.months.length} scored months · ${r.paired} with ML',
@@ -533,7 +546,7 @@ class AccuracyScreen extends ConsumerWidget {
                           title: Text('How to read these results'),
                           children: [
                             Text(
-                              'RMSE gives larger misses more weight. Positive bias means overestimation. WAPE divides total absolute error by total absolute spending and is unavailable at zero. ML averages the remaining spend of three similar earlier months after six training examples. Earlier rows are warm-up examples when ML is scored.',
+                              'RMSE gives larger misses more weight. Positive bias means overestimation. WAPE divides total absolute error by total absolute spending and is unavailable at zero. Nearest neighbours averages three earlier examples. Random forest predicts a spending band and uses its median. Damped trend uses half the historical monthly slope. These comparisons start after six training examples. Earlier rows are warm-up examples when ML is scored.',
                             ),
                           ],
                         ),
@@ -556,4 +569,45 @@ class AccuracyScreen extends ConsumerWidget {
           ),
     ),
   );
+}
+
+class ForecastComparison extends StatelessWidget {
+  const ForecastComparison(this.points, {super.key});
+  final List<(String, int, int)> points;
+  @override
+  Widget build(BuildContext context) {
+    final visible = points.take(6);
+    final peak = visible
+        .expand((r) => [r.$2.abs(), r.$3.abs(), 1])
+        .reduce((a, b) => a > b ? a : b);
+    Widget bar(String label, int n, Color color) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('$label · ${rupees(n)}'),
+        LinearProgressIndicator(
+          semanticsLabel: label,
+          value: n.abs() / peak,
+          color: color,
+          minHeight: 7,
+          borderRadius: BorderRadius.circular(6),
+        ),
+      ],
+    );
+    return FinsightSectionCard(
+      title: 'Actual vs rolling forecast',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          const Text('Latest closed months · Bar length shows magnitude.'),
+          for (final (month, actual, predicted) in visible) ...[
+            Text(month, style: AppTypography.subtitle),
+            bar('Actual', actual, AppColors.forest),
+            bar('Day 15 estimate', predicted, AppColors.gold),
+            Text('Absolute error · ${rupees((predicted - actual).abs())}'),
+          ],
+        ],
+      ),
+    );
+  }
 }

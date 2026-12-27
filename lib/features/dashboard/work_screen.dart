@@ -1,3 +1,5 @@
+import "../planner/register.dart";
+
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -106,6 +108,10 @@ class _WorkState extends ConsumerState<WorkScreen> {
                     const SizedBox(height: 14),
                     ...<Widget>[
                       if (tab == DashboardTab.home ||
+                          tab == DashboardTab.plan ||
+                          tab == DashboardTab.coach)
+                        RegisterLink(profile),
+                      if (tab == DashboardTab.home ||
                           tab == DashboardTab.pay) ...[
                         action(
                           'Record ${profile.credit.toLowerCase()}',
@@ -134,6 +140,19 @@ class _WorkState extends ConsumerState<WorkScreen> {
                           for (final e in book.entries.take(3)) activity(e),
                         ] else if (profile == ProfileType.merchant) ...[
                           Text('Refund a sale', style: AppTypography.title),
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.search),
+                            label: const Text('Search all sales'),
+                            onPressed: () async {
+                              final sale = await showDialog<WorkEntry>(
+                                context: context,
+                                builder: (_) => const _SearchSales(),
+                              );
+                              if (sale != null && context.mounted) {
+                                open('refund', sale: sale);
+                              }
+                            },
+                          ),
                           if (sales.isEmpty)
                             const Text('No refundable sales on this page.'),
                           for (final sale in sales) activity(sale),
@@ -425,6 +444,107 @@ class _RecordState extends ConsumerState<_Record> {
               ? (widget.action == 'viewer' ? 'Share' : 'Revoke')
               : 'Save',
         ),
+      ),
+    ],
+  );
+}
+
+class _SearchSales extends ConsumerStatefulWidget {
+  const _SearchSales();
+  @override
+  ConsumerState<_SearchSales> createState() => _SearchState();
+}
+
+class _SearchState extends ConsumerState<_SearchSales> {
+  String term = '';
+  bool busy = false;
+  int page = 0;
+  String? error;
+  ({List<WorkEntry> items, bool more})? results;
+  Future<void> search(int index) async {
+    if (term.trim().isEmpty || busy) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final data = await ref
+          .read(workRepositoryProvider)
+          .lookup(term.trim(), index);
+      if (mounted) {
+        setState(() {
+          results = data;
+          page = index;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => error = 'Unable to load sales. Try again.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: const Text('Find a refundable sale'),
+    content: SizedBox(
+      width: 440,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            autofocus: true,
+            maxLength: 100,
+            enabled: !busy,
+            onChanged: (v) => setState(() {
+              term = v;
+              results = null;
+            }),
+            onSubmitted: (_) => search(0),
+            decoration: const InputDecoration(
+              labelText: 'Label, reference or YYYY-MM-DD',
+            ),
+          ),
+          if (busy) const LinearProgressIndicator(),
+          if (error != null) Text(error!),
+          if (results case final data?) ...[
+            if (data.items.isEmpty)
+              const Text('No refundable sales match this search.'),
+            for (final r in data.items)
+              ListTile(
+                title: Text(r.label),
+                subtitle: Text(
+                  '${r.day} · ${workMoney(r.remaining!)} remaining\n${r.id}',
+                ),
+                onTap: busy ? null : () => Navigator.pop(context, r),
+              ),
+            Wrap(
+              children: [
+                if (page > 0)
+                  TextButton(
+                    onPressed: busy ? null : () => search(page - 1),
+                    child: const Text('Previous'),
+                  ),
+                if (data.more)
+                  TextButton(
+                    onPressed: busy ? null : () => search(page + 1),
+                    child: const Text('Next'),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Close'),
+      ),
+      FilledButton(
+        onPressed: busy || term.trim().isEmpty ? null : () => search(0),
+        child: const Text('Search'),
       ),
     ],
   );

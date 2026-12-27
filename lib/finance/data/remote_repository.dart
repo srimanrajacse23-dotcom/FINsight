@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../domain/statement.dart';
+
 import '../../auth/api_client.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
@@ -12,7 +14,11 @@ DateTime _instant(String value) => DateTime.parse(value).toUtc();
 String _date(DateTime value) => value.toUtc().toIso8601String();
 
 class RemoteRepository
-    implements FinanceRepository, HistoryRepository, PaymentHistoryRepository {
+    implements
+        FinanceRepository,
+        StatementRepository,
+        HistoryRepository,
+        PaymentHistoryRepository {
   RemoteRepository(this.api)
     : profile = FinancialProfile(
         api.user!['id'],
@@ -48,6 +54,63 @@ class RemoteRepository
     );
     final data = await api.call(path.toString());
     return (data['bills'] as List).cast<Json>().map(_bill).toList();
+  }
+
+  @override
+  Future<int> closingBalance(String account, String day) async =>
+      (await api.call('reconcile/${_ids[account]!}?day=$day'))['total'] as int;
+  @override
+  Future<void> splitExpense(
+    TransactionDraft draft,
+    String requestId,
+    String category,
+    MonetaryAmount second,
+  ) async {
+    if (draft.type != TransactionType.expense ||
+        second.minor <= 0 ||
+        second.minor >= draft.amount.minor ||
+        category == draft.category) {
+      throw ArgumentError('Check split');
+    }
+    await api.call(
+      'transactions/batch/add',
+      method: 'POST',
+      bodyList: [
+        {
+          ..._draft(draft),
+          'id': requestId,
+          'amount': draft.amount.minor - second.minor,
+        },
+        {
+          ..._draft(draft),
+          'id': '${requestId}_2',
+          'amount': second.minor,
+          'category': category,
+        },
+      ],
+    );
+  }
+
+  @override
+  Future<void> importRows(String account, List<ImportLine> rows) async {
+    final key = _ids[account]!;
+    await api.call(
+      'transactions/batch/add',
+      method: 'POST',
+      bodyList: [
+        for (final line in rows)
+          {
+            'id': 'stmt-${key}_${line.reference}',
+            'kind': line.row.kind,
+            'amount': line.row.amount,
+            'description': line.description,
+            'merchant': line.row.merchant,
+            'category': line.row.category,
+            'date': '${line.row.day}T00:00:00+05:30',
+            'account': key,
+          },
+      ],
+    );
   }
 
   Future<void> addAccount(
@@ -241,6 +304,7 @@ class RemoteRepository
         policies: [
           for (final p in rows('policies'))
             Policy(
+              id: p["id"],
               provider: p['provider'],
               kind: p['kind'],
               number: '****${p['suffix']}',
@@ -299,7 +363,30 @@ class RemoteRepository
     TransactionDraft draft, {
     required String requestId,
   }) async {
-    await _write('transactions', {..._draft(draft), 'id': requestId});
+    final values = {..._draft(draft), 'id': requestId};
+    try {
+      await _write('transactions', values);
+    } on ConnectionFailure {
+      // An acknowledgement can be lost after commit. Never invent a new ID.
+      try {
+        final saved = await api.call(
+          'transactions/${Uri.encodeComponent(requestId)}',
+        );
+        if (saved['uid'] == profile.ownerId &&
+            saved['status'] == 'posted' &&
+            saved['source'] == 'manual' &&
+            values.entries.every(
+              (e) => e.key == 'date'
+                  ? _instant(saved['date']) == draft.date.toUtc()
+                  : saved[e.key] == e.value,
+            )) {
+          return;
+        }
+      } catch (_) {}
+      throw StateError(
+        'Save not confirmed. Keep this window open and retry with the same details.',
+      );
+    }
   }
 
   @override

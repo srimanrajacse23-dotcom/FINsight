@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../auth/session.dart';
+import '../../finance/domain/repositories.dart';
 import '../../finance/domain/ledger.dart';
 import '../../finance/domain/money.dart';
 import '../../finance/domain/transactions.dart';
@@ -19,8 +21,7 @@ Future<void> openTransaction(
   final message = await showDialog<String>(
     context: context,
     barrierDismissible: false,
-    builder: (_) =>
-        _TransactionDialog(type, record, snapshot.balances.keys.toList()),
+    builder: (_) => _TransactionDialog(type, record, snapshot),
   );
   if (context.mounted && message != null) {
     ScaffoldMessenger.of(context)
@@ -36,10 +37,11 @@ Future<void> openTransaction(
 }
 
 class _TransactionDialog extends ConsumerStatefulWidget {
-  const _TransactionDialog(this.type, this.record, this.accounts);
+  const _TransactionDialog(this.type, this.record, this.snapshot);
   final TransactionType type;
   final Transaction? record;
-  final List<String> accounts;
+  final FinancialSnapshot snapshot;
+  List<String> get accounts => snapshot.balances.keys.toList();
   @override
   ConsumerState<_TransactionDialog> createState() => _DialogState();
 }
@@ -47,7 +49,10 @@ class _TransactionDialog extends ConsumerStatefulWidget {
 class _DialogState extends ConsumerState<_TransactionDialog> {
   final form = GlobalKey<FormState>();
   final requestId = '${DateTime.now().microsecondsSinceEpoch}-${_sequence++}';
-  Transaction? get row => widget.record;
+  bool copying = false, custom = false, split = false;
+  String customCategory = '', secondCategory = 'Other', secondAmount = '';
+  Transaction? get row => copying ? null : widget.record;
+  Transaction? get template => widget.record;
   late bool editing = row == null;
   bool busy = false;
   String? error;
@@ -85,6 +90,36 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
     } else {
       if (!form.currentState!.validate()) return;
       form.currentState!.save();
+      final duplicate = widget.snapshot.recentTransactions.any(
+        (t) =>
+            t.type == widget.type &&
+            t.accountId == account &&
+            t.amount == parseAmount(amount) &&
+            DateUtils.isSameDay(t.date.toLocal(), date) &&
+            t.title.trim().toLowerCase() == description.trim().toLowerCase(),
+      );
+      if (row == null && duplicate) {
+        final proceed = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('Possible duplicate'),
+            content: const Text(
+              'A recent entry has the same account, date, amount and description. Record another?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: const Text('Go back'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: const Text('Record another'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || proceed != true) return;
+      }
     }
     setState(() {
       busy = true;
@@ -97,11 +132,26 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
           type: widget.type,
           amount: parseAmount(amount)!,
           accountId: account,
-          category: category,
+          category: custom ? customCategory : category,
           date: date,
           description: description,
           merchant: merchant,
         );
+        if (split) {
+          final second = parseAmount(secondAmount)!;
+          if (second.minor >= draft.amount.minor ||
+              draft.category == secondCategory) {
+            throw StateError(
+              'Choose two different categories and a second amount below the total.',
+            );
+          }
+          return (repo as StatementRepository).splitExpense(
+            draft,
+            requestId,
+            secondCategory,
+            second,
+          );
+        }
         return row == null
             ? repo.create(draft, requestId: requestId)
             : repo.edit(row!, draft);
@@ -121,7 +171,9 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
         setState(() {
           busy = false;
           error = e is StateError
-              ? 'This record changed. Close and reopen it.'
+              ? (row == null
+                    ? e.message
+                    : 'This record changed. Close and reopen it.')
               : e is ArgumentError
               ? 'Check the fields and any linked refunds. No changes saved.'
               : 'Could not save. Please try again.';
@@ -170,9 +222,9 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
       children: [
         TextFormField(
           autofocus: row == null,
-          initialValue: row == null
+          initialValue: template == null
               ? ''
-              : formatRupees(row!.amount).replaceAll(RegExp('[₹,]'), ''),
+              : formatRupees(template!.amount).replaceAll(RegExp('[₹,]'), ''),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           textInputAction: TextInputAction.next,
           decoration: const InputDecoration(
@@ -187,7 +239,7 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
           onSaved: (v) => amount = v!,
         ),
         TextFormField(
-          initialValue: row?.title,
+          initialValue: template?.title,
           textInputAction: TextInputAction.next,
           maxLength: 100,
           decoration: const InputDecoration(
@@ -199,7 +251,7 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
           onSaved: (v) => description = v!,
         ),
         TextFormField(
-          initialValue: row?.merchant,
+          initialValue: template?.merchant,
           maxLength: 80,
           decoration: const InputDecoration(
             labelText: 'Merchant or payer (optional)',
@@ -211,9 +263,62 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
         picker(
           'Category',
           category,
-          transactionCategories[widget.type]!,
+          {
+            ...transactionCategories[widget.type]!,
+            category,
+            if (backendMode)
+              ...widget.snapshot.history
+                  .where((t) => t.type == widget.type)
+                  .map((t) => t.category),
+          }.where((v) => v.isNotEmpty).toList(),
           (v) => category = v,
         ),
+        if (backendMode) ...[
+          if (custom)
+            TextFormField(
+              maxLength: 60,
+              decoration: const InputDecoration(labelText: 'Custom category'),
+              validator: (s) => s!.trim().isEmpty ? 'Enter a category' : null,
+              onSaved: (v) => customCategory = v!.trim(),
+            ),
+          TextButton(
+            onPressed: () => setState(() => custom = !custom),
+            child: Text(
+              custom ? 'Use selected category' : 'Use a custom category',
+            ),
+          ),
+          if (row == null && widget.type == TransactionType.expense)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Split between two categories'),
+              value: split,
+              onChanged: (v) => setState(() => split = v!),
+            ),
+          if (split) ...[
+            const Text(
+              'Two separate expense records will be saved together. The rest goes to the first category.',
+            ),
+            picker(
+              'Second category',
+              secondCategory,
+              transactionCategories[TransactionType.expense]!,
+              (v) => secondCategory = v,
+            ),
+            TextFormField(
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Second amount',
+                prefixText: '₹ ',
+              ),
+              validator: (v) => parseAmount(v ?? '') == null
+                  ? 'Enter a positive amount'
+                  : null,
+              onSaved: (v) => secondAmount = v!,
+            ),
+          ],
+        ],
         OutlinedButton.icon(
           onPressed: chooseDate,
           icon: const Icon(Icons.calendar_today_outlined, size: 18),
@@ -294,6 +399,19 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
                 'Reverse',
                 style: TextStyle(color: AppColors.expense),
               ),
+            ),
+          if (row!.editable)
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () => setState(() {
+                      account = row!.accountId;
+                      category = row!.category;
+                      date = DateTime.now();
+                      copying = true;
+                      editing = true;
+                    }),
+              child: const Text('Copy as new'),
             ),
           if (row!.editable)
             FilledButton(

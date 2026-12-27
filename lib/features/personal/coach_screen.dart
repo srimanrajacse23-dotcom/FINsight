@@ -1,3 +1,8 @@
+import 'widgets/spending_details.dart';
+import 'reports.dart';
+import 'report_history.dart';
+import '../../finance/data/intelligence.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -35,6 +40,7 @@ class _CoachState extends ConsumerState<CoachScreen> {
 
   bool local = false;
   String? previous, followUp;
+  Evidence? evidence;
   bool busy = false;
   String? error;
   Future<void> ask(GuidanceService service, String value) async {
@@ -47,17 +53,16 @@ class _CoachState extends ConsumerState<CoachScreen> {
     });
     String response;
     try {
-      if (backendMode && local) {
+      if (backendMode) {
         final result = await ref
             .read(intelligenceProvider)
-            .askLocal(value.trim(), previous);
+            .askLocal(value.trim(), previous, local: local);
         response = result.answer;
+        evidence = result.evidence;
         previous = result.topic;
         followUp = result.followUp;
       } else {
-        response = backendMode
-            ? await ref.read(intelligenceProvider).ask(value.trim())
-            : service.answer(value);
+        response = service.answer(value);
       }
     } catch (_) {
       if (mounted) {
@@ -93,8 +98,35 @@ class _CoachState extends ConsumerState<CoachScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 14,
               children: [
-                BrandHeader(service.insights),
-                const Text('Financial Coach', style: AppTypography.headline),
+                BrandHeader(
+                  service.insights,
+                  hasReviews: hasReviews(data),
+                  onReview: () => reviewAlerts(context, data),
+                ),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Financial Coach',
+                        style: AppTypography.headline,
+                      ),
+                    ),
+                    if (history.isNotEmpty)
+                      IconButton(
+                        tooltip: 'Clear conversation',
+                        onPressed: busy
+                            ? null
+                            : () => setState(() {
+                                history.clear();
+                                previous = null;
+                                evidence = null;
+                                followUp = null;
+                                input.clear();
+                              }),
+                        icon: const Icon(Icons.clear_all),
+                      ),
+                  ],
+                ),
                 if (backendMode)
                   SwitchListTile(
                     title: const Text('Local AI · Ollama'),
@@ -151,6 +183,37 @@ class _CoachState extends ConsumerState<CoachScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(history.first.$2),
+                          if (!demo) ...[
+                            const Divider(),
+                            if (evidence case final record?)
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.receipt_long),
+                                label: const Text('View records'),
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => _EvidenceRecords(record),
+                                  ),
+                                ),
+                              )
+                            else ...[
+                              const Text(
+                                'Forecasts are estimates. Health scores are illustrative.',
+                              ),
+                              Wrap(
+                                spacing: 8,
+                                children: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        spendingDetails(context, data),
+                                    child: const Text(
+                                      'Safe to spend calculation',
+                                    ),
+                                  ),
+                                  const ReportLink(),
+                                ],
+                              ),
+                            ],
+                          ],
                           if (followUp != null)
                             TextButton.icon(
                               onPressed: busy
@@ -299,4 +362,33 @@ class _CoachState extends ConsumerState<CoachScreen> {
       );
     },
   );
+}
+
+class _EvidenceRecords extends ConsumerWidget {
+  const _EvidenceRecords(this.evidence);
+  final Evidence evidence;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = reportProvider(
+      'custom&start=${evidence.start}&end=${evidence.end}',
+    );
+    final state = ref.watch(provider);
+    return state.when(
+      data: (report) =>
+          ReportHistory(report: report, initialCategory: evidence.category),
+      loading: () => Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
+      error: (_, _) => Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: TextButton(
+            onPressed: () => ref.invalidate(provider),
+            child: const Text('Could not load records. Retry'),
+          ),
+        ),
+      ),
+    );
+  }
 }

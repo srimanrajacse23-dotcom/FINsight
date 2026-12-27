@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'statements.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../finance/data/intelligence.dart';
@@ -6,7 +9,8 @@ import '../../finance/state/intelligence.dart';
 import '../../shared/widgets/finsight_section_card.dart';
 
 class ReportHistory extends ConsumerStatefulWidget {
-  const ReportHistory({super.key, this.report});
+  const ReportHistory({super.key, this.report, this.initialCategory});
+  final String? initialCategory;
   final Report? report;
   @override
   ConsumerState<ReportHistory> createState() => _HistoryState();
@@ -14,7 +18,7 @@ class ReportHistory extends ConsumerStatefulWidget {
 
 class _HistoryState extends ConsumerState<ReportHistory> {
   int index = 0;
-  String? category;
+  late String? category = widget.initialCategory;
   bool busy = false;
   String? notice;
   Future<void> remove(String day, {bool before = false}) async {
@@ -130,6 +134,7 @@ class _HistoryState extends ConsumerState<ReportHistory> {
                     Semantics(liveRegion: true, child: Text(notice!)),
                 ] else ...[
                   Text(report.range),
+                  ExportButton(report, category: category),
                   DropdownButton<String>(
                     isExpanded: true,
                     value: category ?? '',
@@ -138,11 +143,13 @@ class _HistoryState extends ConsumerState<ReportHistory> {
                         value: '',
                         child: Text('All categories'),
                       ),
-                      for (final label
-                          in report.series['Categories']!
-                              .map((r) => r.label)
-                              .where((s) => s.isNotEmpty)
-                              .toSet())
+                      for (final label in {
+                        if (widget.initialCategory != null)
+                          widget.initialCategory!,
+                        ...report.series['Categories']!
+                            .map((r) => r.label)
+                            .where((s) => s.isNotEmpty),
+                      })
                         DropdownMenuItem(
                           value: label,
                           child: Text(label, overflow: TextOverflow.ellipsis),

@@ -1,3 +1,5 @@
+import "../../planner/position.dart";
+
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
@@ -54,6 +56,11 @@ class Overview extends StatelessWidget {
                 ),
         ),
         actions: [
+          if (data.scheduleSummary != null)
+            TextButton(
+              onPressed: () => compareStatement(c, a.id),
+              child: const Text("Check statement"),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(c),
             child: const Text('Close'),

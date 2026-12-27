@@ -1,4 +1,6 @@
 import 'ledger.dart';
+import 'statement.dart';
+
 import 'money.dart';
 import 'planning.dart';
 import 'profile.dart';
@@ -74,4 +76,15 @@ abstract interface class PaymentHistoryRepository {
     required bool billsOnly,
   });
   Future<Payment> paymentDetails(String id);
+}
+
+abstract interface class StatementRepository {
+  Future<int> closingBalance(String account, String day);
+  Future<void> splitExpense(
+    TransactionDraft draft,
+    String requestId,
+    String category,
+    MonetaryAmount second,
+  );
+  Future<void> importRows(String account, List<ImportLine> rows);
 }

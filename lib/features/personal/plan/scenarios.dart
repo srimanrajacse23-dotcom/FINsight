@@ -18,6 +18,7 @@ class _ScenariosState extends ConsumerState<Scenarios> {
   String kind = 'purchase';
   String? error;
   Scenario? result;
+  final saved = <(String, Scenario)>[];
   bool busy = false;
   @override
   void dispose() {
@@ -108,8 +109,30 @@ class _ScenariosState extends ConsumerState<Scenarios> {
           ],
         ),
       ),
-      if (result case final scenario?)
+      if (result case final scenario?) ...[
         Metrics(scenario.verdict, scenario.values, note: scenario.reason),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.compare_arrows),
+          onPressed: saved.length >= 3
+              ? null
+              : () => setState(
+                  () => saved.add((
+                    '${kind.replaceAll("_", " ")} · ₹${input.text}',
+                    scenario,
+                  )),
+                ),
+          label: const Text('Keep for comparison'),
+        ),
+      ],
+      if (saved.isNotEmpty) ...[
+        const Text('Alternatives · Each uses the same starting ledger.'),
+        for (final (label, preview) in saved)
+          Metrics(label, preview.values, note: preview.verdict),
+        TextButton(
+          onPressed: () => setState(saved.clear),
+          child: const Text('Clear comparison'),
+        ),
+      ],
     ],
   );
 }

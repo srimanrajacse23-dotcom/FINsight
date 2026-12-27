@@ -1,3 +1,9 @@
+import '../../planner/register.dart';
+import '../../planner/policies.dart';
+import '../../planner/calendar.dart';
+import '../../../finance/domain/tools.dart';
+import '../../../finance/domain/profile.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -29,22 +35,41 @@ class PlanningSections extends StatelessWidget {
   };
 
   Widget budgets(BuildContext context) {
-    final categories = transactionCategories[TransactionType.expense]!;
+    final categories = {
+      ...transactionCategories[TransactionType.expense]!,
+      ...data.period.allocations.keys,
+      ...data.plan.archivedLimits.expand((v) => v.allocations.keys),
+      if (backendMode)
+        ...data.history
+            .where((t) => t.type == TransactionType.expense)
+            .map((t) => t.category),
+    };
+    String limitField(String c) =>
+        transactionCategories[TransactionType.expense]!.contains(c)
+        ? c
+        : 'Limit · $c';
     final active = data.period.active;
-    void edit() => editRecord(
+    void edit([ArchivedBudget? copy]) => editRecord(
       context,
       active ? 'Edit budget' : 'New monthly budget',
       (f) => [
-        f.amount('Monthly limit', active ? data.period.limit : null),
+        f.amount(
+          'Monthly limit',
+          copy?.limit ?? (active ? data.period.limit : null),
+        ),
         const Text(
           'Optional category allocations must fit the monthly limit. Leave a field empty to remove its limit.',
         ),
         for (final c in categories)
-          f.amount(c, data.period.allocations[c], true),
+          f.amount(
+            limitField(c),
+            (copy?.allocations ?? data.period.allocations)[c],
+            true,
+          ),
       ],
       (repo, f) => repo.setBudget(f.money('Monthly limit'), {
         for (final c in categories)
-          if (f[c].isNotEmpty) c: f.money(c),
+          if (f[limitField(c)].isNotEmpty) c: f.money(limitField(c)),
       }),
       success: 'Monthly budget saved',
     );
@@ -104,6 +129,13 @@ class PlanningSections extends StatelessWidget {
                   child: const Text('Archive budget'),
                 ),
               for (final limit in data.plan.archivedLimits)
+                TextButton(
+                  onPressed: () => edit(limit),
+                  child: Text(
+                    'Copy limits · ${localDate(limit.start)} · ${formatRupees(limit.limit)}',
+                  ),
+                ),
+              for (final limit in data.plan.archivedLimits)
                 Text(
                   'Archived · ${localDate(limit.start)} · ${formatRupees(limit.limit)} · ${limit.allocations.length} allocations',
                 ),
@@ -151,6 +183,7 @@ class PlanningSections extends StatelessWidget {
           const Text(
             'Payments are simulated. Confirming a payment records an expense.',
           ),
+          if (data.scheduleSummary != null) const CalendarLink(),
           ActiveBills(data, onEdit: edit),
           Text('Bill history', style: Theme.of(context).textTheme.titleMedium),
           PaymentHistory(
@@ -212,6 +245,12 @@ class PlanningSections extends StatelessWidget {
             ),
             LinearProgressIndicator(value: g.progress, semanticsLabel: g.name),
             Text('${formatRupees(g.saved)} of ${formatRupees(g.target)}'),
+            if (!g.archived && g.remaining.minor > 0)
+              Text(
+                g.deadline.isBefore(DateUtils.dateOnly(DateTime.now()))
+                    ? 'Past target date · ${formatRupees(g.remaining)} left'
+                    : '${formatRupees(goalPace(g, DateTime.now()))} per month starting this month',
+              ),
             if (!g.archived)
               Wrap(
                 children: [
@@ -302,9 +341,15 @@ class PlanningSections extends StatelessWidget {
         spacing: 12,
         children: [
           const Text(
-            'Use fictional policies only. Premiums are informational and do not create bills.',
+            'Use fictional policies only. Premiums count toward bills only when scheduled.',
           ),
           FilledButton(onPressed: add, child: const Text('Add policy')),
+          if (backendMode)
+            const RegisterLink(ProfileType.personal, claims: true),
+          for (final kind in data.plan.policies.map((p) => p.kind).toSet())
+            Text(
+              '$kind · ${formatRupees(data.plan.policies.where((p) => p.kind == kind && p.status(now) != "Expired" && p.status(now) != "Upcoming").fold(MonetaryAmount(0), (v, p) => v + p.coverage))} current coverage',
+            ),
           for (final p in data.plan.policies) ...[
             Text(
               '${p.provider} · ${p.kind} · ${p.status(now)}',
@@ -313,6 +358,7 @@ class PlanningSections extends StatelessWidget {
             Text(
               '${p.masked}\nPremium ${formatRupees(p.premium)} · Coverage ${formatRupees(p.coverage)}\nStart ${localDate(p.start)}\nRenewal ${localDate(p.renewal)}\nExpiry ${localDate(p.expiry)}',
             ),
+            if (p.id != null) PolicyActions(p),
             if (p.documentId != null)
               TextButton(
                 onPressed: () => showDialog<void>(

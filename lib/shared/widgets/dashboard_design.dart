@@ -8,7 +8,14 @@ import '../../app/theme/app_shadows.dart';
 import '../../app/theme/app_typography.dart';
 
 class BrandHeader extends StatelessWidget {
-  const BrandHeader(this.alerts, {super.key});
+  const BrandHeader(
+    this.alerts, {
+    this.onReview,
+    this.hasReviews = false,
+    super.key,
+  });
+  final VoidCallback? onReview;
+  final bool hasReviews;
   final List<String> alerts;
 
   @override
@@ -26,26 +33,31 @@ class BrandHeader extends StatelessWidget {
       ),
       IconButton(
         tooltip: 'Things to review',
-        icon: const Icon(Icons.notifications_none_rounded),
-        onPressed: () => showModalBottomSheet<void>(
-          context: context,
-          showDragHandle: true,
-          useSafeArea: true,
-          builder: (context) => ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.all(20),
-            children: [
-              const Text('Things to review', style: AppTypography.title),
-              if (alerts.isEmpty) const Text('All caught up.'),
-              for (final alert in alerts)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.info_outline),
-                  title: Text(alert),
-                ),
-            ],
-          ),
+        icon: Badge(
+          isLabelVisible: hasReviews,
+          child: const Icon(Icons.notifications_none_rounded),
         ),
+        onPressed:
+            onReview ??
+            () => showModalBottomSheet<void>(
+              context: context,
+              showDragHandle: true,
+              useSafeArea: true,
+              builder: (context) => ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.all(20),
+                children: [
+                  const Text('Things to review', style: AppTypography.title),
+                  if (alerts.isEmpty) const Text('All caught up.'),
+                  for (final alert in alerts)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.info_outline),
+                      title: Text(alert),
+                    ),
+                ],
+              ),
+            ),
       ),
       if (!backendMode)
         IconButton.filledTonal(

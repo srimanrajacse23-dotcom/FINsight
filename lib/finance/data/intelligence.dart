@@ -1,6 +1,8 @@
 import '../../auth/api_client.dart';
 import '../domain/money.dart';
+import '../domain/statement.dart';
 
+typedef Evidence = ({String start, String end, String? category});
 typedef Reading = ({String label, int amount, String detail});
 typedef Finding = ({
   String id,
@@ -28,6 +30,32 @@ String _change(Json v) =>
 class IntelligenceRepository {
   IntelligenceRepository(this.client);
   final ApiClient client;
+  Future<List<StatementRow>> export(
+    ReportRange period,
+    String? category,
+  ) async {
+    final path = Uri(
+      path: 'analytics/export',
+      queryParameters: {
+        'start': period.start,
+        'end': period.end,
+        'category': ?category,
+      },
+    );
+    final data = await client.call(path.toString());
+    if (data['more'] != false) throw StateError('Incomplete report.');
+    return [
+      for (final row in data['items'])
+        (
+          day: row['day'] as String,
+          kind: row['kind'] as String,
+          category: row['category'] as String,
+          merchant: (row['merchant'] ?? '') as String,
+          amount: row['amount'] as int,
+        ),
+    ];
+  }
+
   Future<Report> overview(String filter) async =>
       Report.decode(await client.call('analytics/overview?period=$filter'));
   Future<void> mark(String id, String action) async {
@@ -58,16 +86,22 @@ class IntelligenceRepository {
 
   Future<Backtest> backtest() async =>
       Backtest(await client.call('analytics/backtest'));
-  Future<({String answer, String? topic, String? followUp})> askLocal(
-    String question,
-    String? previous,
-  ) async {
+  Future<({String answer, String? topic, String? followUp, Evidence? evidence})>
+  askLocal(String question, String? previous, {bool local = true}) async {
     final r = await client.call(
       'coach/query',
       method: 'POST',
-      body: {'question': question, 'local_ai': true, 'previous': previous},
+      body: {'question': question, 'local_ai': local, 'previous': previous},
     );
+    final evidence = r['evidence'];
     return (
+      evidence: evidence == null
+          ? null
+          : (
+              start: evidence['start'] as String,
+              end: evidence['end'] as String,
+              category: evidence['category'] as String?,
+            ),
       answer: [
         r['answer'],
         r['explanation'],
@@ -231,6 +265,7 @@ class Report {
 }
 
 class Backtest {
+  final points = <(String, int, int)>[];
   final ranges = <String>[];
   final calibration = <String>[];
   final String conclusion;
@@ -261,6 +296,14 @@ class Backtest {
       ));
     }
     for (final f in (data['folds'] as List).reversed) {
+      final prediction = f['predictions']['Rolling mean'];
+      if (prediction is int) {
+        points.add((
+          (f['month'] as String).substring(0, 7),
+          f['actual'] as int,
+          prediction,
+        ));
+      }
       months.add((
         (f['month'] as String).substring(0, 7),
         [

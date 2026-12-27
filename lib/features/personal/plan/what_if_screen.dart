@@ -1,3 +1,8 @@
+import '../../planner/position.dart';
+import "../../planner/register.dart";
+import "../../planner/loan.dart";
+import "../../../finance/domain/profile.dart";
+
 import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
@@ -77,6 +82,34 @@ class _WhatIfScreenState extends State<WhatIfScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
+                  if (section == 0) ...[
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        if (!demo) const RegisterLink(ProfileType.personal),
+                        if (!demo)
+                          FilledButton.tonalIcon(
+                            icon: const Icon(Icons.account_balance_outlined),
+                            label: const Text('Net worth'),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const PositionScreen(),
+                              ),
+                            ),
+                          ),
+                        FilledButton.tonalIcon(
+                          icon: const Icon(Icons.calculate_outlined),
+                          label: const Text("Loan planner"),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const LoanPlanner(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                  ],
                   if (section == 4) ...[
                     const DashboardBanner(
                       'Your protection',

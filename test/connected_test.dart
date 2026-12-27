@@ -14,6 +14,7 @@ import 'package:finsight/finance/domain/money.dart';
 import 'package:finsight/finance/domain/transactions.dart';
 import 'package:finsight/finance/domain/ledger.dart';
 import 'package:finsight/finance/domain/insights.dart';
+import 'package:finsight/features/personal/account_setup.dart';
 import 'package:finsight/features/personal/widgets/history_page.dart';
 import 'package:finsight/finance/state/finance.dart';
 import 'package:finsight/features/personal/widgets/payment_history.dart';
@@ -73,6 +74,89 @@ Json snapshot() => {
 };
 
 void main() {
+  testWidgets(
+    'First steps can be skipped and resumed at 200 percent text size',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 840);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final api = ApiClient(
+        'https://example.test',
+        client: MockClient((r) async {
+          if (r.url.path.endsWith('login')) return tokens('test');
+          final empty = snapshot();
+          empty['accounts'][0]['balance'] = 2000;
+          empty['transactions'] = [];
+          return json(empty);
+        }),
+      );
+      await api.login('user@example.test', 'ignored');
+      final data = await RemoteRepository(api).snapshot();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: Scaffold(
+              body: SingleChildScrollView(child: FirstSteps(data)),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Record your first transaction'), findsOneWidget);
+      await tester.ensureVisible(find.text('Skip for now'));
+      await tester.tap(find.text('Skip for now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your first steps'), findsNothing);
+      await tester.tap(find.text('Resume setup'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your first steps'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'Missing acknowledgement checks the committed transaction before a retry',
+    () async {
+      int writes = 0;
+      late Json saved;
+      final api = ApiClient(
+        'https://example.test',
+        client: MockClient((r) async {
+          if (r.url.path.endsWith('login')) return tokens('test');
+          if (r.url.path.endsWith('snapshot')) return json(snapshot());
+          if (r.method == 'POST') {
+            writes++;
+            saved = jsonDecode(r.body) as Json;
+            throw http.ClientException('Interrupted');
+          }
+          expect(r.url.path, endsWith('/transactions/once'));
+          return json({
+            ...saved,
+            'uid': 'u',
+            'source': 'manual',
+            'status': 'posted',
+          });
+        }),
+      );
+      await api.login('user@example.test', 'ignored');
+      final repo = RemoteRepository(api);
+      await repo.snapshot();
+      await repo.create(
+        TransactionDraft(
+          type: TransactionType.expense,
+          amount: MonetaryAmount(30),
+          accountId: 'Bank',
+          category: 'Travel',
+          date: DateTime.utc(2026),
+          description: 'Bus',
+        ),
+        requestId: 'once',
+      );
+      expect(writes, 1);
+    },
+  );
+
   for (final paged in [true, false]) {
     testWidgets(
       'server paging $paged active pages reserve every bill and load a pending review only on tap',

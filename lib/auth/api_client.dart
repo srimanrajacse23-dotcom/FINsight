@@ -24,6 +24,10 @@ class NativeCredentials implements Credentials {
       : storage.write(key: key, value: value);
 }
 
+class ConnectionFailure extends StateError {
+  ConnectionFailure(super.message);
+}
+
 class ApiClient {
   ApiClient(this.base, {http.Client? client, this.credentials})
     : _client = client ?? http.Client();
@@ -50,7 +54,7 @@ class ApiClient {
   VoidCallback? expired;
   Future<bool>? _refresh;
 
-  Future<http.Response> _send(String method, String path, Json? body) async {
+  Future<http.Response> _send(String method, String path, Object? body) async {
     final req = http.Request(method, Uri.parse('$base/api/v1/$path'))
       ..headers.addAll({
         'Content-Type': 'application/json',
@@ -64,7 +68,7 @@ class ApiClient {
           .then(http.Response.fromStream)
           .timeout(const Duration(seconds: 20));
     } on Exception {
-      throw StateError(
+      throw ConnectionFailure(
         'Cannot reach FINsight. Check the connection and reload before retrying a save.',
       );
     }
@@ -135,8 +139,12 @@ class ApiClient {
     return true;
   }
 
-  Future<Json> call(String path, {String method = 'GET', Json? body}) async =>
-      _decode(await _authorized(path, method, body));
+  Future<Json> call(
+    String path, {
+    String method = 'GET',
+    Json? body,
+    List<Json>? bodyList,
+  }) async => _decode(await _authorized(path, method, bodyList ?? body));
   Future<Uint8List> attachment(String key) async {
     final response = await _authorized('insurance/$key/document', 'GET', null);
     if (response.statusCode != 200) {
@@ -148,7 +156,7 @@ class ApiClient {
   Future<http.Response> _authorized(
     String path,
     String method,
-    Json? body,
+    Object? body,
   ) async {
     final owner = user?['id'];
     final before = _access;
@@ -167,6 +175,15 @@ class ApiClient {
       throw StateError('Session changed');
     }
     return response;
+  }
+
+  Future<void> changePassword(String password, String replacement) async {
+    await call(
+      'auth/change-password',
+      method: 'POST',
+      body: {'password': password, 'new_password': replacement},
+    );
+    await _clear();
   }
 
   Future<void> erase(String password) async {
