@@ -24,7 +24,9 @@ Milestone 10 decodes Personal history incrementally, shares immutable posted his
 
 Milestone 11 introduces server reconciliation and on-demand Personal search for large ledgers. The [qualification report](PROJECT_STATUS.md) records Chrome results, release checks and external gaps.
 
-Next, verify signing and connected release builds on target hardware, execute the Apple and Android workflow jobs with hosted CI, and rehearse deployment and retention on a managed staging host before tagging. Measure deep search latency and growth of payment, category and schedule metadata.
+Milestone 12 adds exact history totals, first and last page navigation and repeatable [deep-search and metadata measurements](PROJECT_STATUS.md).
+
+Next, page historical payments and completed schedules while preserving active commitments, review actions and balance calculations. Verify signing and connected releases on target hardware, run the Apple and Android jobs in hosted CI, and rehearse deployment and retention on a managed staging host before tagging.
 
 Each phase includes tests and a reviewed Git checkpoint. Start integration as soon as each contract is available.
 

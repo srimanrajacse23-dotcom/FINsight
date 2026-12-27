@@ -48,7 +48,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     if (widget.query.search.isNotEmpty) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
     }
-    if (!mounted) return (rows: <Transaction>[], more: false);
+    if (!mounted) return (rows: <Transaction>[], more: false, total: null);
     final repository = ref.read(financeRepositoryProvider) as HistoryRepository;
     return repository.searchHistory(widget.query, offset, widget.version);
   }
@@ -78,27 +78,46 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
       if (result.rows.isEmpty) {
         return const Center(child: Text('No matching transactions'));
       }
+      final total = result.total;
+      final last = total == null ? null : ((total - 1) ~/ 20) * 20;
       return Column(
         children: [
           Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              if (last != null && last > 20)
+                IconButton(
+                  tooltip: 'First page',
+                  onPressed: offset == 0 ? null : () => move(0),
+                  icon: const Icon(Icons.first_page),
+                ),
               IconButton(
                 tooltip: 'Previous page',
                 onPressed: offset == 0 ? null : () => move(offset - 20),
                 icon: const Icon(Icons.chevron_left),
               ),
-              Text('Page ${offset ~/ 20 + 1}'),
+              Text(
+                last == null
+                    ? 'Page ${offset ~/ 20 + 1}'
+                    : 'Page ${offset ~/ 20 + 1} of ${last ~/ 20 + 1}',
+              ),
               IconButton(
                 tooltip: 'Next page',
                 onPressed: result.more ? () => move(offset + 20) : null,
                 icon: const Icon(Icons.chevron_right),
               ),
+              if (last != null && last > 20)
+                IconButton(
+                  tooltip: 'Last page',
+                  onPressed: offset >= last ? null : () => move(last),
+                  icon: const Icon(Icons.last_page),
+                ),
             ],
           ),
           RecentTransactions(
-            title: 'History · ${offset + 1}–${offset + result.rows.length}',
+            title:
+                'History · ${offset + 1}–${offset + result.rows.length}${total == null ? "" : " of $total"}',
             transactions: result.rows,
             onTransactionTap: widget.onTap,
           ),

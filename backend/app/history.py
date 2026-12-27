@@ -161,10 +161,22 @@ def search(body: Search, s: Store = Depends()):
                 *(f.icontains(term, autoescape=True) for f in fields),
             )
         )
-    order = (c.date, c.id.desc()) if body.oldest else (c.date.desc(), c.id)
-    rows = (
-        s.db.execute(query.order_by(*order).offset(body.offset).limit(21))
-        .mappings()
-        .all()
+    # The owner lock protects both the count and the page read. Walk from
+    # whichever end skips fewer matches, then restore the requested ordering.
+    total = s.db.scalar(
+        query.with_only_columns(func.count(), maintain_column_froms=True)
     )
-    return dict(transactions=rows[:20], more=len(rows) > 20)
+    size = min(20, total - body.offset)
+    if size <= 0:
+        return dict(transactions=[], more=False, total=total)
+    remaining = total - body.offset - size
+    reverse = remaining < body.offset
+    ascending = body.oldest != reverse
+    order = (c.date, c.id.desc()) if ascending else (c.date.desc(), c.id)
+    skip = remaining if reverse else body.offset
+    rows = (
+        s.db.execute(query.order_by(*order).offset(skip).limit(size)).mappings().all()
+    )
+    return dict(
+        transactions=rows[::-1] if reverse else rows, more=remaining > 0, total=total
+    )

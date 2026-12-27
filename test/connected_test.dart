@@ -115,7 +115,8 @@ void main() {
                   'description': 'Tea ${offsets.last + i}',
                 },
             ],
-            'more': offsets.last == 0,
+            'more': offsets.last < 4980,
+            'total': 5000,
           });
         }),
       );
@@ -149,12 +150,19 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
-      expect(find.text('History · 1–20'), findsOneWidget);
+      expect(find.text('History · 1–20 of 5000'), findsOneWidget);
       await tester.tap(find.byTooltip('Next page'));
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
-      expect(find.text('History · 21–40'), findsOneWidget);
-      expect(offsets, [0, 20]);
+      expect(find.text('History · 21–40 of 5000'), findsOneWidget);
+      await tester.tap(find.byTooltip('Last page'));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      expect(find.text('Page 250 of 250'), findsOneWidget);
+      await tester.tap(find.byTooltip('First page'));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      expect(offsets, [0, 20, 4980, 0]);
     },
   );
 

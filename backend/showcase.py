@@ -125,6 +125,11 @@ def main():
     parser.add_argument(
         "--large", action="store_true", help="Add 5,000 balanced older entries"
     )
+    parser.add_argument(
+        "--measure",
+        action="store_true",
+        help="Measure deep search and metadata on disposable fixtures, then exit",
+    )
     parser.add_argument("--port", type=int, default=8039)
     parser.add_argument(
         "--proxy-port", type=int, help="Use hosted controls behind a local HTTPS proxy"
@@ -134,7 +139,7 @@ def main():
         parser.error("Choose an unprivileged HTTPS port")
 
     name = "fs_show_" + uuid.uuid4().hex
-    if not Path("../build/connected/index.html").is_file():
+    if not args.measure and not Path("../build/connected/index.html").is_file():
         raise SystemExit("Build connected web first")
     with (
         TemporaryDirectory() as tmp,
@@ -147,7 +152,7 @@ def main():
             DATABASE_URL="postgresql+psycopg:///" + name,
             JWT_SECRET=secrets.token_hex(40),
             POLICY_SECRET=secrets.token_hex(40),
-            WEB_DIR="../build/connected",
+            WEB_DIR="" if args.measure else "../build/connected",
             WEB_ORIGIN=origin,
             COOKIE_SECURE="true" if args.proxy_port else "false",
             ERASURE_DIR=tmp,
@@ -160,6 +165,14 @@ def main():
             from app.database import engine
             from app.main import app
 
+            if args.measure:
+                from measure_history import measure
+
+                try:
+                    measure(app, engine, seed(app, 5000))
+                finally:
+                    engine.dispose()
+                return
             login = Path(tmp) / "login.json"
             login.write_text(json.dumps(seed(app, 5000 if args.large else 0)))
             print(f"Open {origin} · Temporary sign-in file {login}", flush=True)

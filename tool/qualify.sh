@@ -5,10 +5,11 @@ cd "$(dirname "$0")/.."
 (
   cd backend
   if [[ -d .venv ]]; then source .venv/bin/activate; fi
-  ruff check app tests recovery_drill.py backup.py showcase.py
+  ruff check app tests recovery_drill.py backup.py showcase.py measure_history.py
   alembic check
   python -m pytest -qs
   python recovery_drill.py
+  python showcase.py --measure
 )
 flutter analyze --no-pub
 flutter test --no-pub --concurrency=2

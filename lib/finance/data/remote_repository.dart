@@ -93,6 +93,7 @@ class RemoteRepository implements FinanceRepository, HistoryRepository {
           .map((t) => _entry(t, names))
           .toList(),
       more: result['more'] == true,
+      total: result['total'] as int?,
     );
   }
 

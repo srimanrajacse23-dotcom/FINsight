@@ -54,7 +54,7 @@ abstract interface class FinanceRepository
   bool get isDemo;
 }
 
-typedef TransactionPage = ({List<Transaction> rows, bool more});
+typedef TransactionPage = ({List<Transaction> rows, bool more, int? total});
 
 abstract interface class HistoryRepository {
   Future<TransactionPage> searchHistory(

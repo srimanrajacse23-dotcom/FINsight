@@ -181,7 +181,7 @@ Upgrade to revision 1207. The authenticated prefix is `/api/v1/work/{profile}` w
 
 - GET `/api/v1/work/{profile}?page=0` includes 20 activities, more and six months of totals independent of page. The newest activity comes first. Refresh after concurrent writes.
 - GET `/api/v1/snapshot?compact=true` returns a summary above 200 entries, with at most ten posted transactions, a version and more set to false. Smaller ledgers retain the full snapshot shape. Deploy the API before updating the web client.
-- POST `/api/v1/history/search` reads a page under the authenticated owner. Supply the snapshot version and optional term, kind, category, account ID (account), start, end, oldest and offset. Pagination returns up to 20 transactions and a more flag. A changed version returns 409. Refresh the dashboard and restart at offset zero.
+- POST `/api/v1/history/search` reads a page under the authenticated owner. Supply the snapshot version and optional term, kind, category, account ID (account), start, end, oldest and offset. Pagination returns up to 20 transactions, a more flag and the exact filtered total. Offsets beyond the last match return an empty page with the same total. A changed version returns 409. Refresh the dashboard and restart at offset zero.
 - GET `/api/v1/snapshot/history?offset=200` continues the initial snapshot. Require the same version across all pages. GET `/api/v1/insurance/{id}/document` streams the selected owner's policy image.
 - POST `/api/v1/auth/erase` requires the active session, current password and confirmation field equal to DELETE. This transaction removes all active account records, sessions and viewer references. Restoring an old backup can reintroduce erased rows unless the operator separately tracks and reapplies erasures.
 - Each server process limits requests by client IP in rolling 60-second windows. Login, registration and Coach each allow 30. Business viewer changes allow 15. Erasure and password changes each allow five. A 429 response includes Retry-After. Process restarts reset counters. Review proxy configuration and shared rate storage before public deployment.
@@ -189,10 +189,16 @@ Upgrade to revision 1207. The authenticated prefix is `/api/v1/work/{profile}` w
 Run from the activated backend folder with PostgreSQL client tools on PATH and PGHOST, PGPORT and PGUSER set for a local disposable cluster with database creation privileges. The recovery drill creates two unique databases, migrates an empty one, inserts fixtures, dumps and restores them, replays a simulated erasure, checks the retained total and tests fresh versus 31-day archive expiry. It cleans up its own databases. Never point this drill at production.
 
 ```sh
-ruff check app tests recovery_drill.py backup.py showcase.py
+ruff check app tests recovery_drill.py backup.py showcase.py measure_history.py
 alembic check
 python -m pytest -qs
 python recovery_drill.py
 ```
 
 Run `tool/qualify.sh` from the checkout root with the local database settings above, installed dependencies and migrated development schema. The inactive GitHub Actions template at `tool/qualification.yml` describes the same checks for an isolated service. Publishing under .github/workflows requires workflow permission. The local native storage probe uses a random key. Run `flutter run -t tool/storage_probe.dart` only on a disposable emulator. Success prints a fixed marker after a write, read and delete.
+
+## Deep history benchmark
+
+Run `python showcase.py --measure` from the activated backend with the disposable PostgreSQL settings above. This command creates a unique database, seeds 5,000 older Archive rows plus recent activity, measures search at three offsets and adds synthetic pending payments, distinct older categories and future recurring bills in two steps. It checks the posted balance, field counts and ten-entry preview. It drops its database on exit. No browser or web build is required.
+
+The search timer covers in-process HTTP through response serialization. Discard one warm-up and take the median of seven requests per offset. Snapshot size measures uncompressed response bytes. Field sizes use compact UTF-8 JSON. The script prints counts and timings without credentials or ledger contents. Fixture size, cache state and host load affect results. See [measurements](../PROJECT_STATUS.md).

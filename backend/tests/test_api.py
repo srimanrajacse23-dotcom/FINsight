@@ -851,6 +851,17 @@ def test_large_history_pages(user):
 
     page = search(term="fiXTure")
     assert len(page["transactions"]) == 20 and page["more"]
+    assert page["total"] == 405
+    expected = sorted(str(i) for i in range(405))
+    for oldest in (False, True):
+        ordered = expected[::-1] if oldest else expected
+        for offset in (0, 192, 193, 386, 400, 405, 420):
+            result = search(term="fixture", offset=offset, oldest=oldest)
+            assert [r["id"] for r in result["transactions"]] == ordered[
+                offset : offset + 20
+            ]
+            assert result["more"] == (offset + 20 < 405)
+    assert search(term="absent")["total"] == 0
     assert search(term="Bank", offset=400)["transactions"] == pages[-1]["transactions"]
     assert not search(term="%")["transactions"]
     assert not search(start=(day + timedelta(days=1)).isoformat())["transactions"]

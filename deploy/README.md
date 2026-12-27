@@ -59,7 +59,7 @@ The proxy uses the deployment upstream with a temporary loopback certificate. No
 node tool/profile_chrome.cjs "$CERT" "$SMALL_LOGIN" "$LARGE_LOGIN"
 ```
 
-The script launches visible Chrome with an exception scoped to the temporary certificate key. It samples JS heap during sign-in until two seconds after analytics loads. It checks snapshot sizes, continuation counts, browser errors, HSTS, refresh cookie attributes, rotation on narrow-screen reload, two disjoint Archive search pages and sign-out. The click coordinates assume the default text scale and English layout. Use only the generated credentials. Stop all three terminals with Ctrl+C when done.
+The script launches visible Chrome with an exception scoped to the temporary certificate key. It samples JS heap during sign-in until two seconds after analytics loads. It checks snapshot sizes, continuation counts, browser errors, HSTS, refresh cookie attributes, rotation on narrow-screen reload, two disjoint Archive search pages, the exact last 20 IDs on page 250, return to page one and sign-out. The click coordinates assume the default text scale and English layout. Use only the generated credentials. Stop all three terminals with Ctrl+C when done.
 
 For Android use a disposable emulator with the small showcase running. Replace the serial with the one shown by adb devices.
 

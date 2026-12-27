@@ -2,6 +2,24 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Milestone 12 · Deep search and metadata growth
+
+Connected Personal history now shows the filtered total and supports direct jumps to the first and last pages for results spanning more than two pages. Older servers retain previous and next controls. No migration is required.
+
+- Flutter analysis, 121 Flutter tests, connected and offline web releases, Ruff, Alembic check, 30 backend tests and the restore drill passed locally. The existing Starlette warning remains. Search tests cover tied dates, both sort directions, partial pages, offsets outside the result set and stale versions.
+- A separate visible Chrome window exercised 146 rows over HTTP and 5,146 over local HTTPS. At 1200 × 820 and 390 × 844 the run verified snapshot sizes, no continuation requests, HSTS, secure cookie attributes, rotation and logout. Archive matched 5,000 transactions. The test checked pages 1, 2, 250 and 1, including the last 20 IDs and equality of the two first pages. There were no observed browser errors.
+- The final [local benchmark](backend/README.md#deep-history-benchmark) measured medians of 17.26 ms on page 1, 21.76 ms on page 126 and 16.91 ms on page 250. These exclude browser and network time. A concurrent run during other checks measured 32.68, 56.91 and 20.69 ms respectively. Treat these as local observations.
+
+| Extra records per group | Snapshot bytes | Payment bytes | Category list bytes | Schedule bytes |
+|---:|---:|---:|---:|---:|
+| 0 | 6,413 | 2 | 83 | 311 |
+| 100 | 65,382 | 29,691 | 1,173 | 28,501 |
+| 1,000 | 599,082 | 297,891 | 11,973 | 283,201 |
+
+Payment and schedule metadata accounted for most of the growth. The preview stayed at ten entries and posted balances remained unchanged. All disposable showcase databases were removed.
+
+Production signing and target hardware were unavailable. Only Apple Command Line Tools were installed. Hosted Actions still requires workflow write access. The local HTTPS proxy and recovery drill do not establish managed staging readiness. No release tag.
+
 ## Milestone 11 · Personal history on demand
 
 The connected dashboard reconciles ledgers above 200 records on the server. The initial preview contains up to ten posted transactions. Track and account history fetch 20 matches per page. See [architecture and limitations](ARCHITECTURE.md#connected-history-memory) and [reproduction instructions](deploy/README.md).
