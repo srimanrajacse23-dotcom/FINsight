@@ -1,0 +1,170 @@
+"""Owner-locked dashboard reconciliation and on-demand transaction pages."""
+
+from fastapi import APIRouter, Depends
+from pydantic import AwareDatetime, Field
+from sqlalchemy import and_, func, or_, select
+
+from . import models as m
+from .ledger import shift
+from .repository import Store, require
+from .schemas import Input, Name
+
+router = APIRouter()
+tx = m.transactions
+c = tx.c
+
+
+def revision(s):
+    count, updated = s.db.execute(
+        select(func.count(), func.max(c.updated)).where(c.uid == s.uid)
+    ).one()
+    return count, f"{count}-{updated}"
+
+
+def verify_refunds(s):
+    # Originals may fall outside both the preview and the reporting months.
+    original = tx.alias("original")
+    o = original.c
+    invalid = (
+        select(c.expense)
+        .select_from(tx.outerjoin(original, and_(o.uid == c.uid, o.id == c.expense)))
+        .where(c.uid == s.uid, c.status == "posted", c.kind == "refund")
+        .group_by(c.expense, o.uid, o.id)
+        .having(
+            or_(
+                o.id.is_(None),
+                o.status != "posted",
+                o.kind != "expense",
+                func.bool_or(c.account != o.account),
+                func.min(c.date) < o.date,
+                func.sum(c.amount) > o.amount,
+            )
+        )
+        .limit(1)
+    )
+    require(s.db.execute(invalid).first() is None, "Invalid refund history")
+
+
+def compact(s, accounts, bills, start, end, version):
+    verify_refunds(s)
+    schedule = {b.id: b.amount for b in bills}
+    balances = {a.id: a.opening for a in accounts}
+    months = [{} for _ in range(4)]
+    boundaries = [shift(start, i, 1) for i in range(-3, 2)]
+    paid, recent = [], []
+    income = expense_count = 0
+    posted = s.query(tx).where(c.status == "posted")
+    rows = s.db.execute(
+        posted.order_by(c.date.desc(), c.id).execution_options(yield_per=200)
+    ).mappings()
+    for row in rows:
+        if len(recent) < 10:
+            recent.append(row)
+        amount = row.amount
+        balances[row.account] += amount if row.kind in ("income", "refund") else -amount
+        if row.kind == "transfer":
+            balances[row.destination] += amount
+        if row.bill:
+            require(
+                row.kind == "expense" and schedule.get(row.bill) == amount,
+                "Invalid bill settlement",
+            )
+            paid.append(row.bill)
+        if row.date < boundaries[0] or row.date >= end:
+            continue
+        if row.kind == "income" and row.date >= start:
+            income += amount
+        if row.kind in ("expense", "refund"):
+            # Refund categories are copied from the original by check_entry.
+            index = next(i for i in range(4) if row.date < boundaries[i + 1])
+            totals = months[index]
+            totals[row.category] = totals.get(row.category, 0) + (
+                amount if row.kind == "expense" else -amount
+            )
+            if index == 3 and row.kind == "expense":
+                expense_count += 1
+    require(
+        all(a.balance == balances[a.id] for a in accounts),
+        "Account reconciliation failed",
+    )
+    unusual = None
+    if expense_count >= 4:
+        costs = posted.where(c.kind == "expense", c.date >= start, c.date < end)
+        median = s.db.execute(
+            costs.order_by(c.amount).offset((expense_count - 1) // 2).limit(1)
+        ).one()
+        largest = s.db.execute(
+            costs.order_by(c.amount.desc(), c.date.desc(), c.id).limit(1)
+        ).one()
+        if largest.amount > 3 * median.amount:
+            unusual = largest.description
+    return dict(
+        transactions=recent,
+        version=version,
+        more=False,
+        summary=dict(
+            balances=balances,
+            months=months,
+            income=income,
+            paid=paid,
+            unusual=unusual,
+            categories=list(
+                s.db.scalars(
+                    select(c.category)
+                    .where(c.uid == s.uid)
+                    .distinct()
+                    .order_by(c.category)
+                )
+            ),
+        ),
+    )
+
+
+class Search(Input):
+    term: str = Field(default="", max_length=200, pattern=r"^[^\x00]*$")
+    kind: Name | None = None
+    category: Name | None = None
+    account: Name | None = None
+    start: AwareDatetime | None = None
+    end: AwareDatetime | None = None
+    oldest: bool = False
+    offset: int = Field(default=0, ge=0)
+    version: Name
+
+
+@router.post("/history/search")
+def search(body: Search, s: Store = Depends()):
+    _, version = revision(s)
+    require(version == body.version, "Activity changed. Refresh the ledger.")
+    query = s.query(tx)
+    if body.kind:
+        query = query.where(c.kind == body.kind)
+    if body.category:
+        query = query.where(c.category == body.category)
+    if body.account:
+        query = query.where(
+            or_(c.account == body.account, c.destination == body.account)
+        )
+    if body.start:
+        query = query.where(c.date >= body.start)
+    if body.end:
+        query = query.where(c.date < body.end)
+    if term := body.term.strip():
+        fields = [c.description, c.merchant, c.category, c.id, c.kind, c.status]
+        names = select(m.accounts.c.id).where(
+            m.accounts.c.uid == s.uid,
+            m.accounts.c.name.icontains(term, autoescape=True),
+        )
+        query = query.where(
+            or_(
+                c.account.in_(names),
+                *(f.icontains(term, autoescape=True) for f in fields),
+            )
+        )
+    order = (c.date, c.id.desc()) if body.oldest else (c.date.desc(), c.id)
+    rows = (
+        s.db.execute(query.order_by(*order).offset(body.offset).limit(21))
+        .mappings()
+        .all()
+    )
+    return dict(transactions=rows[:20], more=len(rows) > 20)

@@ -121,7 +121,7 @@ flutter build web --release --dart-define=BACKEND=false --no-web-resources-cdn
 
 ## Limits
 
-The Personal client assembles all transaction pages for reconciliation. Large ledgers still require memory on the client. Archived accounts remain available for historical reconciliation, and the API rejects inactive account writes. Connected mode supports one Personal ledger and three work profiles per user. Transfers, refunds, password changes and several administrative edits are API-only. There is no bank connectivity, live payment, password recovery, email verification, MFA, distributed rate limiting, offline queue or trained model. Before public exposure add deployment controls, key management, backup and restore drills, independent security review and production monitoring.
+The connected dashboard opts into server reconciliation for more than 200 transactions. Legacy full-history consumers still assemble all pages. Archived accounts remain available for historical reconciliation, and the API rejects inactive account writes. Connected mode supports one Personal ledger and three work profiles per user. Transfers, refunds, password changes and several administrative edits are API-only. There is no bank connectivity, live payment, password recovery, email verification, MFA, distributed rate limiting, offline queue or trained model. Before public exposure add deployment controls, key management, backup and restore drills, independent security review and production monitoring.
 
 ## Milestone 03 intelligence API
 
@@ -180,6 +180,8 @@ Upgrade to revision 1207. The authenticated prefix is `/api/v1/work/{profile}` w
 ## Release qualification
 
 - GET `/api/v1/work/{profile}?page=0` includes 20 activities, more and six months of totals independent of page. The newest activity comes first. Refresh after concurrent writes.
+- GET `/api/v1/snapshot?compact=true` returns a summary above 200 entries, with at most ten posted transactions, a version and more set to false. Smaller ledgers retain the full snapshot shape. Deploy the API before updating the web client.
+- POST `/api/v1/history/search` reads a page under the authenticated owner. Supply the snapshot version and optional term, kind, category, account ID (account), start, end, oldest and offset. Pagination returns up to 20 transactions and a more flag. A changed version returns 409. Refresh the dashboard and restart at offset zero.
 - GET `/api/v1/snapshot/history?offset=200` continues the initial snapshot. Require the same version across all pages. GET `/api/v1/insurance/{id}/document` streams the selected owner's policy image.
 - POST `/api/v1/auth/erase` requires the active session, current password and confirmation field equal to DELETE. This transaction removes all active account records, sessions and viewer references. Restoring an old backup can reintroduce erased rows unless the operator separately tracks and reapplies erasures.
 - Each server process limits requests by client IP in rolling 60-second windows. Login, registration and Coach each allow 30. Business viewer changes allow 15. Erasure and password changes each allow five. A 429 response includes Retry-After. Process restarts reset counters. Review proxy configuration and shared rate storage before public deployment.

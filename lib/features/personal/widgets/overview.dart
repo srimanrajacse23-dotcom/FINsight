@@ -8,6 +8,8 @@ import '../../../shared/widgets/finsight_section_card.dart';
 import '../transaction_dialog.dart';
 import '../pay_screen.dart';
 import 'transaction_tile.dart';
+import 'history_page.dart';
+import '../../../finance/domain/transactions.dart';
 
 class Overview extends StatelessWidget {
   const Overview(this.data, this.insights, {super.key});
@@ -27,20 +29,29 @@ class Overview extends StatelessWidget {
         ),
         content: SizedBox(
           width: 500,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (rows.isEmpty) const Text('No transactions yet'),
-              for (final row in rows)
-                TransactionTile(
-                  transaction: row,
-                  onTap: () {
+          child: data.summary != null
+              ? HistoryPage(
+                  query: TransactionQuery(accountId: a.id),
+                  summary: data.summary!,
+                  onTap: (row) {
                     Navigator.pop(c);
                     openTransaction(context, data, row.type, record: row);
                   },
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (rows.isEmpty) const Text('No transactions yet'),
+                    for (final row in rows)
+                      TransactionTile(
+                        transaction: row,
+                        onTap: () {
+                          Navigator.pop(c);
+                          openTransaction(context, data, row.type, record: row);
+                        },
+                      ),
+                  ],
                 ),
-            ],
-          ),
         ),
         actions: [
           TextButton(

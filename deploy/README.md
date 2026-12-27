@@ -21,7 +21,7 @@ Open http://127.0.0.1:8039 in a new Chrome window. Read the generated login file
 
 - **Can an AI reply change a balance?** Ledger commands validate ownership and amounts. The optional text interpreter has no ledger write command.
 - **How is forecast accuracy checked?** Compare earlier forecasts to closed months. Report the sample count with errors and interval coverage. Synthetic examples cannot establish performance for real households.
-- **Why measure heap after pagination?** The browser combines pages for reconciliation. Smaller network responses still leave the full history resident. See [measured results](../PROJECT_STATUS.md).
+- **Why measure heap after pagination?** The browser now requests a bounded preview on large ledgers. Check retained memory separately from sampled peak usage and verify how many requests reached the server. See [measured results](../PROJECT_STATUS.md).
 - **What happens after an old backup is restored?** The restore tool replays independently stored erasure requests and invalidates sessions before returning the new database name.
 
 ## Hosting rehearsal
@@ -59,7 +59,7 @@ The proxy uses the deployment upstream with a temporary loopback certificate. No
 node tool/profile_chrome.cjs "$CERT" "$SMALL_LOGIN" "$LARGE_LOGIN"
 ```
 
-The script launches visible Chrome with an exception scoped to the temporary certificate key. It samples JS heap during sign-in until two seconds after analytics loads. It checks continuation counts, browser errors, HSTS, refresh cookie attributes, rotation on narrow-screen reload and sign-out. The click coordinates assume the default text scale and English layout. Use only the generated credentials. Stop all three terminals with Ctrl+C when done.
+The script launches visible Chrome with an exception scoped to the temporary certificate key. It samples JS heap during sign-in until two seconds after analytics loads. It checks snapshot sizes, continuation counts, browser errors, HSTS, refresh cookie attributes, rotation on narrow-screen reload, two disjoint Archive search pages and sign-out. The click coordinates assume the default text scale and English layout. Use only the generated credentials. Stop all three terminals with Ctrl+C when done.
 
 For Android use a disposable emulator with the small showcase running. Replace the serial with the one shown by adb devices.
 

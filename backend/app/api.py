@@ -2,8 +2,9 @@ import base64
 
 from fastapi import APIRouter, Depends, Query, UploadFile
 from pydantic import AwareDatetime
-from sqlalchemy import func, or_, select
+from sqlalchemy import or_, select
 
+from . import history as pages
 from . import ledger as l
 from . import models as m
 from . import schemas as f
@@ -11,6 +12,7 @@ from .documents import limit, policy_values, public, storage
 from .repository import Store, require
 
 router = APIRouter()
+router.include_router(pages.router)
 
 
 def budget_rows(s):
@@ -20,11 +22,9 @@ def budget_rows(s):
     return [dict(b, allocations=allocations.get(b.id, {})) for b in s.rows(m.budgets)]
 
 
-def ledger_page(s, offset):
+def ledger_page(s, offset, metadata=None):
     c = m.transactions.c
-    count, updated = s.db.execute(
-        select(func.count(), func.max(c.updated)).where(c.uid == s.uid)
-    ).one()
+    count, version = metadata or pages.revision(s)
     rows = (
         s.db.execute(
             s.query(m.transactions)
@@ -35,9 +35,7 @@ def ledger_page(s, offset):
         .mappings()
         .all()
     )
-    return dict(
-        transactions=rows, version=f"{count}-{updated}", more=offset + len(rows) < count
-    )
+    return dict(transactions=rows, version=version, more=offset + len(rows) < count)
 
 
 @router.get("/snapshot/history")
@@ -46,18 +44,26 @@ def snapshot_history(offset: int = Query(ge=0), s: Store = Depends()):
 
 
 @router.get("/snapshot")
-def snapshot(s: Store = Depends()):
+def snapshot(s: Store = Depends(), compact: bool = False):
     start, end = l.period()
+    accounts = s.rows(m.accounts)
+    bills = s.rows(m.bills, m.bills.c.status != "archived")
+    count, version = pages.revision(s)
+    activity = (
+        pages.compact(s, accounts, bills, start, end, version)
+        if compact and count > 200
+        else ledger_page(s, 0, (count, version))
+    )
     policies = [public(p) for p in s.rows(m.policies, m.policies.c.status == "active")]
     visible = {p["id"] for p in policies}
     return dict(
         uid=s.uid,
         start=start,
         end=end,
-        accounts=s.rows(m.accounts),
-        **ledger_page(s, 0),
+        accounts=accounts,
+        **activity,
         budgets=budget_rows(s),
-        bills=s.rows(m.bills, m.bills.c.status != "archived"),
+        bills=bills,
         goals=s.rows(m.goals),
         payments=s.rows(m.payments),
         policies=policies,

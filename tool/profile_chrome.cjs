@@ -35,6 +35,7 @@ async function measure(browser, origin, login, expected) {
   await page.keyboard.insertText(user.email);
   await page.mouse.click(550,436);
   await page.keyboard.insertText(user.password);
+  const snapshot = page.waitForResponse(r => r.url().endsWith('/snapshot?compact=true') && r.ok());
   const ready = page.waitForResponse(r => new URL(r.url()).pathname.endsWith('/analytics/overview') && r.ok(), {timeout: 90000});
   let peak = initial, samples = 0, done = false;
   const sampling = (async () => {
@@ -55,7 +56,9 @@ async function measure(browser, origin, login, expected) {
   await session.send('HeapProfiler.collectGarbage');
   console.log({origin, pages, samples, initialMiB:mib(initial),
     sampledPeakMiB:mib(peak), retainedMiB:mib(await heap())});
-  assert.equal(pages, expected);
+  const dashboard = await (await snapshot).json();
+  assert.equal(dashboard.transactions.length, expected);
+  assert.equal(pages, 0);
   assert.deepEqual(errors, []);
   if (origin.startsWith('https')) {
     const refreshCookie = async () => (await page.context().cookies()).find(c => c.name === 'fin_refresh');
@@ -68,6 +71,28 @@ async function measure(browser, origin, login, expected) {
     const rotated = await refreshCookie();
     assert.ok(rotated && rotated.value !== cookie.value);
     await page.waitForTimeout(1200);
+    const search = async (action, term, offset) => {
+      const match = page.waitForResponse(r => r.url().endsWith('/history/search') && r.ok());
+      await action();
+      const response = await match;
+      const request = response.request().postDataJSON();
+      assert.equal(request.term, term);
+      assert.equal(request.offset, offset);
+      const {transactions, more} = await response.json();
+      assert.equal(transactions.length, 20);
+      assert.ok(more);
+      await page.waitForTimeout(650);
+      return transactions.map(t => t.id);
+    };
+    await search(() => page.mouse.click(195, 802), '', 0);
+    const first = await search(async () => {
+      await page.mouse.click(140, 311);
+      await page.keyboard.insertText('Archive');
+    }, 'Archive', 0);
+    const second = await search(() => page.mouse.click(238, 456), 'Archive', 20);
+    assert.ok(second.every(id => !first.includes(id)));
+    assert.equal(pages, 0);
+    console.log('Compact dashboard and two disjoint mobile search pages passed');
     const logout = page.waitForResponse(r => r.url().endsWith('/auth/logout') && r.ok());
     await page.mouse.click(344, 27);
     await logout;
@@ -83,8 +108,8 @@ async function measure(browser, origin, login, expected) {
   const browser = await chromium.launch({channel:'chrome', headless:false,
     args:['--new-window','--ignore-certificate-errors-spki-list='+pin]});
   try {
-    await measure(browser, 'http://127.0.0.1:8039', process.argv[3], 0);
-    await measure(browser, 'https://127.0.0.1:8443', process.argv[4], 25);
+    await measure(browser, 'http://127.0.0.1:8039', process.argv[3], 146);
+    await measure(browser, 'https://127.0.0.1:8443', process.argv[4], 10);
   } finally {
     await browser.close();
   }

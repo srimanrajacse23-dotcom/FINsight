@@ -2,6 +2,15 @@
 
 Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Milestone 11 · Personal history on demand
+
+The connected dashboard reconciles ledgers above 200 records on the server. The initial preview contains up to ten posted transactions. Track and account history fetch 20 matches per page. See [architecture and limitations](ARCHITECTURE.md#connected-history-memory) and [reproduction instructions](deploy/README.md).
+
+- Flutter analysis, 121 Flutter tests, both web releases, Ruff, Alembic check, 30 backend tests and a disposable PostgreSQL restore passed. The Starlette deprecation warning remains. No migration was necessary. Tests cover stale revisions, literal search, date bounds, transfers, over-refunds, reversals, bill settlement, balance divergence and compact summaries.
+- In a separate Chrome window, the 5,146-row fixture loaded without the 25 continuation requests recorded in Milestone 10. Mobile Track found a December 2024 income on the second Archive page. Reversing ₹1 reduced the fictional balance from ₹5,74,250 to ₹5,74,249. Searching the ID showed the reversed row. Account history opened and a simulated ₹1,000 bill settlement reduced the balance to ₹5,73,249, cleared the unpaid bill and opened the correct receipt. The offline Personal demo retained its seven-row local history.
+- A clean Chrome regression at 1200 × 820 and 390 × 844 verified both snapshot sizes, two non-overlapping 20-row Archive pages, HSTS, cookie flags, refresh rotation and logout. No browser errors were observed. The HTTP fixture (146 transactions) used 20.3 MiB after GC with a sampled peak of 22.6 MiB. The HTTPS fixture (5,146 transactions) used 20.4 MiB after GC with a sampled peak of 22.9 MiB. These are single JS heap observations, not whole-process limits. Test databases were removed.
+- Local HTTPS used Caddy on loopback. No managed staging target, distribution signing identity, connected Android device or full Xcode was available. The Actions template is still inactive pending workflow write access. No native distribution build, hosted qualification or release tag is claimed.
+
 ## Milestone 10 · Connected qualification and memory
 
 - Flutter analysis, 120 Flutter tests, connected and offline web builds, the connected Android debug build, Ruff, Alembic check, 30 backend tests and the PostgreSQL recovery drill passed. The Starlette warning remains. CI template syntax parsed locally.

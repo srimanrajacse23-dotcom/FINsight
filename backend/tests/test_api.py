@@ -841,6 +841,53 @@ def test_large_history_pages(user):
     assert [len(p["transactions"]) for p in pages] == [200, 200, 5]
     assert len({r["id"] for p in pages for r in p["transactions"]}) == 405
     assert not pages[-1]["more"]
+    dashboard = ok(c.get("snapshot?compact=true"))
+    assert len(dashboard["transactions"]) == 10
+    assert dashboard["summary"]["income"] == 40500
+    version = dashboard["version"]
+
+    def search(**kwargs):
+        return ok(c.post("history/search", json=dict(version=version, **kwargs)))
+
+    page = search(term="fiXTure")
+    assert len(page["transactions"]) == 20 and page["more"]
+    assert search(term="Bank", offset=400)["transactions"] == pages[-1]["transactions"]
+    assert not search(term="%")["transactions"]
+    assert not search(start=(day + timedelta(days=1)).isoformat())["transactions"]
+    assert not search(end=day.isoformat())["transactions"]
+    assert search(oldest=True)["transactions"][0]["id"] == "99"
+    other = client()
+    login(other, register(other))
+    assert other.post("history/search", json=dict(version=version)).status_code == 409
+    b = account(c, "Cash")
+    entry(c, a, 100, "transfer", destination=b)
+    assert c.post("history/search", json=dict(version=version)).status_code == 409
+    expense = entry(c, a, 500)
+    entry(c, a, 200, "refund", expense=expense["id"])
+    for _ in range(3):
+        entry(c, a, 10)
+    dashboard = ok(c.get("snapshot?compact=true"))
+    version = dashboard["version"]
+    assert dashboard["summary"]["balances"] == {a: 40070, b: 100}
+    assert dashboard["summary"]["months"][-1]["Other"] == 330
+    assert dashboard["summary"]["unusual"] == "Fixture"
+    assert len(search(account=b)["transactions"]) == 1
+    bill = ok(c.post("bills", json=dict(name="Gas", amount=200, due=date())))["id"]
+    ok(c.post(f"bills/{bill}/pay", json=dict(account=a, id="paid-gas")))
+    assert ok(c.get("snapshot?compact=true"))["summary"]["paid"] == [bill]
+    reversed_row = entry(c, a, 3000)
+    ok(c.post(f"transactions/{reversed_row['id']}/reverse?revision=0"))
+    assert ok(c.get("snapshot?compact=true"))["summary"]["balances"][a] == 39870
+    with engine.begin() as db:
+        db.execute(accounts.update().where(accounts.c.uid == uid).values(balance=0))
+    assert c.get("snapshot?compact=true").status_code == 409
+    with engine.begin() as db:
+        db.execute(
+            transactions.update()
+            .where(transactions.c.uid == uid, transactions.c.kind == "refund")
+            .values(amount=501)
+        )
+    assert c.get("snapshot?compact=true").json()["detail"] == "Invalid refund history"
 
 
 def test_limits(monkeypatch):

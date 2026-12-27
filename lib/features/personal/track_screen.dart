@@ -8,6 +8,7 @@ import '../../finance/domain/transactions.dart';
 import '../../shared/widgets/financial_view.dart';
 import 'transaction_dialog.dart';
 import 'widgets/category_chart.dart';
+import 'widgets/history_page.dart';
 import 'widgets/recent_transactions.dart';
 
 import 'reports.dart';
@@ -87,6 +88,7 @@ class _TrackState extends State<TrackScreen> {
       final rows = query.apply(data.history);
       final categories = {
         ...transactionCategories.values.expand((v) => v),
+        ...?data.summary?.categories,
         ...data.history.map((t) => t.category),
       }.toList()..sort();
       final dates = MaterialLocalizations.of(context);
@@ -145,8 +147,10 @@ class _TrackState extends State<TrackScreen> {
                 ),
                 TextField(
                   controller: search,
+                  maxLength: 200,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
+                    counterText: '',
                     hintText: 'Search transactions',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: search.text.isEmpty
@@ -215,7 +219,14 @@ class _TrackState extends State<TrackScreen> {
                       ),
                     ],
                   ),
-                if (rows.isEmpty)
+                if (data.summary case final summary?)
+                  HistoryPage(
+                    query: query,
+                    summary: summary,
+                    onTap: (t) =>
+                        openTransaction(context, data, t.type, record: t),
+                  )
+                else if (rows.isEmpty)
                   const Center(child: Text('No matching transactions'))
                 else
                   RecentTransactions(

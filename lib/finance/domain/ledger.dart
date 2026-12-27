@@ -188,6 +188,26 @@ class BudgetData {
       spent.minor >= monthlyBudget.minor - monthlyBudget.minor ~/ 5;
 }
 
+/// Full-ledger facts accompanying a bounded preview of posted transactions.
+class LedgerSummary {
+  LedgerSummary({
+    required this.version,
+    required this.balances,
+    required this.months,
+    required this.income,
+    required this.settled,
+    required this.categories,
+    this.unusual,
+  });
+  final String version;
+  final Map<String, MonetaryAmount> balances;
+  final List<Map<String, MonetaryAmount>> months;
+  final MonetaryAmount income;
+  final Set<String> settled;
+  final List<String> categories;
+  final String? unusual;
+}
+
 class FinancialSnapshot {
   FinancialSnapshot._(
     this.profile,
@@ -203,18 +223,28 @@ class FinancialSnapshot {
     this.bills,
     this.reserved,
     this.accounts,
+    this.summary,
   );
+  final LedgerSummary? summary;
   final FinancialProfile profile;
   final Budget period;
   final PlanRecords plan;
   final List<BillOccurrence> bills;
   final List<FinancialAccount> accounts;
   final MonetaryAmount reserved;
-  bool paid(String id) => recentTransactions.any((t) => t.occurrenceId == id);
+  bool paid(String id) =>
+      summary?.settled.contains(id) ??
+      recentTransactions.any((t) => t.occurrenceId == id);
   List<BillOccurrence> get upcoming =>
       bills.where((b) => !paid(b.id)).toList()
         ..sort((a, b) => a.due.compareTo(b.due));
   Map<String, MonetaryAmount> spending(DateTime start, DateTime end) {
+    if (summary != null) {
+      if (start == period.start && end == period.end) {
+        return summary!.months.last;
+      }
+      throw StateError('Use the reports service for custom periods');
+    }
     final categories = <String, MonetaryAmount>{};
     final originals = {for (final t in recentTransactions) t.id: t};
     for (final t in recentTransactions) {
@@ -253,6 +283,7 @@ class FinancialSnapshot {
     required Budget period,
     required List<BillOccurrence> bills,
     PlanRecords plan = const PlanRecords(),
+    LedgerSummary? summary,
   }) {
     final balances = <String, MonetaryAmount>{};
     for (final a in accounts) {
@@ -272,11 +303,26 @@ class FinancialSnapshot {
     final zero = MonetaryAmount(0);
     var income = zero, expenses = zero, reserved = zero;
     final refunds = <String, MonetaryAmount>{};
-    final settled = <String>{};
+    final settled = <String>{...?summary?.settled};
+    if (summary != null) {
+      if (summary.months.length != 4 ||
+          summary.balances.length != balances.length ||
+          !balances.keys.every(summary.balances.containsKey) ||
+          entries.any(
+            (t) =>
+                t.status != TransactionStatus.posted ||
+                !balances.containsKey(t.accountId),
+          )) {
+        throw StateError('Invalid reconciled summary');
+      }
+      balances.addAll(summary.balances);
+      income = summary.income;
+      expenses = summary.months.last.values.fold(zero, (a, b) => a + b);
+    }
     var allPosted = true;
     final schedule = {for (final b in bills) b.id: b};
     if (schedule.length != bills.length) throw ArgumentError('Duplicate bill');
-    for (final t in entries) {
+    for (final t in summary == null ? entries : const <Transaction>[]) {
       if (!balances.containsKey(t.accountId) ||
           (t.destinationId != null && !balances.containsKey(t.destinationId))) {
         throw ArgumentError('Unknown account');
@@ -362,6 +408,7 @@ class FinancialSnapshot {
       List.unmodifiable(bills),
       reserved,
       List.unmodifiable(accounts),
+      summary,
     );
   }
 }

@@ -53,3 +53,13 @@ abstract interface class FinanceRepository
   FinancialProfile get profile;
   bool get isDemo;
 }
+
+typedef TransactionPage = ({List<Transaction> rows, bool more});
+
+abstract interface class HistoryRepository {
+  Future<TransactionPage> searchHistory(
+    TransactionQuery query,
+    int offset,
+    String version,
+  );
+}

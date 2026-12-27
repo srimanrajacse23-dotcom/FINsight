@@ -97,7 +97,7 @@ Income, new purchases, reversals, contributions, bill settlement and a change of
 
 ### Client and AI boundary
 
-The signed-in Riverpod scope shares a report per filter and watches the snapshot dependency. Ledger command invalidation causes a fresh read. Explicit insight actions refresh the monthly provider. A report request excludes the full history and policy documents. The operational client still assembles full history from bounded pages. Home and Track open reports within their existing navigation branches. Chart components use Flutter SDK bars, text and the existing ring painter. No chart dependency was added.
+The signed-in Riverpod scope shares a report per filter and watches the snapshot dependency. Ledger command invalidation causes a fresh read. Explicit insight actions refresh the monthly provider. A report request excludes the full history and policy documents. Large connected ledgers use a server-reconciled summary and query older transactions on demand. Home and Track open reports within their existing navigation branches. Chart components use Flutter SDK bars, text and the existing ring painter. No chart dependency was added.
 
 Coach matches supported English intents and uses deterministic amounts. Session questions stay in the mounted UI. The one-time and recurring cost scenarios apply one charge now. Other scenarios model a savings reserve or a signed income adjustment. The simulation shows current and projected balances, headroom, budget, goals and limits. It cannot execute a payment. The forecast does not model multiple future months.
 
@@ -151,7 +151,7 @@ These are design targets for release review, not active deletion jobs. Keep acti
 
 ## Release qualification boundaries
 
-Work queries page activity by posted date, creation timestamp and ID. Summaries aggregate in PostgreSQL. Refundable balances include refunds outside the visible page. Personal pages retain the existing creation order and compare row count and maximum modification timestamp between reads. This detects ordinary ledger changes but is not a repeatable-read database transaction across requests. Flutter reconciles assembled balances before display. Document bytes are fetched only when opened.
+Work queries page activity by posted date, creation timestamp and ID. Summaries aggregate in PostgreSQL. Refundable balances include refunds outside the visible page. Legacy Personal snapshot pages retain creation order and compare row count and maximum modification timestamp between reads. This detects ordinary ledger changes but is not a repeatable-read database transaction across requests. Flutter checks the supplied account balances against the calculated snapshot before display. Document bytes are fetched only when opened.
 
 An authenticated account deletion uses the existing owner lock and a password check. It clears grants naming the deleted viewer, deletes owned rows in reverse dependency order and removes the user in one commit. The active client clears credentials on success. Previously displayed values in other clients disappear on their next authenticated read. The recovery drill demonstrates archive expiry and erasure replay with disposable data. Milestone 09 adds the external journal and a daily Linux timer template. Operators must configure and monitor both.
 
@@ -174,4 +174,8 @@ Hosted mode requires a private journal. Local mode uses it only when ERASURE_DIR
 
 ## Connected history memory
 
-The repository converts each transaction page to domain records before requesting the next offset. It rejects conflicting owners, changed versions and empty continuation pages. Reconciliation still uses the complete sorted ledger for cross-page refunds, settlement and balance checks. An all-posted snapshot shares one immutable list between history and posted activity. A mixed snapshot keeps the separate filtered list. Raw JSON no longer accumulates across pages, but domain history still grows linearly. See [Chrome measurements](PROJECT_STATUS.md).
+The dashboard requests compact mode. Up to 200 entries follow the existing local calculation. Above 200, the server holds the owner read lock, checks refund originals and cumulative limits, verifies posted bill amounts and streams posted entries in batches of 200. It rebuilds each balance from opening paise, credits both income and refunds, debits expenses and applies each transfer to both accounts. A mismatch fails the request. The latest ten posted entries are a preview only.
+
+The server supplies four calendar months in Asia/Kolkata, the current month's income, category totals net of refunds, the lower-median outlier result and paid bill IDs. Flutter uses the summary for planning and cash flow without applying preview amounts again. The original full-history repository method and legacy API remain available for callers needing all records. They can still consume memory proportional to ledger length.
+
+Track and account dialogs request 20 matches at a time. Search text stays in the POST body and is treated literally. Dates use a half-open UTC interval from the local picker. A date and ID tie-breaker defines both sort directions. Replacing a filter resets the page and discards superseded results. If the ledger revision changes, refresh before continuing. Payment details fetch one owner-scoped record by ID. The transaction preview is bounded, while metadata such as unique categories, payments, bills and goals can still grow. Reconciliation scans the posted ledger and offset pagination can become slower at depth.

@@ -22,7 +22,9 @@ Milestone 09 adds a reproducible [showcase and hosting guide](deploy/README.md),
 
 Milestone 10 decodes Personal history incrementally, shares immutable posted history, measures browser heap at two ledger sizes and exercises connected Android and local HTTPS staging. See [qualification results](PROJECT_STATUS.md).
 
-Next, verify signing and connected release builds on target hardware, execute the Apple and Android workflow jobs with hosted CI, and rehearse deployment and retention on a managed staging host before tagging. Evaluate a bounded history design with server-side reconciliation and on-demand transaction search.
+Milestone 11 introduces server reconciliation and on-demand Personal search for large ledgers. The [qualification report](PROJECT_STATUS.md) records Chrome results, release checks and external gaps.
+
+Next, verify signing and connected release builds on target hardware, execute the Apple and Android workflow jobs with hosted CI, and rehearse deployment and retention on a managed staging host before tagging. Measure deep search latency and growth of payment, category and schedule metadata.
 
 Each phase includes tests and a reviewed Git checkpoint. Start integration as soon as each contract is available.
 

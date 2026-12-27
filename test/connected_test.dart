@@ -13,6 +13,9 @@ import 'package:finsight/finance/data/remote_repository.dart';
 import 'package:finsight/finance/domain/money.dart';
 import 'package:finsight/finance/domain/transactions.dart';
 import 'package:finsight/finance/domain/ledger.dart';
+import 'package:finsight/finance/domain/insights.dart';
+import 'package:finsight/features/personal/widgets/history_page.dart';
+import 'package:finsight/finance/state/finance.dart';
 
 class MemoryCredentials implements Credentials {
   String? value;
@@ -67,6 +70,94 @@ Json snapshot() => {
 };
 
 void main() {
+  testWidgets(
+    'compact ledger uses full totals and requests only the selected page',
+    (tester) async {
+      final offsets = <int>[];
+      final data = snapshot();
+      data['accounts'][0]['balance'] = 1200;
+      final api = ApiClient(
+        'https://example.test',
+        client: MockClient((r) async {
+          if (r.url.path.endsWith('login')) return tokens('ok');
+          if (r.url.path.endsWith('snapshot')) {
+            expect(r.url.queryParameters['compact'], 'true');
+            return json({
+              ...data,
+              'version': 'revision',
+              'summary': {
+                'income': 500,
+                'balances': {'a': 1200},
+                'months': [
+                  {},
+                  {},
+                  {'Other': 300},
+                  {'Other': 1300},
+                ],
+                'paid': ['gas'],
+                'categories': ['Other'],
+                'unusual': 'Lunch',
+              },
+            });
+          }
+          expect(r.url.path.endsWith('history/search'), isTrue);
+          final body = jsonDecode(r.body);
+          expect(body['version'], 'revision');
+          expect(body['account'], 'a');
+          expect(body['term'], 'Tea');
+          offsets.add(body['offset']);
+          return json({
+            'transactions': [
+              for (var i = 0; i < 20; i++)
+                {
+                  ...data['transactions'][0] as Json,
+                  'id': 't$i',
+                  'description': 'Tea ${offsets.last + i}',
+                },
+            ],
+            'more': offsets.last == 0,
+          });
+        }),
+      );
+      await api.login('user@example.test', 'ignored');
+      final repo = RemoteRepository(api);
+      final result = await repo.snapshot();
+      expect(result.paid('gas'), isTrue);
+      expect(result.totalBalance.minor, 1200);
+      expect(result.cashflow.expenses.minor, 1300);
+      expect(result.cashflow.income.minor, 500);
+      expect(Insights(result).monthly[2]?.minor, 300);
+      expect(Insights(result).insights.join(), contains('Lunch'));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [financeRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: HistoryPage(
+                  summary: result.summary!,
+                  query: const TransactionQuery(
+                    search: 'Tea',
+                    accountId: 'Bank',
+                  ),
+                  onTap: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      expect(find.text('History · 1–20'), findsOneWidget);
+      await tester.tap(find.byTooltip('Next page'));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      expect(find.text('History · 21–40'), findsOneWidget);
+      expect(offsets, [0, 20]);
+    },
+  );
+
   test('multiple pages reconcile, share immutable posted history and reject foreign rows', () async {
     var owner = 'u';
     final api = ApiClient(

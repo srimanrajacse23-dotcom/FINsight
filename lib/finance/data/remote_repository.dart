@@ -11,7 +11,7 @@ import '../domain/transactions.dart';
 DateTime _instant(String value) => DateTime.parse(value).toUtc();
 String _date(DateTime value) => value.toUtc().toIso8601String();
 
-class RemoteRepository implements FinanceRepository {
+class RemoteRepository implements FinanceRepository, HistoryRepository {
   RemoteRepository(this.api)
     : profile = FinancialProfile(
         api.user!['id'],
@@ -41,42 +41,72 @@ class RemoteRepository implements FinanceRepository {
   }
 
   @override
-  Future<FinancialSnapshot> snapshot() async {
-    final data = await api.call('snapshot');
+  Future<FinancialSnapshot> snapshot() => _load(true);
+
+  Transaction _entry(Json t, Map<String, String> names) {
+    if (t['uid'] != null && t['uid'] != profile.ownerId) {
+      throw StateError('Profile changed');
+    }
+    return Transaction(
+      id: t['id'],
+      accountId: names[t['account']]!,
+      type: TransactionType.values.byName(t['kind']),
+      amount: MonetaryAmount(t['amount']),
+      date: _instant(t['date']),
+      title: t['description'],
+      category: t['category'],
+      merchant: t['merchant'],
+      revision: t['revision'],
+      destinationId: names[t['destination']],
+      expenseId: t['expense'],
+      occurrenceId: t['bill'],
+      source: TransactionSource.values.byName(t['source']),
+      status: TransactionStatus.values.byName(t['status']),
+    );
+  }
+
+  Map<String, String> get _names => {
+    for (final e in _ids.entries) e.value: e.key,
+  };
+
+  @override
+  Future<TransactionPage> searchHistory(
+    TransactionQuery query,
+    int offset,
+    String version,
+  ) async {
+    final names = _names;
+    final result = await _write('history/search', {
+      'version': version,
+      'term': query.search.trim(),
+      'offset': offset,
+      'oldest': query.oldest,
+      'kind': query.type?.name,
+      'category': query.category,
+      if (query.accountId != null) 'account': _ids[query.accountId]!,
+      if (query.from != null) 'start': _date(query.from!),
+      if (query.until != null) 'end': _date(query.until!),
+    });
+    return (
+      rows: (result['transactions'] as List)
+          .cast<Json>()
+          .map((t) => _entry(t, names))
+          .toList(),
+      more: result['more'] == true,
+    );
+  }
+
+  Future<FinancialSnapshot> _load(bool compact) async {
+    final data = await api.call(compact ? 'snapshot?compact=true' : 'snapshot');
     if (data['uid'] != profile.ownerId) throw StateError('Profile changed');
     final uid = profile.id;
     List<Json> rows(String key) => (data[key] as List).cast<Json>();
     final names = {
       for (final a in rows('accounts')) a['id'] as String: a['name'] as String,
     };
-    // Decode each page immediately. Never retain a second ledger of JSON maps.
     final transactions = <Transaction>[];
-    void append(List raw) {
-      for (final t in raw.cast<Json>()) {
-        if (t['uid'] != null && t['uid'] != uid) {
-          throw StateError('Profile changed');
-        }
-        transactions.add(
-          Transaction(
-            id: t['id'],
-            accountId: names[t['account']]!,
-            type: TransactionType.values.byName(t['kind']),
-            amount: MonetaryAmount(t['amount']),
-            date: _instant(t['date']),
-            title: t['description'],
-            category: t['category'],
-            merchant: t['merchant'],
-            revision: t['revision'],
-            destinationId: names[t['destination']],
-            expenseId: t['expense'],
-            occurrenceId: t['bill'],
-            source: TransactionSource.values.byName(t['source']),
-            status: TransactionStatus.values.byName(t['status']),
-          ),
-        );
-      }
-    }
-
+    void append(List raw) =>
+        transactions.addAll(raw.cast<Json>().map((t) => _entry(t, names)));
     append(data.remove('transactions') as List);
     var more = data['more'] == true;
     while (more) {
@@ -105,7 +135,31 @@ class RemoteRepository implements FinanceRepository {
         (b['allocations'] as Json).map(
           (k, v) => MapEntry(k, MonetaryAmount(v)),
         );
+    final facts = data['summary'] as Json?;
     final result = FinancialSnapshot.calculate(
+      summary: facts == null
+          ? null
+          : LedgerSummary(
+              version: data['version'],
+              balances: Map.unmodifiable(
+                (facts['balances'] as Json).map(
+                  (k, v) => MapEntry(names[k]!, MonetaryAmount(v)),
+                ),
+              ),
+              months: List.unmodifiable(
+                (facts['months'] as List).cast<Json>().map(
+                  (m) => Map<String, MonetaryAmount>.unmodifiable(
+                    m.map((k, v) => MapEntry(k, MonetaryAmount(v))),
+                  ),
+                ),
+              ),
+              income: MonetaryAmount(facts['income']),
+              settled: Set.unmodifiable((facts['paid'] as List).cast<String>()),
+              categories: List.unmodifiable(
+                (facts['categories'] as List).cast<String>(),
+              ),
+              unusual: facts['unusual'],
+            ),
       profile: profile,
       accounts: [
         for (final a in rows('accounts'))
@@ -205,10 +259,16 @@ class RemoteRepository implements FinanceRepository {
   @override
   Future<List<Transaction>> transactions({
     TransactionQuery query = const TransactionQuery(),
-  }) async => query.apply((await snapshot()).history);
+  }) async => query.apply((await _load(false)).history);
   @override
-  Future<Transaction> transaction(String id) async =>
-      (await snapshot()).history.singleWhere((t) => t.id == id);
+  Future<Transaction> transaction(String id) async {
+    if (_ids.isEmpty) await snapshot();
+    return _entry(
+      await api.call('transactions/${Uri.encodeComponent(id)}'),
+      _names,
+    );
+  }
+
   @override
   Future<Budget> budget() async => (await snapshot()).period;
   @override

@@ -109,10 +109,10 @@ Future<void> paymentFlow(
   }
 }
 
-class PayScreen extends StatelessWidget {
+class PayScreen extends ConsumerWidget {
   const PayScreen({super.key});
   @override
-  Widget build(BuildContext context) => FinancialView(
+  Widget build(BuildContext context, WidgetRef ref) => FinancialView(
     builder: (data, demo) {
       final payments = data.plan.payments;
       return SingleChildScrollView(
@@ -198,14 +198,37 @@ class PayScreen extends StatelessWidget {
                                 )
                               : null,
                           onTap: p.status == PaymentStatus.successful
-                              ? () => openTransaction(
-                                  context,
-                                  data,
-                                  TransactionType.expense,
-                                  record: data.history.singleWhere(
-                                    (t) => t.id == (p.entryId ?? p.id),
-                                  ),
-                                )
+                              ? () async {
+                                  final id = p.entryId ?? p.id;
+                                  try {
+                                    final row = data.summary == null
+                                        ? data.history.singleWhere(
+                                            (t) => t.id == id,
+                                          )
+                                        : await ref
+                                              .read(financeRepositoryProvider)
+                                              .transaction(id);
+                                    if (context.mounted) {
+                                      await openTransaction(
+                                        context,
+                                        data,
+                                        row.type,
+                                        record: row,
+                                      );
+                                    }
+                                  } catch (_) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Cannot load payment details. Try again.',
+                                              ),
+                                            ),
+                                          );
+                                    }
+                                  }
+                                }
                               : null,
                         ),
                     ],

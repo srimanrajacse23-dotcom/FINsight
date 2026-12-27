@@ -19,7 +19,7 @@ class Insights implements GuidanceService {
   MonetaryAmount? _month(int offset) {
     final start = DateTime(current.year, current.month - offset).toUtc();
     final end = DateTime(current.year, current.month - offset + 1).toUtc();
-    final map = data.spending(start, end);
+    final map = data.summary?.months[3 - offset] ?? data.spending(start, end);
     if (map.isEmpty) return null;
     return map.values.fold<MonetaryAmount>(MonetaryAmount(0), (a, b) => a + b);
   }
@@ -85,6 +85,11 @@ class Insights implements GuidanceService {
         BigInt.from(costs.last.amount.minor) >
             BigInt.from(costs[(costs.length - 1) ~/ 2].amount.minor) *
                 BigInt.from(3);
+    final outlier = data.summary != null
+        ? data.summary!.unusual
+        : unusual
+        ? costs.last.title
+        : null;
     return [
       if (data.period.active && data.budget.nearLimit)
         'Monthly budget: ${data.budget.percentUsed} used.',
@@ -93,8 +98,8 @@ class Insights implements GuidanceService {
           '${entry.key}: ${entry.value.percentUsed} of allocation used.',
       if (data.safeToSpend.minor < 0)
         'Shortfall after reserves: ${formatRupees(data.safeToSpend.abs())}.',
-      if (unusual)
-        'Large expense · ${costs.last.title} is over 3× the lower median posted expense this month.',
+      if (outlier != null)
+        'Large expense · $outlier is over 3× the lower median posted expense this month.',
       comparison,
       if (data.upcoming.isNotEmpty)
         'Next bill · ${data.upcoming.first.name} · ${formatRupees(data.upcoming.first.amount)}',
