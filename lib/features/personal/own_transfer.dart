@@ -1,3 +1,5 @@
+import 'widgets/overview.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,21 +7,24 @@ import '../../finance/domain/ledger.dart';
 import '../../finance/domain/money.dart';
 import '../../finance/domain/repositories.dart';
 import '../../finance/state/finance.dart';
+import '../../finance/state/wallet.dart';
+import '../planner/position.dart';
 import 'account_setup.dart';
 import 'plan/editor.dart';
 
-class TransferBar extends StatefulWidget {
+class TransferBar extends ConsumerStatefulWidget {
   const TransferBar(this.data, {super.key});
   final FinancialSnapshot data;
   @override
-  State<TransferBar> createState() => _TransferBarState();
+  ConsumerState<TransferBar> createState() => _TransferBarState();
 }
 
-class _TransferBarState extends State<TransferBar> {
+class _TransferBarState extends ConsumerState<TransferBar> {
   bool show = true;
   @override
   Widget build(BuildContext context) {
     final data = widget.data;
+    final home = ref.watch(walletHomeProvider).value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -46,7 +51,21 @@ class _TransferBarState extends State<TransferBar> {
         ),
         if (show)
           for (final a in data.balances.entries)
-            Text('${a.key} · ${formatRupees(a.value)}'),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              onTap: () => Overview.account(
+                context,
+                data,
+                data.accounts.firstWhere((item) => item.id == a.key),
+              ),
+              title: Text('${a.key} · ${formatRupees(a.value)}'),
+              subtitle: Text('Updated ${home?.updates[a.key] ?? "…"}'),
+              trailing: IconButton(
+                tooltip: 'Reconcile ${a.key}',
+                icon: const Icon(Icons.fact_check_outlined),
+                onPressed: () => compareStatement(context, a.key),
+              ),
+            ),
         const SizedBox(height: 10),
         if (data.balances.length < 2) ...[
           const Text('Add another account to transfer between your accounts.'),

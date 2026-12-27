@@ -1,3 +1,4 @@
+import '../payments/hub.dart';
 import 'own_transfer.dart';
 
 import 'package:flutter/material.dart';
@@ -104,7 +105,7 @@ Future<void> paymentFlow(
       builder: (c) => AlertDialog(
         title: Text(result),
         content: Text(
-          '${formatRupees(p.amount)} · ${p.recipient}\nSimulation only',
+          '${formatRupees(p.amount)} · ${p.recipient}\n${p.description}\nReference · ${p.id}\nSimulation only',
         ),
         actions: [
           FilledButton(
@@ -133,7 +134,15 @@ class PayScreen extends ConsumerWidget {
               children: [
                 const Text('Simulated payments', style: AppTypography.headline),
                 const Text("Simulation only · No real money moves"),
-                if (!demo) TransferBar(data),
+                if (!demo) ...[
+                  PaymentHub((payment) async {
+                    final current = await ref.read(snapshotProvider.future);
+                    if (context.mounted) {
+                      await paymentFlow(context, current, pending: payment);
+                    }
+                  }),
+                  TransferBar(data),
+                ],
                 const Text('Send money to', style: AppTypography.title),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,

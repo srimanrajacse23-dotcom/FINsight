@@ -113,10 +113,10 @@ async function measure(browser, origin, login, expected) {
       const pending = await payments(115,802,0);
       assert.equal(pending[0].status,'pending');
       await page.mouse.move(211,440);
-      await page.mouse.wheel(0,260);
+      await page.mouse.wheel(0,520);
       await page.waitForTimeout(700);
-      const middle = await payments(254,300,20);
-      const end = await payments(254,300,40);
+      const middle = await payments(254,512,20);
+      const end = await payments(254,512,40);
       assert.equal(end.length,2);
       assert.equal(new Set([...pending,...middle,...end].map(p=>p.id)).size,42);
       assert.ok(end.every(p=>p.due && p.frequency && p.status==='successful'));

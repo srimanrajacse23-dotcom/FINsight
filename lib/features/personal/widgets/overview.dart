@@ -17,7 +17,11 @@ class Overview extends StatelessWidget {
   const Overview(this.data, this.insights, {super.key});
   final FinancialSnapshot data;
   final Insights insights;
-  void account(BuildContext context, FinancialAccount a) {
+  static void account(
+    BuildContext context,
+    FinancialSnapshot data,
+    FinancialAccount a,
+  ) {
     final rows = data.history
         .where((t) => t.accountId == a.id || t.destinationId == a.id)
         .toList();
@@ -115,7 +119,7 @@ class Overview extends StatelessWidget {
                     '${a.type == AccountType.bank ? 'Bank account' : 'Cash wallet'} · Active',
                   ),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => account(context, a),
+                  onTap: () => account(context, data, a),
                 ),
             ],
           ),

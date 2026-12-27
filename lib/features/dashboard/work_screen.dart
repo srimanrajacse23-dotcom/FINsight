@@ -1,3 +1,4 @@
+import '../payments/hub.dart';
 import "../planner/register.dart";
 
 import 'dart:math';
@@ -113,6 +114,20 @@ class _WorkState extends ConsumerState<WorkScreen> {
                         RegisterLink(profile),
                       if (tab == DashboardTab.home ||
                           tab == DashboardTab.pay) ...[
+                        if (tab == DashboardTab.pay &&
+                            profile == ProfileType.merchant)
+                          action(
+                            'Received payments',
+                            Icons.south_west,
+                            () => incoming(context, true),
+                          ),
+                        if (tab == DashboardTab.pay &&
+                            profile == ProfileType.merchant)
+                          action(
+                            'Receive by QR',
+                            Icons.qr_code,
+                            () => receiveCode(context, ref, merchant: true),
+                          ),
                         action(
                           'Record ${profile.credit.toLowerCase()}',
                           Icons.add_circle_outline,
