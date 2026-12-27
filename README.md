@@ -1,6 +1,6 @@
 # FINsight — Unified Intelligent Financial Management Platform
 
-FINsight is a Flutter engineering project for understanding spending, commitments and affordability. Choose a local demo or the authenticated Personal ledger backed by FastAPI and PostgreSQL. Both modes simulate payments. Use fictional data only.
+FINsight is a Flutter engineering project for understanding spending, commitments and affordability. Choose a local demo or the authenticated four-profile app backed by FastAPI and PostgreSQL. Both modes simulate payments. Use fictional data only.
 
 [Run the Milestone 09 showcase, review the architecture and rehearse deployment](deploy/README.md)
 
@@ -9,6 +9,12 @@ FINsight is a Flutter engineering project for understanding spending, commitment
 Follow the [backend setup, database and test guide](backend/README.md) for first installation and exact startup commands. After setup, visit [the connected app](http://127.0.0.1:8018/), register and create your first account. New profiles start empty. Connected mode does not switch to demo on network failure.
 
 Build from the project root with `flutter build web --release --dart-define=BACKEND=true --no-web-resources-cdn --output=build/connected`. Serve that directory through FastAPI on the same origin. View the [API explorer](http://127.0.0.1:8018/docs) and [engineering results](PROJECT_STATUS.md).
+
+## Connected workspaces
+
+- In **Freelancer → Freelance studio**, add a client, create a project with a budget and log billable time. Open the project to invoice hours, a fixed amount or a completed milestone. **Invoices** shows receipts, outstanding balances, QR requests and printable invoices. **Time** groups work by week and month.
+- In **Merchant → Retail desk**, add a supplier in **People**, then add a product and choose **Set SKU & price**. Use **Stock** to transfer units or receive orders. **New sale** opens the cart. Review the total, issue the bill and record payment in **Sales**. **Closing** compares counted net receipts with the ledger. Returns record the refund in the merchant ledger. Any customer reimbursement is separate.
+- For either document, choose **Payment QR** and use another fictional user's Personal Pay screen to scan or paste the request. Confirm the simulation, then close the QR or refresh the receiver's workspace. These codes expire after 24 hours and cannot be saved as reusable beneficiaries. For PDF export use **Print / PDF** in Chrome and choose **Save as PDF**.
 
 ## Payment ecosystem · Connected simulation
 

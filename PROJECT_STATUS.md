@@ -2,6 +2,16 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Freelancer and Merchant expansion · Phases 3 and 4
+
+The connected release includes **Freelance studio** and **Retail desk**. The original project and product registers share the same data. See [workspace instructions](README.md#connected-workspaces) and [accounting rules](ARCHITECTURE.md#freelancer-and-merchant-workspaces). Database revision 1218 remains current.
+
+Verification covered 148 Flutter tests and 50 backend tests. A subset of 34 Flutter cases also ran on Chrome. Static analysis, Ruff, Alembic drift checks, and both demo and connected web builds passed. The backend suite reports an existing Starlette TestClient deprecation warning.
+
+Separate installed Chrome windows used disposable records at 1200 × 820 and 390 × 844. A 90-minute session billed at ₹120.50 per hour produced ₹180.75. A partial receipt of ₹80.75 left ₹100. A two-line ₹100 sale with ₹10 off and 5% tax closed at ₹94.50. Its full return restored both stock counts. Another run confirmed independent payer and recipient sessions, ₹94.50 and ₹55 invoice requests, QR-linked closing, supplier receipt, thumbnail upload, and refreshed balances. Chrome automation rendered the invoice and receipt sheets to PDF. The tests used QR request strings for settlement. Physical scanning, native device builds and the system print dialog were outside this pass.
+
+Payments are simulated. The posted return workflow covers full settled bills. Record customer reimbursement separately. Inventory age and demand are estimates. Closing is repeatable, and the workspace loads the owner’s register in memory. High-volume performance and native qualification remain open.
+
 ## Business expansion · Phase 2
 
 Open **Business → Business books · Invoices & reports** in connected mode. Add contacts in People. Create or revise an invoice draft, issue it and record partial receipts. The invoice also provides a single-use QR request, credit notes, printable records and a copy-only overdue reminder. Record vendor expenses as payables and classify direct costs separately from overheads. Statements and Journal show the resulting postings. The original cash dashboard and invoice register remain available.

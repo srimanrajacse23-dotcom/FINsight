@@ -57,8 +57,8 @@ Design components and synthetic evaluation datasets can progress independently. 
 
 1. Payments. The connected release includes reviewed transfers between owned accounts, server-issued personal and merchant codes, camera scanning, ID verification, saved beneficiaries, payment search, simulated billers and recharge plans. Physical camera qualification remains open. All settlement remains simulated. Scanning must only open a review.
 2. Business. The connected Business workspace includes customer and vendor records, draft and issued invoices, payables, partial and QR settlement, credit notes, journal entries, financial statements and reconciliation. See [Business books](ARCHITECTURE.md#business-books).
-3. Freelancer. Add client records, time entries, timesheets and invoicing tied to existing projects.
-4. Merchant. Extend inventory with suppliers, sale lines, returns, closing and QR-linked sales.
+3. Freelancer. Freelance studio now links clients, projects, tasks, milestones, timers and timesheets to invoices and payments. See [project billing](ARCHITECTURE.md#project-billing).
+4. Merchant. Retail desk now supports suppliers, stock, multi-item sales, returns, daily closing and QR-linked settlement. See [retail accounting](ARCHITECTURE.md#retail-accounting).
 5. Personal. Add reviewed receipt extraction, categorisation, debt and subscription workflows.
 6. Shared services. Develop profile-scoped calendar, search, alerts, reporting and Coach evidence before release qualification.
 
