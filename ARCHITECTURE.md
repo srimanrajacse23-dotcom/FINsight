@@ -229,3 +229,32 @@ Revision 1217 stores an ordered series of actions keyed by owner and command ID 
 Simple income, spending and category questions return inclusive India dates and an optional category. The client opens those records in the report viewer. Records are live and can change after a correction. Local interpretation remains optional. The display cover removes the screen from focus and accessibility until reveal. It provides visual privacy only. Anyone can reveal it.
 
 The day-15 backtest adds damped trend and a fixed-seed random forest classifier when six prior training examples exist. It splits training tails around their median and uses the median of the predicted band in integer paise. Each fold takes its features and labels from information available by the cutoff. Compare errors on common folds. Live estimates still use the established rolling method.
+
+## Simulated payment routing
+
+Revision 1218 adds owner-scoped wallet rows. An address points to one active personal account or the owner's merchant ledger. Only the receiving user creates these addresses. An exact, opaque FINsight ID resolves to a display name and profile type. No account number, balance, email directory, phone directory or transaction history is shared. Saved contacts belong to the payer. Removing a contact preserves payment records.
+
+A FIN1 request contains the currency, address and an opaque single-use reference. The server owns the note, optional amount and expiration. The web camera uses the same-origin ZXing bundle. Camera frames stay on the device. The app accepts only FINsight requests and IDs, and never opens a scanned URL. A lookup cannot post a transaction.
+
+```mermaid
+sequenceDiagram
+  participant Receiver
+  participant API
+  participant Payer
+  Receiver->>API: Choose destination and optional INR amount
+  API-->>Receiver: Single-use QR and reusable ID
+  Payer->>API: Resolve code
+  API-->>Payer: Verified recipient and terms
+  Payer->>API: Review source and amount with stable command ID
+  API-->>Payer: Pending payment
+  Payer->>API: Explicit confirm or cancel
+  API->>API: Lock owners, check funds and revalidate terms
+  API->>API: Commit both entries, request use and events together
+  API-->>Payer: Receipt and status
+```
+
+The authenticated owner is locked for writes. A receiver lock uses NOWAIT so reciprocal payments can retry without holding each other indefinitely. A failed transaction rolls back both sides. Distinct reviews of an already consumed request cannot settle. An expired or changed request must be cancelled. A terminal payment can be checked again safely. Audit events are appended on review and state transitions, subject to the account erasure lifecycle. Older entries have a reconstructed start and final status where available.
+
+A cross-user payment records an expense and either Personal income or a Merchant sale. Unilateral reversal of either side is blocked. A merchant refund in the work ledger is a separate record and does not send money back. Own-account moves remain single neutral transfers. Eligible standalone simulation reversals use Track. Demo bill review creates a one-time scheduled obligation that remains due after cancellation or failure. A successful settlement releases the obligation. Demo recharge prices and plan metadata are server controlled.
+
+The wallet service is the simulation boundary. No external payment provider, banking network, carrier, contact sync or UPI service is connected. Browser camera use requires localhost or HTTPS and permission. Device capabilities determine camera switching and torch support.

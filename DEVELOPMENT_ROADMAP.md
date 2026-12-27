@@ -55,7 +55,7 @@ Design components and synthetic evaluation datasets can progress independently. 
 
 ## Product expansion sequence
 
-1. Payments. Start with reviewed transfers between owned ledger accounts. Next add server-issued receiving codes, camera scanning, verified recipients, saved beneficiaries, payment search, simulated billers and recharge plans. All settlement remains simulated. Scanning must only open a review.
+1. Payments. The connected release includes reviewed transfers between owned accounts, server-issued personal and merchant codes, camera scanning, ID verification, saved beneficiaries, payment search, simulated billers and recharge plans. Physical camera qualification remains open. All settlement remains simulated. Scanning must only open a review.
 2. Business. Extend invoices and payables with customer and vendor records, journal entries, financial statements and invoice reconciliation.
 3. Freelancer. Add client records, time entries, timesheets and invoicing tied to existing projects.
 4. Merchant. Extend inventory with suppliers, sale lines, returns, closing and QR-linked sales.

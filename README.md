@@ -10,9 +10,19 @@ Follow the [backend setup, database and test guide](backend/README.md) for first
 
 Build from the project root with `flutter build web --release --dart-define=BACKEND=true --no-web-resources-cdn --output=build/connected`. Serve that directory through FastAPI on the same origin. View the [API explorer](http://127.0.0.1:8018/docs) and [engineering results](PROJECT_STATUS.md).
 
+## Payment ecosystem · Connected simulation
+
+Use two fictional users on separate browser profiles. Open **Personal → Pay** and create a ledger account if needed. On the receiving side, choose **Receive** for a Personal account or **Merchant → Pay → Receive by QR** for a merchant sale. An amount is optional. Select a validity period and generate a request. The FINsight ID is reusable and the QR request is single-use.
+
+On the payer side, use **Scan QR** on HTTPS or localhost. Allow camera access and centre the code. Move closer or farther away if the image is unclear. Alternatively paste the request in **Pay anyone**. Verify the display name, profile and ID. A saved beneficiary uses the reusable ID for a new payment. Enter the source and amount, review, then confirm or cancel. A dismissed review stays pending. **Receipts** provides search, status filters and a timeline. The destination can refresh **Received payments** to see incoming entries.
+
+**Bills & recharge** offers demonstration prepaid and postpaid plans and one-time bills. Enter fictional numbers and choose an operator manually. Reviewing a bill adds an obligation to Plan. If you cancel the payment, pay the outstanding bill from Plan or end the schedule. **Transfer between accounts** moves funds between your own accounts without changing your spending.
+
+All operations are simulated. There is no real carrier, bank or UPI connection. See [routing, accounting and QR limitations](ARCHITECTURE.md#simulated-payment-routing).
+
 ## Planning and reporting update
 
-Upgrade to Alembic head 1217 and rebuild before using the connected app. The [demonstration and verification guide](IMPROVEMENTS.md) covers the tested paths and the remaining roadmap.
+Upgrade to Alembic head 1218 and rebuild before using the connected app. The [demonstration and verification guide](IMPROVEMENTS.md) covers the tested paths and the remaining roadmap.
 
 - **Personal Home** opens the Safe to spend calculation and review list. From an account, use **Check statement** to compare a daily closing balance.
 - **Track** imports a statement from the upload icon. Use **Reports & analytics** to select a period, inspect a category and export CSV or print in the browser. **Coach** opens supporting records for simple ledger questions.

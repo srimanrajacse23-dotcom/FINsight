@@ -1,6 +1,14 @@
 # FINsight project status
 
-Development branch — `feature/personal-dashboard`, tracking `origin/feature/personal-dashboard`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
+Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
+
+## Payment ecosystem · Phase 1
+
+The connected app now supports simulated transfers by shared FINsight ID, saved and favourite payees, recent and frequent recipients, and single-use personal and merchant QR requests. Requests can specify an amount or let the payer enter one. Confirmation validates the request again and records both sides atomically. Payment history includes search, pagination, receipts and status events.
+
+Bill providers and mobile plans are simulated. Reviewing a new bill saves a one-time obligation even if payment is cancelled. No automatic debit occurs. Users select operators manually and share IDs directly. There is no device contact import.
+
+Verification covered 135 Flutter tests, 44 backend tests including concurrent settlement, Flutter analysis, Ruff, migration 1218, recovery and both web builds. Separate Chrome windows covered phone and desktop layouts, synthetic camera scans, payment confirmation, history and HTTPS session checks. Physical camera controls and native builds remain unverified.
 
 ## Payment ecosystem · Own-account transfers
 
