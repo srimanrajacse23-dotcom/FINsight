@@ -58,6 +58,7 @@ class Movement(Input):
 
 
 class Project(Input):
+    party: Key | None = None
     id: Key
     kind: Literal["project"]
     name: Name
@@ -179,6 +180,24 @@ def overview(profile: Profile, s: Store = Depends()):
                 if r.kind in allowed[profile]
             ],
         )
+    if profile in ("freelancer", "merchant"):
+        from .studio import project
+
+        items = list(project(rows)["items"].values())
+        for i in items:
+            i.pop("image", None)
+            i["kind"] = "product" if profile == "merchant" else "project"
+            i["closed"] = profile == "freelancer" and i["paid"] == i["amount"]
+        return dict(
+            gold=portfolio([]),
+            worth=[],
+            items=items[::-1],
+            activity=[
+                dict(kind=r.kind, day=business.day(r), **r.details)
+                for r in rows[:-31:-1]
+                if not r.kind.startswith("x_")
+            ],
+        )
     summaries = {}
     for row in rows:
         d = row.details
@@ -222,7 +241,7 @@ def record(profile: Profile, body: Action, s: Store = Depends()):
     kind = body.kind
     require(kind in allowed[profile], "Wrong profile for this action")
     details = body.model_dump(mode="json", exclude={"kind", "id"})
-    if isinstance(body, (Invoice, Allocation)):
+    if isinstance(body, (Invoice, Allocation, Project)):
         details = {k: v for k, v in details.items() if v is not None}
     old = s.one(plans, body.id, True)
     if old:
@@ -254,6 +273,19 @@ def record(profile: Profile, body: Action, s: Store = Depends()):
                 not any(r.details.get("reference") == body.reference for r in rows),
                 "Reference already recorded",
             )
+    if profile in ("merchant", "freelancer"):
+        from .studio import project
+
+        state = project(rows)
+        if isinstance(body, Project) and body.party:
+            require(body.party in state["people"], "Client not found")
+        if kind == "collect":
+            item = state["items"].get(body.parent)
+            if item:
+                require(
+                    body.amount <= item["amount"] - item["paid"] - item["reserved"],
+                    "Record invoiced payments in the project workspace",
+                )
     posting = None
     if isinstance(body, (Trade, Price)):
         if isinstance(body, Trade):
@@ -291,9 +323,11 @@ def record(profile: Profile, body: Action, s: Store = Depends()):
         elif isinstance(body, Movement):
             require(parent.kind == "product" and (kind == "sale") == bool(body.price))
             if kind == "sale":
-                available = d["units"] + sum(
-                    r.details["units"] * (1 if r.kind == "restock" else -1)
-                    for r in links
+                available = state["items"][body.parent]["units"]
+                require(
+                    state["items"][body.parent].get("day", "9999")
+                    >= now().astimezone(zone).date().isoformat(),
+                    "Expired stock",
                 )
                 require(available >= body.units, "Insufficient stock")
                 require(
@@ -332,6 +366,10 @@ def record(profile: Profile, body: Action, s: Store = Depends()):
     )
     if isinstance(body, (Trade, Price)):
         portfolio(records(s, profile))
+    if profile == "merchant":
+        from .studio import validate_stock
+
+        validate_stock(records(s, profile))
     if posting:
         # Save both records in work.post's single transaction.
         entry_id = "plan-" + body.id[:80]

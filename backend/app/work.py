@@ -93,8 +93,10 @@ def post(profile: Profile, body: Entry, s: Store = Depends()):
             "Entry identifier already used.",
         )
         return {"id": old.id}
+    require(not body.id.startswith("linked-"))
     c = entries.c
     if body.sale:
+        require(not body.sale.startswith("linked-"), "Use the retail return flow")
         sale = s.one(entries, body.sale)
         require(
             sale.profile == profile and sale.kind == "sale" and sale.posted <= posted,
@@ -230,7 +232,9 @@ def overview(
                 label=r.label,
                 amount=r.amount,
                 sale=r.sale,
-                remaining=r.amount - refunded[r.id] if r.kind == "sale" else None,
+                remaining=r.amount - refunded[r.id]
+                if r.kind == "sale" and not r.id.startswith("linked-")
+                else None,
             )
             for r in rows
         ],
@@ -267,6 +271,7 @@ def lookup(body: Lookup, s: Store = Depends()):
                 c.uid == s.uid,
                 c.profile == "merchant",
                 c.kind == "sale",
+                ~c.id.startswith("linked-"),
                 balance > 0,
                 match,
             )

@@ -1,3 +1,4 @@
+import base64
 import io
 import secrets
 from concurrent.futures import ThreadPoolExecutor
@@ -1638,3 +1639,400 @@ def test_business_books(user):
     b = books()
     assert b["matched"] == 3 and not b["errors"] and b["funds"] == 700
     assert b["net"] == 500
+
+
+@pytest.mark.parametrize("profile", ["merchant", "freelancer"])
+def test_studio(user, profile):
+    c, _ = user
+
+    def add(id, kind, **kw):
+        path = (
+            "planner" if kind in ("project", "product", "sale", "collect") else "studio"
+        )
+        return c.post(f"{path}/{profile}", json=dict(id=id, kind=kind, **kw))
+
+    def view():
+        return ok(c.get("studio/" + profile))
+
+    day = "2025-01-01"
+    if profile == "freelancer":
+        ok(add("c", "client", name="Agency"))
+        ok(add("p", "project", name="Site", hours=8, due=day, amount=3000))
+        ok(add("a", "assign", parent="p", party="c"))
+        ok(add("t", "time", parent="p", day=day, minutes=90, billable=True))
+        ok(add("u", "time", parent="p", day=day, minutes=30, billable=False))
+        ok(add("start", "start", parent="p", billable=False))
+        assert add("start2", "start", parent="p", billable=False).status_code == 409
+        ok(add("stop", "stop", parent="start"))
+        hourly = dict(parent="p", name="Hours", amount=1000, day=day)
+        assert add("doc", "hourly", expected=1499, **hourly).status_code == 409
+        assert view()["items"]["p"]["unbilled"] == 90
+        ok(add("doc", "hourly", expected=1500, **hourly))
+        assert (
+            add(
+                "dup", "hourly", parent="p", name="Hours", amount=1000, day=day
+            ).status_code
+            == 409
+        )
+        assert add("over", "collect", parent="p", amount=1501).status_code == 409
+        ok(add("m", "milestone", parent="p", name="Signoff", amount=500, day=day))
+        ok(add("done", "done", parent="m"))
+        ok(add("stage", "stage", parent="m", day=day))
+        assert add("again", "stage", parent="m", day=day).status_code == 409
+        total = 1500
+    else:
+        ok(add("s", "supplier", name="Warehouse"))
+        for key in ("p", "q"):
+            ok(add(key, "product", name=key, cost=100, units=5))
+            ok(
+                add(
+                    key + "cat",
+                    "catalog",
+                    parent=key,
+                    sku=key,
+                    minimum=2,
+                    amount=500,
+                    party="s",
+                )
+            )
+        ok(add("po", "order", parent="p", units=3))
+        ok(add("in", "receive", parent="po"))
+        assert add("dup", "receive", parent="po").status_code == 409
+        ok(add("x", "transfer", parent="p", units=2))
+        lines = [dict(product="p", units=4), dict(product="q", units=1)]
+        assert (
+            add(
+                "doc", "bill", lines=lines, discount=100, tax=1000, expected=2639
+            ).status_code
+            == 409
+        )
+        assert view()["items"]["p"]["units"] == 6
+        ok(add("doc", "bill", lines=lines, discount=100, tax=1000, expected=2640))
+        assert add("over", "sale", parent="p", units=3, price=50).status_code == 409
+        assert add("dup2", "bill", lines=lines, discount=100, tax=0).status_code == 409
+        total = 2640
+    assert view()["docs"]["doc"]["amount"] == total
+    ok(add("part", "payment", parent="doc", method="Cash", amount=500))
+    ok(add("part", "payment", parent="doc", method="Cash", amount=500))
+    payer = client()
+    login(payer, register(payer))
+    assert not ok(payer.get("studio/" + profile))["docs"]
+    a = account(payer, opening=10000)
+    qr = ok(
+        c.post(
+            "wallet/receive",
+            json=dict(profile=profile, invoice="doc", amount=total - 500, note="Demo"),
+        )
+    )
+    assert payer.post("wallet/lookup", json=dict(code=qr["handle"])).status_code == 409
+    assert ok(payer.post("wallet/lookup", json=dict(code=qr["code"])))["invoiceOnly"]
+    assert (
+        payer.post(
+            "wallet/contact",
+            json=dict(handle=qr["handle"], label="Invoice", action="save"),
+        ).status_code
+        == 409
+    )
+    ok(
+        payer.post(
+            "wallet/review",
+            json=dict(
+                kind="recipient",
+                account=a,
+                id="pay",
+                amount=total - 500,
+                code=qr["code"],
+            ),
+        )
+    )
+    ok(payer.post("payments/pay/confirm"))
+    assert view()["docs"]["doc"]["paid"] == total
+    assert not ok(payer.get("wallet/home"))["recent"]
+    assert (
+        add("extra", "payment", parent="doc", method="Cash", amount=1).status_code
+        == 409
+    )
+    if profile == "merchant":
+        ok(add("ret", "return", parent="doc", restock=True, name="Return"))
+        assert (
+            add("ret2", "return", parent="doc", restock=True, name="Return").status_code
+            == 409
+        )
+        assert view()["items"]["p"]["units"] == 6
+        assert view()["daily"] == 0
+        ok(add("close", "close", counted=0))
+        assert view()["history"][-1]["difference"] == 0
+    else:
+        assert view()["items"]["p"]["paid"] == total
+
+
+def _studio(c, profile, key, kind, **kw):
+    route = (
+        "planner"
+        if kind in {"product", "restock", "sale", "project", "collect", "expense"}
+        else "studio"
+    )
+    return c.post(f"{route}/{profile}", json=dict(id=key, kind=kind, **kw))
+
+
+def test_studio_contact_and_project_ownership(user):
+    owner, _ = user
+    other = client()
+    login(other, register(other))
+
+    def add(key, kind, **kw):
+        return _studio(owner, "freelancer", key, kind, **kw)
+
+    ok(add("c", "client", name="Client"))
+    ok(add("edit", "edit", parent="c", name="New client", contact="test@example.com"))
+    # Same operation is replayable but its ID cannot represent a different edit.
+    ok(add("edit", "edit", parent="c", name="New client", contact="test@example.com"))
+    assert add("edit", "edit", parent="c", name="Another").status_code == 409
+    assert (
+        _studio(
+            other, "freelancer", "edit", "edit", parent="c", name="Other"
+        ).status_code
+        == 409
+    )
+    assert (
+        _studio(
+            owner, "merchant", "change", "edit", parent="c", name="Other"
+        ).status_code
+        == 409
+    )
+    project = dict(name="Review", hours=10, due="2025-04-01", amount=5000)
+    assert (
+        _studio(
+            other, "freelancer", "foreign", "project", party="c", **project
+        ).status_code
+        == 409
+    )
+    ok(add("p", "project", **project))
+    ok(add("link", "assign", party="c", parent="p"))
+    ok(add("prev", "collect", parent="p", amount=200))
+    ok(add("cost", "expense", parent="p", amount=75))
+    ok(add("fixed", "fixed", parent="p", name="Phase", amount=4000, day="2025-03-01"))
+    assert add("over", "collect", parent="p", amount=801).status_code == 409
+    assert (
+        add(
+            "over2", "fixed", parent="p", name="More", amount=801, day="2025-03-01"
+        ).status_code
+        == 409
+    )
+    assert (
+        _studio(
+            other,
+            "freelancer",
+            "part",
+            "payment",
+            parent="fixed",
+            amount=1,
+            method="Cash",
+        ).status_code
+        == 409
+    )
+    assert (
+        other.post(
+            "wallet/receive",
+            json=dict(profile="freelancer", invoice="fixed", amount=1, note="Demo"),
+        ).status_code
+        == 409
+    )
+    assert (
+        _studio(
+            other,
+            "freelancer",
+            "task",
+            "task",
+            parent="p",
+            name="Another",
+            day="2025-01-01",
+        ).status_code
+        == 409
+    )
+    assert (
+        add(
+            "future", "time", day="2199-01-01", minutes=5, billable=True, parent="p"
+        ).status_code
+        == 409
+    )
+    ok(
+        add(
+            "part",
+            "payment",
+            parent="fixed",
+            amount=1000,
+            method="Bank",
+            reference="Bank-1",
+        )
+    )
+    assert (
+        add(
+            "repeat",
+            "payment",
+            parent="fixed",
+            amount=1000,
+            method="Bank",
+            reference="Bank-1",
+        ).status_code
+        == 409
+    )
+    book = ok(owner.get("studio/freelancer"))
+    assert book["people"]["c"]["contact"] == "test@example.com"
+    assert not ok(other.get("studio/freelancer"))["people"]
+    item = book["items"]["p"]
+    assert (item["available"], item["reserved"], item["paid"], item["expenses"]) == (
+        800,
+        3000,
+        1200,
+        75,
+    )
+    legacy = ok(owner.get("planner/freelancer"))["items"][0]
+    assert (legacy["paid"], legacy["expenses"]) == (1200, 75)
+
+
+def test_studio_catalog_adjustments_and_legacy_stock(user):
+    owner, _ = user
+
+    def add(key, kind, **kw):
+        return _studio(owner, "merchant", key, kind, **kw)
+
+    ok(add("p", "product", name="Mug", units=4, cost=50))
+    ok(add("q", "product", name="Cup", units=1, cost=10))
+    ok(add("vendor", "supplier", name="Studio"))
+    ok(add("buyer", "customer", name="Cafe"))
+    catalog = dict(
+        parent="p", sku="M100", barcode="101", minimum=2, amount=150, party="vendor"
+    )
+    assert add("wrong", "catalog", **dict(catalog, party="buyer")).status_code == 409
+    assert add("broken", "catalog", **catalog, image="not-an-image").status_code == 409
+    raw = io.BytesIO()
+    Image.new("RGB", (256, 192), "green").save(raw, format="PNG")
+    encoded = base64.b64encode(raw.getvalue()).decode()
+    for _ in range(2):
+        ok(add("card", "catalog", image=encoded, **catalog))
+    assert (
+        add("badsku", "catalog", **dict(catalog, parent="q", barcode="102")).status_code
+        == 409
+    )
+    assert (
+        add("badcode", "catalog", **dict(catalog, parent="q", sku="M101")).status_code
+        == 409
+    )
+    ok(add("in", "restock", parent="p", units=5))
+    ok(add("adj", "adjust", parent="p", units=1, name="Count correction"))
+    ok(add("lost", "damage", parent="p", units=2, name="Cracked"))
+    ok(add("move", "transfer", parent="p", units=3))
+    assert add("bad", "restore", parent="p", units=4).status_code == 409
+    ok(add("back", "restore", parent="p", units=1))
+    # Six available and two in storage. A repeated bill line must check their sum.
+    repeated = [dict(product="p", units=4)] * 2
+    assert add("tooMany", "bill", lines=repeated, discount=0, tax=0).status_code == 409
+    book = ok(owner.get("studio/merchant"))
+    item = book["items"]["p"]
+    assert (item["units"], item["stored"], book["stock"], book["costs"]) == (
+        6,
+        2,
+        410,
+        100,
+    )
+    with Image.open(io.BytesIO(base64.b64decode(item["image"]))) as image:
+        assert image.format == "JPEG" and image.size == (128, 96)
+    assert all("image" not in h and "_input" not in h for h in book["history"])
+    ok(add("expired", "catalog", day="2020-01-01", **catalog))
+    assert add("old", "sale", parent="p", price=20, units=1).status_code == 409
+    assert (
+        add(
+            "pos", "bill", lines=[dict(product="p", units=1)], discount=0, tax=0
+        ).status_code
+        == 409
+    )
+    assert (
+        next(i for i in ok(owner.get("planner/merchant"))["items"] if i["id"] == "p")[
+            "units"
+        ]
+        == 6
+    )
+
+
+def test_studio_merchant_qr_and_legacy_refund_guards(user):
+    owner, _ = user
+
+    def add(key, kind, **kw):
+        return _studio(owner, "merchant", key, kind, **kw)
+
+    ok(add("p", "product", name="Cup", units=2, cost=25))
+    ok(add("c", "catalog", parent="p", sku="C", minimum=1, amount=101))
+    ok(add("buyer", "customer", name="Guest"))
+    ok(
+        add(
+            "doc",
+            "bill",
+            party="buyer",
+            lines=[dict(product="p", units=1)],
+            discount=1,
+            tax=50,
+        )
+    )
+    bill = ok(owner.get("studio/merchant"))["docs"]["doc"]
+    assert (bill["taxAmount"], bill["amount"]) == (1, 101)
+    payer = client()
+    login(payer, register(payer))
+    a = account(payer, opening=1000)
+    code = ok(
+        owner.post(
+            "wallet/receive",
+            json=dict(profile="merchant", invoice="doc", amount=101, note="Test"),
+        )
+    )["code"]
+    ok(
+        payer.post(
+            "wallet/review",
+            json=dict(kind="recipient", account=a, id="review", amount=101, code=code),
+        )
+    )
+    ok(add("part", "payment", parent="doc", method="Cash", amount=50))
+    assert payer.post("payments/review/confirm").status_code == 409
+    assert balance(payer, a) == 1000
+    assert (
+        add("early", "return", parent="doc", name="Early", restock=True).status_code
+        == 409
+    )
+    ok(add("paid", "payment", parent="doc", method="Cash", amount=51))
+    work = ok(owner.get("work/merchant"))
+    assert work["daily"] == 101 and len(work["entries"]) == 2
+    assert all(row["remaining"] is None for row in work["entries"])
+    assert not ok(owner.post("work/merchant/lookup", json=dict(term=bill["number"])))[
+        "items"
+    ]
+    sale = work["entries"][0]["id"]
+    assert (
+        owner.post(
+            "work/merchant/entries",
+            json=dict(
+                id="extra",
+                kind="refund",
+                day=work["today"],
+                label="Duplicate",
+                amount=1,
+                sale=sale,
+            ),
+        ).status_code
+        == 409
+    )
+    ok(add("day", "close", counted=100))
+    book = ok(owner.get("studio/merchant"))
+    assert (book["history"][-1]["expected"], book["history"][-1]["difference"]) == (
+        101,
+        -1,
+    )
+    ok(add("return", "return", parent="doc", name="Broken", restock=False))
+    book = ok(owner.get("studio/merchant"))
+    assert book["history"][-2]["expected"] == 101
+    assert (book["stock"], book["costs"], book["daily"], book["refunds"]) == (
+        25,
+        25,
+        0,
+        101,
+    )
+    assert book["items"]["p"]["units"] == 1

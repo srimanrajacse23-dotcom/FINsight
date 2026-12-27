@@ -71,7 +71,7 @@ def address(s, key, lock=False):
 
 
 class Receive(Input):
-    profile: Literal["personal", "merchant", "business"]
+    profile: Literal["personal", "merchant", "business", "freelancer"]
     invoice: Key | None = None
     account: Key | None = None
     amount: Amount | None = None
@@ -81,19 +81,26 @@ class Receive(Input):
 
 @router.post("/receive")
 def receive(body: Receive, s: Store = Depends()):
-    from . import business, planner
+    from . import business, planner, studio
 
     require((body.profile == "personal") == bool(body.account))
     if body.account:
         s.active(accounts, body.account)
     target = dict(account=body.account, profile=body.profile)
-    require((body.profile == "business") == bool(body.invoice))
+    require(
+        body.profile == "merchant"
+        or (body.profile in ("business", "freelancer")) == bool(body.invoice)
+    )
     if body.invoice:
         require(
             body.amount
             and body.amount
-            <= business.outstanding(
-                planner.records(s, "business"), body.invoice, "invoice"
+            <= (
+                business.outstanding(
+                    planner.records(s, "business"), body.invoice, "invoice"
+                )
+                if body.profile == "business"
+                else studio.outstanding(planner.records(s, body.profile), body.invoice)
             )
         )
         target["invoice"] = body.invoice
@@ -124,11 +131,11 @@ class Lookup(Input):
 
 
 def lookup(s, code, lock=False):
-    from . import business, planner
+    from . import business, planner, studio
 
     if re.fullmatch(r"fin-[0-9a-f]{16}", code):
-        public = address(s, code, lock)[1]
-        require(public["profile"] != "business", "Use an invoice QR code")
+        a, public = address(s, code, lock)
+        require(not a.details.get("invoice"), "Use an invoice QR code")
         return public
     require(
         re.fullmatch(r"FIN1:INR:fin-[0-9a-f]{16}:[0-9a-f]{32}", code),
@@ -154,12 +161,25 @@ def lookup(s, code, lock=False):
             ),
             "Invoice balance changed",
         )
+    elif a.details.get("invoice"):
+        receiver = Store(SimpleNamespace(id=a.uid), s.db)
+        require(
+            d["amount"]
+            <= studio.outstanding(
+                planner.records(receiver, public["profile"]), a.details["invoice"]
+            ),
+            "Invoice balance changed",
+        )
     return public | d | dict(reference=key)
 
 
 @router.post("/lookup")
 def verify(body: Lookup, s: Store = Depends()):
-    return lookup(s, body.code)
+    public = lookup(s, body.code)
+    # Invoice-bound handles require a fresh request for every payment.
+    if find(s, public["handle"], "address").details.get("invoice"):
+        return public | {"invoiceOnly": True}
+    return public
 
 
 class Contact(Input):
@@ -177,7 +197,11 @@ def contact(body: Contact, s: Store = Depends()):
         if rows:
             s.db.execute(wallet.delete().where(c.uid == s.uid, c.id == rows[0].id))
     else:
-        _, public = address(s, body.handle)
+        recipient, public = address(s, body.handle)
+        require(
+            not recipient.details.get("invoice"),
+            "Invoice codes cannot be saved as beneficiaries.",
+        )
         details = public | dict(label=body.label, favourite=body.action == "favourite")
         if rows:
             s.update(wallet, rows[0].id, details=details)
@@ -192,6 +216,8 @@ def home(s: Store = Depends()):
     recent = {}
     for r in s.rows(wallet, c.kind == "sent"):
         d = r.details
+        if d.get("invoiceOnly"):
+            continue
         item = recent.setdefault(
             d["handle"], dict(handle=d["handle"], name=d["name"], count=0)
         )
@@ -369,6 +395,28 @@ def settle(s, p, order):
             amount=p.amount,
             posted=now(),
         )
+    elif a.details.get("invoice"):
+        from . import studio
+
+        receiver = Store(SimpleNamespace(id=a.uid), s.db)
+        profile = public["profile"]
+        rows = planner.records(receiver, profile)
+        payment = dict(
+            parent=a.details["invoice"],
+            amount=p.amount,
+            method="QR",
+            reference=public["reference"],
+        )
+        entry = studio.settlement(receiver, profile, rows, payment)
+        receiver.add(
+            planner.plans,
+            id=ref,
+            profile=profile,
+            kind="x_payment",
+            sequence=len(rows) + 1,
+            details=payment,
+        )
+        ref = entry
     else:
         s.db.execute(
             work_entries.insert().values(
@@ -388,7 +436,15 @@ def settle(s, p, order):
             .where(c.id == r.id)
             .values(details=r.details | {"used": True}, updated=now())
         )
-    events(s, "sent", id=p.id, handle=a.id, name=public["name"], receipt=ref)
+    events(
+        s,
+        "sent",
+        id=p.id,
+        handle=a.id,
+        name=public["name"],
+        receipt=ref,
+        invoiceOnly=bool(a.details.get("invoice")),
+    )
     s.db.execute(
         wallet.insert().values(
             uid=a.uid,

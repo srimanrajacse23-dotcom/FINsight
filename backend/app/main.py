@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
 
-from . import api, auth, business, planner, wallet, work
+from . import api, auth, business, planner, studio, wallet, work
 from .database import engine
 from .documents import limit
 from .intelligence.api import router as intelligence
@@ -52,6 +52,7 @@ for routes in (
     history,
     work.router,
     business.router,
+    studio.router,
     planner.router,
     wallet.router,
 ):
