@@ -313,7 +313,9 @@ class _StudioState extends ConsumerState<StudioWorkspace> {
       for (final p in doc.rows('payments'))
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text('${p.text("method")} · ${workMoney(p.n("amount"))}'),
+          title: Text(
+            '${p.text("method")} · ${workMoney(p.n("amount"))}${p.n("tender") > 0 ? " · Change ${workMoney(p.n('change'))}" : ""}',
+          ),
           subtitle: Text(
             '${p.text("day")} · ${p.text("reference").isEmpty ? p.text("entry") : p.text("reference")}',
           ),

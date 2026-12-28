@@ -21,6 +21,8 @@ const _titles = {
   'product': 'New product',
   'catalog': 'Product details',
   'order': 'Purchase order',
+  'cancel_order': 'Cancel outstanding units',
+  'count': 'Count shelf stock',
   'receive': 'Receive stock',
   'transfer': 'Move to storage',
   'restore': 'Move to shelf',
@@ -246,10 +248,22 @@ extension _StudioForms on _StudioState {
           f.text('Units'),
           if (['adjust', 'damage'].contains(kind)) f.text('Reason'),
         ],
-        if (kind == 'receive')
+        if (kind == 'receive' || kind == 'cancel_order') ...[
           Text(
-            'Receive ${parent!.n("units")} units of ${b.find("items", parent.text("parent"))?.name} into shelf stock.',
+            '${parent!.n("remaining")} units outstanding · ${b.find("items", parent.text("parent"))?.name}',
           ),
+          if (kind == 'receive')
+            f.text('Units received', initial: parent.n('remaining').toString())
+          else
+            f.text('Reason'),
+        ],
+        if (kind == 'count') ...[
+          Text(
+            '${parent!.name} · ${parent.n("units")} on shelf. Storage is excluded. Shortages add to product costs.',
+          ),
+          f.text('Counted units'),
+          f.text('Reason'),
+        ],
         if (kind == 'bill') ...[
           _Cart(products, cart),
           f.text('Discount (INR)', initial: '0'),
@@ -260,6 +274,7 @@ extension _StudioForms on _StudioState {
         ],
         if (kind == 'payment') ...[
           f.amount('Amount', MonetaryAmount(parent!.due)),
+          if (retail) f.text('Cash tendered (INR)', optional: true),
           f.choice('Method', ['Cash', 'Bank', 'Card']),
           f.text('Reference', optional: true),
           const Text('Simulated receipt. You may enter a partial amount.'),
@@ -369,6 +384,32 @@ extension _StudioForms on _StudioState {
             if (f.image != null) 'image': base64Encode(f.image!),
           });
         }
+        if (kind == 'count') {
+          final n = whole(f['Counted units'], zero: true);
+          final old = parent!.n('units');
+          data.addAll({
+            'counted': n,
+            'expectedUnits': old,
+            'name': f['Reason'],
+          });
+          await _review('Save shelf count', [
+            '${parent.name} · $old → $n',
+            'Variance ${n - old} units · absolute value at cost',
+          ], (n - old).abs() * parent.n('cost'));
+        }
+        if (kind == 'receive' || kind == 'cancel_order') {
+          final remaining = parent!.n('remaining');
+          data['expectedUnits'] = remaining;
+          if (kind == 'receive') {
+            final n = whole(f['Units received']);
+            if (n > remaining) {
+              throw ArgumentError('Delivery exceeds outstanding quantity');
+            }
+            data['units'] = n;
+          } else {
+            data['name'] = f['Reason'];
+          }
+        }
         if (stock) data['units'] = whole(f['Units']);
         if (['adjust', 'damage', 'return'].contains(kind)) {
           data['name'] = f['Reason'];
@@ -376,6 +417,18 @@ extension _StudioForms on _StudioState {
         if (kind == 'payment') {
           if (amount('Amount') > parent!.due) {
             throw ArgumentError('Payment exceeds the balance');
+          }
+          if (retail && f['Cash tendered (INR)'].isNotEmpty) {
+            final tender = zeroAmount(f['Cash tendered (INR)']);
+            final paid = amount('Amount');
+            if (f['Method'] != 'Cash' || tender < paid) {
+              throw ArgumentError('Check method and cash tendered');
+            }
+            data['tender'] = tender;
+            await _review('Record cash', [
+              'Cash · ${workMoney(tender)}',
+              'Give change · ${workMoney(tender - paid)}',
+            ], paid);
           }
           data.addAll({
             'method': f['Method'],

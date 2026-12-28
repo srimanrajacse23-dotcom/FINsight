@@ -144,3 +144,19 @@ In connected Business Home, open **Payroll & operations**. Add an employee and p
 In connected Freelancer Home, open **Proposals & retainers**. Convert a lead or use an existing client, then record an accepted proposal to create a project. Log changes in Delivery. For hourly invoices, select the individual unbilled sessions you want to include in the project workspace. For a monthly retainer, finish logging time before issuing the cycle. The invoice consumes all remaining billable sessions for that service month and adds overtime above the included hours. Later entries require separate review and billing.
 
 Use Collections to log follow-ups. Search within a section and use the browser print action to save the filtered report. These workflows record the owner's decisions locally in the connected service. They do not send messages, collect signatures or move real money.
+
+## Merchant deliveries and checkout
+
+Open Merchant → Inventory → Stock. Tap a purchase order to receive all or part of the outstanding quantity. Cancel the remainder with a reason if the supplier cannot deliver. Use **Count shelf** to record a physical count, review the variance and inspect shelf count history. Stored units stay separate.
+
+Open Sales → Record payment to enter a partial or full payment. For cash, enter the amount applied to the bill and optionally the cash tendered. Check change before recording. Only the applied amount enters simulated sales.
+
+## Work Coach
+
+In connected Business, Freelancer or Merchant, open Coach → **Ask Coach & explore scenarios**. Review the current month and operational alerts. Try an additional receipt and cost under **What if?** to see their impact without saving them. The forecast card compares a three-month average with a last-month baseline when enough activity exists.
+
+Ask about income, outgoing cash, operations, health, comparisons or forecasts. “Tell me more” uses the latest topic. The last ten exchanges stay in the open screen. Clear the conversation or leave the screen to discard them.
+
+Optional local routing requires Ollama on the API host with the configured OLLAMA_MODEL (default gemma3:1b). For unmatched financial questions, only the masked wording and previous topic are sent to loopback. Avoid private details. A model can choose the wrong topic. Check the figures against the underlying records. The Coach cannot execute financial commands.
+
+From the backend environment run `python evaluate_work_coach.py` to compare raw classification and the combined router on synthetic questions. The showcase disables local inference by default.

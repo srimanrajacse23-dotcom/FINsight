@@ -58,6 +58,8 @@ class Command(Input):
     )
     entries: list[Key] | None = Field(default=None, min_length=1, max_length=5000)
     expected: Amount | None = None
+    tender: Amount | None = None
+    expectedUnits: Zero | None = None
     restock: bool | None = None
 
 
@@ -87,7 +89,10 @@ retail = {
         "party barcode category variant day image",
     ),
     "order": ("parent units", ""),
-    "receive": ("parent", ""),
+    "receive": ("parent", "units expectedUnits"),
+    "cancel_order": ("parent expectedUnits name", ""),
+    "count": ("parent expectedUnits counted name", ""),
+    "payment": ("parent amount method", "reference tender"),
     "damage": ("parent units name", ""),
     "adjust": ("parent units name", ""),
     "transfer": ("parent units", ""),
@@ -193,11 +198,21 @@ def project(rows):
                 i["sold"] -= line["units"]
                 i["paid"] -= line["units"] * line["price"]
         elif k == "order":
-            orders[r.id] = dict(id=r.id, received=False, **d)
-        elif k == "receive":
+            orders[r.id] = dict(id=r.id, received=False, remaining=d["units"], **d)
+        elif k in ("receive", "cancel_order"):
             order = orders[p]
-            order["received"] = True
-            items[order["parent"]]["units"] += order["units"]
+            if k == "receive":
+                qty = d.get("units", order["remaining"])
+                order["remaining"] -= qty
+                items[order["parent"]]["units"] += qty
+            else:
+                order["cancelled"] = order["remaining"]
+                order["reason"] = d["name"]
+                order["remaining"] = 0
+            order["received"] = order["remaining"] == 0
+        elif k == "count":
+            items[p]["units"] = d["counted"]
+            items[p]["expenses"] += max(0, -d["delta"]) * items[p]["cost"]
         elif k in ("sale", "restock", "damage", "adjust", "transfer", "restore"):
             i = items[p]
             qty = d["units"]
@@ -412,8 +427,31 @@ def record(profile: Profile, body: Command, s: Store = Depends()):
                 body.units <= item["stored" if k == "restore" else "units"],
                 "Insufficient stock",
             )
-    if k == "receive":
-        require(p in b["orders"] and not b["orders"][p]["received"])
+    if k in ("receive", "cancel_order"):
+        order = b["orders"].get(p)
+        require(order and order["remaining"], "Order closed")
+        remaining = order["remaining"]
+        require(
+            body.expectedUnits in (None, remaining), "Delivery changed. Refresh first."
+        )
+        if k == "receive":
+            require(
+                (body.units or remaining) <= remaining,
+                "Delivery exceeds outstanding quantity",
+            )
+            d["units"] = body.units or remaining
+    if k == "count":
+        require(
+            item and item["units"] == body.expectedUnits,
+            "Shelf changed. Recount before saving.",
+        )
+        require(0 <= body.counted <= 1000000, "Check shelf quantity")
+        d["delta"] = body.counted - body.expectedUnits
+    if body.tender is not None:
+        require(
+            body.method == "Cash" and body.tender >= body.amount, "Check cash tendered"
+        )
+        d["change"] = body.tender - body.amount
     if k == "bill":
         require(not body.party or party and party["kind"] == "customer")
         counts = Counter()

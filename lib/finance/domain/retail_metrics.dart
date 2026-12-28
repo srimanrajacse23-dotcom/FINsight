@@ -12,7 +12,11 @@ class RetailMetrics {
         .substring(0, 10);
     for (final order in book.all('orders')) {
       if (!order.yes('received')) {
-        _add(_onOrder, order.text('parent'), order.n('units'));
+        _add(
+          _onOrder,
+          order.text('parent'),
+          order.n('remaining') > 0 ? order.n('remaining') : order.n('units'),
+        );
       }
     }
     // FIFO estimate: the most recent inflows account for the unsold units.
@@ -35,9 +39,13 @@ class RetailMetrics {
       if (h.kind == 'restock' || h.kind == 'adjust') {
         inflow(h.text('parent'), h.n('units'));
       }
+      if (h.kind == 'count') inflow(h.text('parent'), h.n('delta'));
       if (h.kind == 'receive') {
         final order = book.find('orders', h.text('parent'))!;
-        inflow(order.text('parent'), order.n('units'));
+        inflow(
+          order.text('parent'),
+          h.n('units') > 0 ? h.n('units') : order.n('units'),
+        );
       }
       if (h.kind == 'return' && h.yes('restock')) {
         for (final line in book.find('docs', h.text('parent'))!.rows('lines')) {

@@ -17,6 +17,24 @@ void main() {
     'paid': 200,
     'expenses': 100,
   });
+  test('Reorder counts only unreceived units and excludes cancelled stock', () {
+    final partial = StudioBook({
+      'today': '2026-03-01',
+      'items': {'tea': first.data},
+      'docs': {},
+      'history': [],
+      'orders': {
+        'inbound': {'parent': 'tea', 'units': 10, 'remaining': 3},
+        'cancelled': {
+          'parent': 'tea',
+          'units': 4,
+          'cancelled': 4,
+          'received': true,
+        },
+      },
+    });
+    expect(RetailMetrics(partial).onOrder(first), 3);
+  });
   final book = StudioBook({
     'today': '2026-03-01',
     'items': {'tea': first.data, 'coffee': second.data},

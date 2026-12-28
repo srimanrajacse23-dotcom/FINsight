@@ -1,0 +1,236 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../finance/domain/profile.dart';
+import '../../finance/domain/work.dart';
+import '../../finance/domain/work_coach.dart';
+import '../../finance/state/work_coach.dart';
+import '../../shared/widgets/finsight_section_card.dart';
+
+class WorkCoach extends ConsumerStatefulWidget {
+  const WorkCoach(this.profile, {super.key});
+  final ProfileType profile;
+  @override
+  ConsumerState<WorkCoach> createState() => _CoachState();
+}
+
+class _CoachState extends ConsumerState<WorkCoach> {
+  final question = TextEditingController();
+  final incoming = TextEditingController(text: '0');
+  final outgoing = TextEditingController(text: '0');
+  final history = <(String, WorkAdvice)>[];
+  bool busy = false, local = false, failed = false;
+  WorkAdvice? data;
+  @override
+  void initState() {
+    super.initState();
+    ask('');
+  }
+
+  @override
+  void dispose() {
+    question.dispose();
+    incoming.dispose();
+    outgoing.dispose();
+    super.dispose();
+  }
+
+  Future<void> ask(String text) async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      failed = false;
+    });
+    try {
+      final result = await ref
+          .read(workCoachRepository)
+          .ask(widget.profile, text, history.firstOrNull?.$2.topic, local);
+      if (!mounted) return;
+      setState(() {
+        data = result;
+        if (text.isNotEmpty) {
+          history.insert(0, (text, result));
+          if (history.length > 10) history.removeLast();
+          question.clear();
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => failed = true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => busy = false);
+      }
+    }
+  }
+
+  Widget field(String label, TextEditingController c) => TextField(
+    controller: c,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    decoration: InputDecoration(labelText: label),
+    onChanged: (_) => setState(() {}),
+  );
+  String net(WorkAdvice d) {
+    try {
+      return 'Scenario net · ${workMoney(scenarioNet(d, incoming.text, outgoing.text))}';
+    } on ArgumentError {
+      return 'Enter non-negative INR amounts with up to two decimals.';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    final labels = switch (widget.profile) {
+      ProfileType.business => ('Invoice collected', 'Additional payroll'),
+      ProfileType.merchant => ('Additional sales', 'Purchase payment'),
+      _ => ('Client payment', 'Project cost'),
+    };
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${widget.profile.title} · Coach'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh figures',
+            onPressed: busy ? null : () => ask(''),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (busy) const LinearProgressIndicator(),
+              if (failed)
+                TextButton(
+                  onPressed: () => ask(''),
+                  child: const Text('Could not update. Refresh figures'),
+                ),
+              if (d != null) ...[
+                FinsightSectionCard(
+                  title: 'Health · ${d.month}',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 8,
+                    children: [
+                      Text(
+                        'Net flow · ${workMoney(d.income - d.expenses)}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(d.health),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FinsightSectionCard(
+                  title: 'Ask about your records',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 8,
+                    children: [
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          for (final topic in [
+                            'Income',
+                            'Spending',
+                            'Operations',
+                            'Forecast',
+                            if (history.isNotEmpty) 'Tell me more',
+                          ])
+                            ActionChip(
+                              label: Text(topic),
+                              onPressed: busy ? null : () => ask(topic),
+                            ),
+                        ],
+                      ),
+                      TextField(
+                        controller: question,
+                        enabled: !busy,
+                        maxLength: 240,
+                        decoration: InputDecoration(
+                          hintText: 'What changed last month?',
+                          suffixIcon: IconButton(
+                            tooltip: 'Ask Coach',
+                            icon: const Icon(Icons.send_outlined),
+                            onPressed: busy
+                                ? null
+                                : () {
+                                    if (question.text.trim().isNotEmpty) {
+                                      ask(question.text.trim());
+                                    }
+                                  },
+                          ),
+                        ),
+                        onSubmitted: (v) {
+                          if (v.trim().isNotEmpty) {
+                            ask(v.trim());
+                          }
+                        },
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Use local Ollama'),
+                        subtitle: const Text(
+                          'For unmatched questions only. Sends your wording with numbers masked and the prior topic to the server’s local model. Omit private details.',
+                        ),
+                        value: local,
+                        onChanged: busy
+                            ? null
+                            : (v) => setState(() => local = v),
+                      ),
+                      if (history.isNotEmpty)
+                        TextButton(
+                          onPressed: busy
+                              ? null
+                              : () => setState(history.clear),
+                          child: const Text('Clear conversation'),
+                        ),
+                      for (final (q, a) in history) ...[
+                        const Divider(),
+                        Text(q, style: Theme.of(context).textTheme.titleMedium),
+                        Text(a.reply),
+                        Text(
+                          a.source,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FinsightSectionCard(
+                  title: 'What if?',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: [
+                      const Text(
+                        'Add hypothetical cash movements to this month’s net. Nothing is posted.',
+                      ),
+                      field('${labels.$1} (INR)', incoming),
+                      field('${labels.$2} (INR)', outgoing),
+                      Text(
+                        net(d),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FinsightSectionCard(
+                  title: 'Forecast & accuracy',
+                  child: Text(d.forecast),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

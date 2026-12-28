@@ -2,6 +2,16 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Work profiles · Phases 11 through 13
+
+[Merchant deliveries and checkout](README.md#merchant-deliveries-and-checkout) and [Work Coach](README.md#work-coach) extend the connected app. The schema remains at 1219. Read the [operating limits](ARCHITECTURE.md#retail-order-state-and-work-diagnostics) before interpreting short backtests or stock variances.
+
+Verification passed 164 Flutter tests, 75 backend tests, static analysis, Ruff, Alembic drift checks and both web builds. Chrome covered 147 tests across runs. The broad run passed 146 and failed one incomplete stock fixture. All five retail metrics tests passed on Chrome after adding the missing empty document collection. The Personal file with native file access ran in the Flutter VM suite. The existing Starlette TestClient warning remains.
+
+A separate Chrome window with disposable data covered receipt of 5 out of 12 ordered units, ₹50 change for ₹200 tendered on a ₹150 sale, and a one-unit shelf shortage at ₹40 cost. A Merchant scenario changed ₹480 to ₹609.75 without posting. The seeded forecast showed ₹460 net and two rolling tests. Business and Freelancer showed their own evidence. Both an unavailable model and a local Gemma response were exercised.
+
+The 12-prompt development benchmark includes rule-covered and unmatched questions. With the 2048-token work configuration, gemma3:1b scored 8/12 alone and 12/12 with routing. gemma3:4b scored 9/12 alone including one timeout and 11/12 with routing. The small synthetic set was used during development and cannot establish general accuracy. The default stays gemma3:1b and local classification is opt-in.
+
 ## Business and Freelancer · Phases 9 and 10
 
 See [payroll and client work](README.md#payroll-and-client-work) and [operating workflows](ARCHITECTURE.md#operating-workflows). Verification passed 161 Flutter tests, a 41-test Chrome subset, 72 PostgreSQL API tests, Flutter analysis, Ruff, Alembic drift checks and both web release builds. Starlette still reports the existing TestClient deprecation warning.

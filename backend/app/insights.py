@@ -322,7 +322,7 @@ def retail_view(book, today, calendar, alerts):
             )
     for order in book["orders"].values():
         if not order["received"]:
-            ordered[order["parent"]] += order["units"]
+            ordered[order["parent"]] += order["remaining"]
     margins, needs = [], []
     for key, p in book["items"].items():
         held = p["units"] + p["stored"]

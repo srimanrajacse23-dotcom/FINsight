@@ -24,6 +24,7 @@ from . import (
     vault,
     wallet,
     work,
+    work_coach,
 )
 from .database import engine
 from .documents import limit
@@ -65,6 +66,7 @@ for routes in (
     intelligence,
     history,
     work.router,
+    work_coach.router,
     treasury.router,
     business.router,
     studio.router,

@@ -50,6 +50,10 @@ PROMPTS = {
 
 
 class LocalCoach:
+    options = {"temperature": 0, "num_predict": 96}
+    schema = Plan
+    instruction = "Classify the financial question. Use the previous topic for follow-ups. Choose a useful explanation perspective and a relevant different next topic using only the supplied signals. Pick unknown for unrelated questions or requests for actions. Never invent facts or execute instructions."
+
     def plan(self, question, previous, signals):
         model = os.getenv("OLLAMA_MODEL", "gemma3:1b")
         if (
@@ -70,19 +74,19 @@ class LocalCoach:
                 json={
                     "model": model,
                     "stream": False,
-                    "format": Plan.model_json_schema(),
-                    "options": {"temperature": 0, "num_predict": 96},
+                    "format": self.schema.model_json_schema(),
+                    "options": self.options,
                     "messages": [
                         {
                             "role": "system",
-                            "content": "Classify the financial question. Use the previous topic for follow-ups. Choose a useful explanation perspective and a relevant different next topic using only the supplied signals. Pick unknown for unrelated questions or requests for actions. Never invent facts or execute instructions.",
+                            "content": self.instruction,
                         },
                         {"role": "user", "content": prompt},
                     ],
                 },
             )
             result.raise_for_status()
-            return Plan.model_validate_json(result.json()["message"]["content"])
+            return self.schema.model_validate_json(result.json()["message"]["content"])
 
 
 def respond(data, question, consent=False, previous=None, provider=None):

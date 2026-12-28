@@ -36,6 +36,11 @@ extension _RetailPanels on _StudioState {
         ];
       case 'Stock':
         final results = items.where(_productMatch).toList();
+        final counts = b.history.where(
+          (h) =>
+              h.kind == 'count' &&
+              _productMatch(b.find('items', h.text('parent'))!),
+        );
         final filteredOrders = orders.where(
           (o) => _productMatch(b.find('items', o.text('parent'))!),
         );
@@ -60,6 +65,21 @@ extension _RetailPanels on _StudioState {
             card('Purchase orders', [
               for (final o in filteredOrders) _purchase(o),
             ]),
+          if (counts.isNotEmpty)
+            ExpansionTile(
+              title: const Text('Shelf count history'),
+              children: [
+                for (final c in counts)
+                  ListTile(
+                    title: Text(
+                      '${b.find("items", c.text("parent"))!.name} · ${c.n("expectedUnits")} → ${c.n("counted")}',
+                    ),
+                    subtitle: Text(
+                      '${c.text("posted")} · ${c.name} · Variance ${c.n("delta")}',
+                    ),
+                  ),
+              ],
+            ),
           if (results.isEmpty) const Text('No products found.'),
           for (final i in results) _inventory(i, metrics),
         ];
@@ -260,16 +280,31 @@ extension _RetailPanels on _StudioState {
   Widget _purchase(StudioRow o) {
     final item = b.find('items', o.text('parent'))!;
     final supplier = b.find('people', o.text('party'))!;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text('${item.name} · ${o.n("units")} units'),
-      subtitle: Text(
-        '${supplier.name} · ${o.yes('received') ? "Received" : "Awaiting stock"}',
-      ),
-      onTap: o.yes('received') ? null : () => form('receive', parent: o),
-      trailing: o.yes('received')
-          ? const Icon(Icons.check_circle_outline)
-          : const Text('Receive'),
+    return Column(
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            '${item.name} · ${o.n("units") - o.n("remaining") - o.n("cancelled")} of ${o.n("units")} received',
+          ),
+          subtitle: Text(
+            '${supplier.name} · ${o.n('cancelled') > 0
+                ? "${o.n('cancelled')} cancelled · ${o.text('reason')}"
+                : o.yes('received')
+                ? "Received"
+                : "${o.n('remaining')} outstanding"}',
+          ),
+          onTap: o.yes('received') ? null : () => form('receive', parent: o),
+          trailing: o.yes('received')
+              ? const Icon(Icons.check_circle_outline)
+              : const Text('Receive'),
+        ),
+        if (!o.yes('received'))
+          TextButton(
+            onPressed: () => form('cancel_order', parent: o),
+            child: const Text('Cancel outstanding units'),
+          ),
+      ],
     );
   }
 
@@ -343,6 +378,7 @@ extension _RetailPanels on _StudioState {
       metric('Value at cost', (shelf + stored) * i.n('cost')),
       Text(_stockGuidance(i, m)),
       actions([
+        button('Count shelf', () => form('count', parent: i)),
         button('Restock', () => form('restock', parent: i)),
         button('Add adjustment', () => form('adjust', parent: i)),
         if (shelf > 0) ...[

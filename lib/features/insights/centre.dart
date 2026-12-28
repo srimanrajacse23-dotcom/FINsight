@@ -1,3 +1,5 @@
+import 'work_coach.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -172,6 +174,14 @@ class _Coach extends StatelessWidget {
     spacing: 12,
     children: [
       const Text('Financial Coach', style: AppTypography.headline),
+      if (profile != ProfileType.personal)
+        FilledButton.icon(
+          icon: const Icon(Icons.forum_outlined),
+          label: const Text('Ask Coach & explore scenarios'),
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => WorkCoach(profile))),
+        ),
       Text(
         'Calculated from ${profile.title} records only. No data is sent to an external model.',
       ),

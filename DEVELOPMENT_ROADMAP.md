@@ -70,7 +70,7 @@ No live banking, UPI or telecom provider is connected. A future provider must us
 8. Shared work finance. Each work profile has account allocations, internal transfers, income and expense entry, reviewed receipt capture, CSV matching, reconciliation snapshots and monthly category budgets. See [work accounts](ARCHITECTURE.md#work-accounts).
 9. Business payroll, approvals and advanced accounting delivered in the connected app. Includes owner review, department budgets, quotes, recurring invoice issuance, ageing and period reports.
 10. Freelancer retainers, selective time billing and client workflows delivered. See [payroll and client work](README.md#payroll-and-client-work).
-11. Retail procurement, checkout and stock improvements.
-12. Profile-specific health, scenario planning and forecast evaluation.
-13. Conversational work Coach and local model evaluation.
+11. [Retail delivery, checkout and stock improvements](README.md#merchant-deliveries-and-checkout) delivered with partial receipts, cancellation, counts and cash change.
+12. [Profile health, scenarios and forecast evaluation](ARCHITECTURE.md#retail-order-state-and-work-diagnostics) delivered across the three work profiles.
+13. [Conversational work Coach and local evaluation](README.md#work-coach) delivered with opt-in routing and a synthetic benchmark.
 14. Integrated release and security qualification.
