@@ -1,3 +1,5 @@
+import 'operations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -179,6 +181,7 @@ class WorkHighlights extends ConsumerWidget {
               child: const Text('Refresh overview'),
             ),
           ),
+          if (!merchant) OfficeButton(p),
           Wrap(
             spacing: 6,
             children: [

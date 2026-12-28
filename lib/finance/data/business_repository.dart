@@ -33,6 +33,7 @@ class BusinessRepository {
             amount: d['amount'] as int,
             paid: d['paid'] as int,
             remaining: d['remaining'] as int,
+            breakdown: List<String>.from(d['breakdown'] ?? []),
             credited: d['credited'] as int,
             history: <History>[
               for (final h in d['history'])

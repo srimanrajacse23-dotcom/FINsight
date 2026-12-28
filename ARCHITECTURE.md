@@ -322,3 +322,11 @@ The authenticated treasury router accepts Business, Freelancer and Merchant only
 Statement references are unique per account in the projection. Matching requires the same account, Indian date, direction and paise amount. The reviewer selects an existing entry or acknowledges a possible duplicate before creating another. A matched entry is locked to its reference. Reconciliation saves the expected and counted amounts without automatically adjusting funds. Category limits cover all profile accounts for the current India month. Merchant outflows include refunds and operating costs. Cost of goods sold is excluded from cash budgets. Receipt extraction uses the shared sanitiser and OCR parser, then keyword suggestions without Personal transaction history.
 
 The management view is an in-memory projection of owner-scoped records. Large register pagination, live bank feeds, multi-currency, automatic reconciliation, undoing statement matches and automated period rollover are outside this release.
+
+## Operating workflows
+
+GET /operations/{profile} projects Business or Freelancer sections and permitted forms from owner-scoped registers. POST rechecks the submitted version (day and register counts), action, parent and field set before saving. The client generates a request ID per dialog. Exact retries reuse the saved result. Review events live in the ops-business and ops-freelancer plan streams on schema 1219. Each stream is capped at 5,000 records.
+
+Business approval posts net pay, a claim or a request as an overhead payable. Department comparisons use the approval posting month. Adjustments are recorded for review without separate withholding or advance accounts. Invoice totals apply a fixed discount before tax in basis points, rounded to paise. The gross invoice enters revenue. Statutory accounting and payroll filing remain outside this simulation.
+
+Accepted proposals create ordinary projects. Accepted scope increases update hours, deadline and budget through the studio projection. Hourly billing checks selected session IDs against available project time. Older clients omitting the list select all eligible time. A retainer creates a fixed invoice with consumed session IDs, checks the remaining project budget and prevents repeat billing of a project month across agreements. Reserve targets are informational.

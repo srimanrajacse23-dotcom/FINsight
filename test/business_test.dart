@@ -55,6 +55,7 @@ void main() {
           amount: 10,
           paid: 10 - left,
           remaining: left,
+          breakdown: <String>[],
           credited: 0,
           history: <History>[],
         );

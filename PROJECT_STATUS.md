@@ -2,6 +2,12 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Business and Freelancer · Phases 9 and 10
+
+See [payroll and client work](README.md#payroll-and-client-work) and [operating workflows](ARCHITECTURE.md#operating-workflows). Verification passed 161 Flutter tests, a 41-test Chrome subset, 72 PostgreSQL API tests, Flutter analysis, Ruff, Alembic drift checks and both web release builds. Starlette still reports the existing TestClient deprecation warning.
+
+A separate Chrome window with disposable data covered desktop navigation and phone-sized payroll approval, departmental results, proposal acceptance and retainer invoicing. A second run showed ₹2,500 for a ₹2,000 retainer with one extra hour at ₹500 and withheld the next issue action until the new month. Review is owner-operated. Physical-device and hosted verification remain open.
+
 ## Work profiles · Phases 7 and 8
 
 The [connected navigation guide](README.md#connected-workspaces) covers the new tabs, account management, receipt review, CSV matching, balance checks and monthly limits. Existing work registers feed the account views. Schema 1219 remains current. See [accounting boundaries](ARCHITECTURE.md#work-accounts).

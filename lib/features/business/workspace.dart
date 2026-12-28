@@ -1,3 +1,4 @@
+import '../dashboard/operations.dart';
 import '../../finance/state/centre.dart';
 
 import 'dart:math';
@@ -82,6 +83,7 @@ class _Workspace extends ConsumerState<BusinessWorkspace> {
                       ],
                       'People' => [
                         actions([
+                          const OfficeButton(ProfileType.business),
                           button('Add customer', () => form('customer')),
                           button('Add vendor', () => form('vendor')),
                         ]),
@@ -363,6 +365,7 @@ class _Workspace extends ConsumerState<BusinessWorkspace> {
       'From ${books.owner}',
       if (p != null) '${p.kind} · ${p.name}  ${p.contact ?? ""}',
       d.name,
+      ...d.breakdown,
       'Issued ${d.issued ?? "—"}   /   Due ${d.due}',
     ];
     return card(title, [
@@ -370,6 +373,7 @@ class _Workspace extends ConsumerState<BusinessWorkspace> {
       Text(
         '${books.overdue(d) ? "Overdue" : "Due"} ${d.due} · Issued ${d.issued ?? "—"}',
       ),
+      for (final line in d.breakdown) Text(line),
       metric('Total', d.amount),
       if (d.credited > 0) metric('Credits', d.credited),
       metric('Paid', d.paid),

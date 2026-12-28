@@ -349,7 +349,12 @@ def record(profile: Profile, body: Action, s: Store = Depends()):
             if kind != "expense":
                 paid = sum(r.details["amount"] for r in links if r.kind == kind)
                 require(
-                    paid + body.amount <= d["amount"],
+                    paid + body.amount
+                    <= (
+                        state["items"][parent.id]["amount"]
+                        if profile == "freelancer"
+                        else d["amount"]
+                    ),
                     "Amount exceeds outstanding balance",
                 )
             posting = (

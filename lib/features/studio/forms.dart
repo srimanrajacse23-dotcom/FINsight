@@ -47,6 +47,20 @@ extension _StudioForms on _StudioState {
     ).join();
     final title = _titles[kind]!;
     final date = DateTime.parse(b.today);
+    final sessions = kind == 'hourly'
+        ? b
+              .all('times')
+              .where(
+                (t) =>
+                    t.text('parent') == parent!.id &&
+                    t.yes('billable') &&
+                    !t.yes('billed'),
+              )
+              .toList()
+        : <StudioRow>[];
+    final selected = {for (final t in sessions) t.id};
+    int minutes() =>
+        sessions.where((t) => selected.contains(t.id)).sum('minutes');
     final isInvoice = ['stage', 'fixed', 'hourly'].contains(kind);
     final isTime = ['time', 'start'].contains(kind);
     final isContact = ['client', 'customer', 'supplier', 'edit'].contains(kind);
@@ -164,8 +178,26 @@ extension _StudioForms on _StudioState {
           ),
         if (isInvoice) ...[
           if (kind == 'hourly')
-            Text(
-              '${parent!.n("unbilled")} unbilled minutes · All billable time for this project',
+            StatefulBuilder(
+              builder: (_, change) => Column(
+                children: [
+                  Text('${minutes()} billable minutes selected'),
+                  for (final t in sessions)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${t.text("day")} · ${t.n("minutes")} min'),
+                      subtitle: Text(t.name),
+                      value: selected.contains(t.id),
+                      onChanged: (on) => change(() {
+                        if (on == true) {
+                          selected.add(t.id);
+                        } else {
+                          selected.remove(t.id);
+                        }
+                      }),
+                    ),
+                ],
+              ),
             ),
           if (kind != 'stage') ...[
             f.text('Description'),
@@ -308,15 +340,19 @@ extension _StudioForms on _StudioState {
         if (isInvoice) data['day'] = day('Due date');
         if (kind == 'hourly') {
           final rate = amount('Hourly rate');
-          final total = hourlyPrice(parent!.n('unbilled'), rate);
-          if (total <= 0 || total > parent.n('available')) {
+          final total = hourlyPrice(minutes(), rate);
+          if (total <= 0 || total > parent!.n('available')) {
             throw ArgumentError(
               'Check unbilled time and remaining project budget.',
             );
           }
-          data.addAll({'amount': rate, 'expected': total});
+          data.addAll({
+            'amount': rate,
+            'expected': total,
+            'entries': selected.toList(),
+          });
           await _review('Issue invoice', [
-            '${parent.n("unbilled")} minutes · ${workMoney(rate)}/hour',
+            '${minutes()} minutes · ${workMoney(rate)}/hour',
           ], total);
         }
         if (isCatalog) {

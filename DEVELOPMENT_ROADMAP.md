@@ -68,8 +68,8 @@ No live banking, UPI or telecom provider is connected. A future provider must us
 
 7. Dedicated navigation and dashboards. Connected Business opens Payments, Books and Planning. Freelancer opens Clients, Projects and Finance. Merchant opens POS, Inventory and Finance. Home contextualises each workspace with operational totals, shortcuts, a six-month chart and alerts. Coach opens the profile evidence view.
 8. Shared work finance. Each work profile has account allocations, internal transfers, income and expense entry, reviewed receipt capture, CSV matching, reconciliation snapshots and monthly category budgets. See [work accounts](ARCHITECTURE.md#work-accounts).
-9. Business payroll, approvals and advanced accounting.
-10. Freelancer retainers, selective time billing and client workflows.
+9. Business payroll, approvals and advanced accounting delivered in the connected app. Includes owner review, department budgets, quotes, recurring invoice issuance, ageing and period reports.
+10. Freelancer retainers, selective time billing and client workflows delivered. See [payroll and client work](README.md#payroll-and-client-work).
 11. Retail procurement, checkout and stock improvements.
 12. Profile-specific health, scenario planning and forecast evaluation.
 13. Conversational work Coach and local model evaluation.

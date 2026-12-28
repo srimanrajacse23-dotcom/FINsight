@@ -56,6 +56,7 @@ class Command(Input):
     counted: int | None = Field(
         default=None, strict=True, ge=-9007199254740991, le=9007199254740991
     )
+    entries: list[Key] | None = Field(default=None, min_length=1, max_length=5000)
     expected: Amount | None = None
     restock: bool | None = None
 
@@ -75,7 +76,7 @@ freelance = {
     "start": ("parent billable", "name"),
     "stop": ("parent", ""),
     "fixed": ("parent day amount name", ""),
-    "hourly": ("parent day amount name", "expected"),
+    "hourly": ("parent day amount name", "expected entries"),
     "stage": ("parent day", ""),
 }
 retail = {
@@ -127,6 +128,10 @@ def project(rows):
                 minutes=0,
                 **d,
             )
+        elif k == "scope":
+            items[p]["amount"] += d["amount"]
+            items[p]["hours"] += d["hours"]
+            items[p]["due"] = d["due"]
         elif k == "assign":
             items[p]["party"] = d["party"]
         elif k == "catalog":
@@ -167,7 +172,7 @@ def project(rows):
                 items[p]["reserved"] += d["amount"]
                 if k == "stage":
                     tasks[d["stage"]]["billed"] = True
-                if k == "hourly":
+                if k == "hourly" or "entries" in d:
                     for key in d["entries"]:
                         times[key]["billed"] = True
         elif k == "payment":
@@ -356,6 +361,13 @@ def record(profile: Profile, body: Command, s: Store = Depends()):
                 for t in b["times"].values()
                 if t["parent"] == p and t["billable"] and not t["billed"]
             ]
+            if body.entries is not None:
+                selected = set(body.entries)
+                time = [t for t in time if t["id"] in selected]
+                require(
+                    len(time) == len(body.entries),
+                    "Time selection changed. Refresh and review again.",
+                )
             minutes = sum(t["minutes"] for t in time)
             d.update(
                 rate=body.amount,

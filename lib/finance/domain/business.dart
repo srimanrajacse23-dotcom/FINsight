@@ -27,6 +27,7 @@ typedef Document = ({
   int amount,
   int paid,
   int remaining,
+  List<String> breakdown,
   int credited,
   List<History> history,
 });

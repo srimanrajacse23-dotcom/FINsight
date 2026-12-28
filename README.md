@@ -136,3 +136,11 @@ Use only fictional data. This demo has no persistence or backend integration. A 
 - [Verified status and next milestone](PROJECT_STATUS.md)
 - [Development roadmap](DEVELOPMENT_ROADMAP.md)
 - [Contributor and agent instructions](AGENTS.md)
+
+## Payroll and client work
+
+In connected Business Home, open **Payroll & operations**. Add an employee and prepare monthly pay or submit a reimbursement. Review the net amount in Approvals. Confirming creates a payable that you can settle in Books. Accounting shows department spending, period results and journal detail. Add a customer in Books to create itemised quotes. Issue each invoice manually after checking totals and the next due date.
+
+In connected Freelancer Home, open **Proposals & retainers**. Convert a lead or use an existing client, then record an accepted proposal to create a project. Log changes in Delivery. For hourly invoices, select the individual unbilled sessions you want to include in the project workspace. For a monthly retainer, finish logging time before issuing the cycle. The invoice consumes all remaining billable sessions for that service month and adds overtime above the included hours. Later entries require separate review and billing.
+
+Use Collections to log follow-ups. Search within a section and use the browser print action to save the filtered report. These workflows record the owner's decisions locally in the connected service. They do not send messages, collect signatures or move real money.

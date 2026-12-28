@@ -1,3 +1,4 @@
+import '../dashboard/operations.dart';
 import '../../finance/state/centre.dart';
 
 import 'dart:convert';
@@ -168,6 +169,7 @@ class _StudioState extends ConsumerState<StudioWorkspace> {
                               spacing: 10,
                               children: [
                                 actions([
+                                  if (!retail) OfficeButton(profile),
                                   for (final t in tabs)
                                     ChoiceChip(
                                       showCheckmark: false,
