@@ -50,6 +50,7 @@ class PublicUser(BaseModel):
 
 
 class Tokens(BaseModel):
+    demo: dict[str,str] | None = None
     access: str
     refresh: str | None
     user: PublicUser

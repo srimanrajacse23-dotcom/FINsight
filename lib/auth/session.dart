@@ -32,13 +32,31 @@ class Session extends AsyncNotifier<Json?> {
     if (ref.mounted) state = AsyncData(api.user);
   }
 
+  String? _notice;
+  String? takeNotice() {
+    final value = _notice;
+    _notice = null;
+    return value;
+  }
+
+  Future<void> switchDemo(bool enable) async {
+    final api = ref.read(apiProvider);
+    await api.switchDemo(enable);
+    if (ref.mounted) {
+      _notice = enable
+          ? 'Six months of simulated activity are ready.'
+          : 'Demo cleared. Your original workspace is restored.';
+      state = AsyncData(api.user);
+    }
+  }
+
   Future<void> rename(String name) async {
     if (name.isEmpty) throw StateError('Enter your name.');
     final api = ref.read(apiProvider);
     final user = await api.call('auth/me', method: 'PUT', body: {'name': name});
     if (ref.mounted) {
-      api.user = user;
-      state = AsyncData(user);
+      api.renamed(user);
+      state = AsyncData(api.user);
     }
   }
 

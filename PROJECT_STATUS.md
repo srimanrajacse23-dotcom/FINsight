@@ -2,6 +2,12 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Advanced Demo Tools
+
+See the [account settings workflow](README.md#advanced-demo-tools) and [isolation and table coverage](ARCHITECTURE.md#isolated-six-month-simulations). The rolling simulation is an optional local and showcase feature. Hosted access is disabled. Schema 1219 remains unchanged in the original workspace.
+
+The 28 December 2026 sample included 292 Personal and counterparty transactions, 291 work entries, 732 planning and operations records and 12 forecast snapshots. Counts vary with the generation date. Checks passed for 166 Flutter tests, 77 backend tests, analysis, Ruff, migration drift and the connected web build. A separate Chrome window exercised confirmation, cancellation, all 20 profile tabs, reports, reload and clearing to the original balance. The API tests cover isolation, idempotence, rollback, balance reconciliation and stale workspace rejection. The existing Starlette TestClient warning remains.
+
 ## Work profiles · Phases 11 through 13
 
 [Merchant deliveries and checkout](README.md#merchant-deliveries-and-checkout) and [Work Coach](README.md#work-coach) extend the connected app. The schema remains at 1219. Read the [operating limits](ARCHITECTURE.md#retail-order-state-and-work-diagnostics) before interpreting short backtests or stock variances.

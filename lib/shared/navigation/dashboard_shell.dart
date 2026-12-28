@@ -90,12 +90,25 @@ class DashboardShell extends StatelessWidget {
           appBar: backendMode
               ? AppBar(
                   title: Consumer(
-                    builder: (context, ref, _) => Text(
-                      '${profile.title} · ${ref.watch(sessionProvider).value?['name'] ?? ''}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 16),
-                    ),
+                    builder: (context, ref, _) {
+                      final notice = ref
+                          .read(sessionProvider.notifier)
+                          .takeNotice();
+                      if (notice != null) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(SnackBar(content: Text(notice)));
+                          }
+                        });
+                      }
+                      return Text(
+                        '${profile.title} · ${ref.watch(sessionProvider).value?['name'] ?? ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16),
+                      );
+                    },
                   ),
                   actions: [
                     IconButton(

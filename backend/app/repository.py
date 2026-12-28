@@ -1,8 +1,9 @@
 from fastapi import Depends, HTTPException
 from sqlalchemy import select
 
-from .auth import current, new_id, now
+from .auth import new_id, now
 from .database import database
+from .demo_scope import workspace
 
 
 def require(condition, message="Invalid operation"):
@@ -11,7 +12,7 @@ def require(condition, message="Invalid operation"):
 
 
 class Store:
-    def __init__(self, user=Depends(current), db=Depends(database)):
+    def __init__(self, user=Depends(workspace), db=Depends(database)):
         self.uid = user.id
         self.db = db
 

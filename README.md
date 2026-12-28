@@ -160,3 +160,11 @@ Ask about income, outgoing cash, operations, health, comparisons or forecasts. â
 Optional local routing requires Ollama on the API host with the configured OLLAMA_MODEL (default gemma3:1b). For unmatched financial questions, only the masked wording and previous topic are sent to loopback. Avoid private details. A model can choose the wrong topic. Check the figures against the underlying records. The Coach cannot execute financial commands.
 
 From the backend environment run `python evaluate_work_coach.py` to compare raw classification and the combined router on synthetic questions. The showcase disables local inference by default.
+
+## Advanced Demo Tools
+
+In a connected local development instance, open the account settings icon in the profile header. At the bottom, choose **Advanced Demo Tools â†’ Generate demo**. The app returns to Home with a simulation banner. Switch profiles normally. The same workspace survives reload and login. To restore the original workspace, return to the same control and choose **Clear demo**. This also removes edits made inside the simulation. Reload other tabs for the same administrator after either switch.
+
+The disposable local `backend/showcase.py` account is enabled automatically. For a local development server, set `FINSIGHT_DEMO_ADMINS` in the backend environment to a comma-separated list of trusted existing user IDs. Restart the backend and refresh the browser. Keep identifiers out of version control. The default is no access. Hosted deployments and the standalone Flutter fixture app do not offer this feature. The local database role needs permission to create schemas. Clear the simulation before disabling the allowlist, changing schemas or sharing a backup.
+
+The generator covers the trailing six months through today in India time. A rolling interval can touch seven calendar months. The six-bar charts include the current month and five earlier months. The first and last calendar periods can be partial. The demo does not run a background clock. To move the sample window forward, clear and generate again.

@@ -51,6 +51,40 @@ class ApiClient {
   final Credentials? credentials;
   String? _access;
   Json? user;
+  Json? _administrator;
+  bool get demoActive => user?['simulation'] == true;
+  void _selectUser(Json identity, Json? demo) {
+    _administrator = demo == null ? null : identity;
+    final generation = demo?['generation'];
+    user = generation != null
+        ? {
+            'id': generation,
+            'name': 'Ananya',
+            'email': 'simulation@demo.invalid',
+            'demoAdmin': true,
+            'simulation': true,
+          }
+        : {...identity, if (demo != null) 'demoAdmin': true};
+  }
+
+  Future<void> switchDemo(bool enable) async {
+    final identity = _administrator;
+    if (identity == null || enable == demoActive) {
+      throw StateError('Check demo access and reload.');
+    }
+    final result = await call(
+      enable ? 'demo/start' : 'demo/clear',
+      method: 'POST',
+    );
+    if (enable != (result['generation'] != null)) {
+      throw StateError('Reload to verify the workspace.');
+    }
+    _selectUser(identity, result);
+  }
+
+  void renamed(Json identity) =>
+      _selectUser(identity, _administrator == null ? null : {});
+
   VoidCallback? expired;
   Future<bool>? _refresh;
 
@@ -59,6 +93,7 @@ class ApiClient {
       ..headers.addAll({
         'Content-Type': 'application/json',
         if (credentials != null) 'X-Client': 'native',
+        if (demoActive) 'X-Finsight-Demo': user!['id'] as String,
         if (_access != null) 'Authorization': 'Bearer $_access',
       });
     if (body != null) req.bodyBytes = utf8.encode(jsonEncode(body));
@@ -66,7 +101,7 @@ class ApiClient {
       return await _client
           .send(req)
           .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 20));
+          .timeout(Duration(seconds: path == 'demo/start' ? 90 : 20));
     } on Exception {
       throw ConnectionFailure(
         'Cannot reach FINsight. Check the connection and reload before retrying a save.',
@@ -99,7 +134,7 @@ class ApiClient {
   Future<void> _accept(Json result) async {
     await credentials?.save(result['refresh']);
     _access = result['access'];
-    user = result['user'];
+    _selectUser(result['user'] as Json, result['demo'] as Json?);
   }
 
   Future<void> login(String email, String password, {String? name}) async {
@@ -115,6 +150,7 @@ class ApiClient {
   Future<void> _clear() async {
     _access = null;
     user = null;
+    _administrator = null;
     await credentials?.save(null);
   }
 
@@ -130,7 +166,9 @@ class ApiClient {
       return false;
     }
     final result = _decode(response);
-    if (user != null && user!['id'] != result['user']['id']) {
+    if (user != null &&
+        user!['id'] !=
+            (result['demo']?['generation'] ?? result['user']['id'])) {
       await _clear();
       expired?.call();
       return false;

@@ -37,6 +37,7 @@ def seed(app, extra, history=False, reviews=False):
         return response.json()
 
     uid = post("auth/register", **creds, name="Demo")["id"]
+    os.environ["FINSIGHT_DEMO_ADMINS"] = uid
     c.headers["authorization"] = "Bearer " + post("auth/login", **creds)["access"]
     a = post("accounts", name="Daily account", opening=0)["id"]
     today = datetime.now(zone)

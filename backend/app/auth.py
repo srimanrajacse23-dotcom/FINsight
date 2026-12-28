@@ -92,6 +92,20 @@ def current(
         )
     ):
         denied()
+    if (
+        request.url.path.rstrip("/")
+        in {
+            "/api/v1/auth/change-password",
+            "/api/v1/auth/erase",
+            "/api/v1/auth/sessions/end-others",
+            "/api/v1/auth/me",
+        }
+        and request.method != "GET"
+    ):
+        from .demo_scope import state
+
+        if request.headers.get("x-finsight-demo") or state(db, user.id):
+            raise HTTPException(409, "Clear the demo before changing your account.")
     request.state.sid = sid
     return user
 
@@ -112,6 +126,9 @@ def issue(db, user, response, native, session=None):
                 uid=user.id, id=sid, digest=digest(raw), expires=expires
             )
         )
+    from .demo_scope import state
+
+    demo = state(db, user.id)
     db.commit()
     if not native:
         response.set_cookie(
@@ -130,6 +147,7 @@ def issue(db, user, response, native, session=None):
             algorithm="HS256",
         ),
         refresh=raw if native else None,
+        demo=demo,
         user=user,
     )
 

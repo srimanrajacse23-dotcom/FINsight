@@ -340,3 +340,25 @@ POST /work-coach/{profile} reads the signed-in owner's Business, Freelancer or M
 The next-month net estimate subtracts mean outgoing paise from mean incoming paise, flooring each separately over the previous three closed active months. Backtests walk forward across up to five closed months. A trial requires activity in all four consecutive months. Both estimates are scored on the same one or two held-out months using mean absolute error. This is a small diagnostic sample. Scenarios use the recorded current net as their baseline and never write to the service.
 
 Rules handle known topics first. A separately consented local classifier can return only a validated topic. Its 2048-token context excludes ledger records. The service supplies all amounts and explanations from deterministic calculations. A timeout or unsupported intent returns guidance. No new database tables or model credentials are needed.
+
+## Isolated six-month simulations
+
+The administrator signs in against the normal identity tables. In local or showcase mode, the server checks a user-ID allowlist. The existing exclusive owner lock serializes POST /demo/start and POST /demo/clear with ledger writes. A separate PostgreSQL schema per administrator holds a simulation marker and tables built from application metadata. A random generation ID doubles as the synthetic owner's ID. A second fictional owner is the wallet counterparty. No login credentials or sessions are issued to these identities.
+
+The signed-in client receives workspace metadata on login or refresh. The generation must match X-Finsight-Demo on Store requests. Missing, stale or foreign generations fail closed. The server selects the schema with a transaction-local search path that excludes the live tables. This also isolates directory lookups and linked wallet receipts. The Flutter authenticated scope is keyed by owner ID and remounts when the generation changes. Account changes are unavailable during the simulation.
+
+Creation commits once after generation, journal reconciliation and inventory validation. An exception rolls back the DDL and the sample records together. Repeated activation returns the existing generation. Clearing checks the marker and drops only explicitly qualified demo tables and the now-empty schema without CASCADE. Normal records are never imported into the simulation. Full-database backups may include the separate schema. Use disposable data only.
+
+| Data | Demo tables |
+| --- | --- |
+| Fictional owners and profile targets | users, profiles |
+| Personal balances, activity, transfers, refunds and bill settlements | accounts, transactions, bills, payments |
+| Budget periods, allocations and goal reserves | budgets, budget_categories, goals |
+| Policy, attachment and private files | policies, documents, vault |
+| Contacts, requests, received transfers and payment timeline | wallet |
+| Gold, net worth, claims, subscriptions, debt, work events, approvals and treasury | plans |
+| Business receipts and expenses, project collections, sales and refunds | work_entries |
+| Saved insight and dated forecast evidence | insight_history, forecast_history |
+| Namespace ownership and generation | simulation |
+
+The sessions table in the isolated schema stays empty. Dashboards, notifications, search, calendars, ageing, reports, health and Coach use the same projections as ordinary workspaces. OCR uploads, external contacts, device permissions and model conversations are not fabricated.
