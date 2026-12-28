@@ -12,6 +12,8 @@ def test_workspace(monkeypatch):
     credentials = register(c)
     me = login(c, credentials)["user"]
     assert c.post("demo/start").status_code == 403
+    assert c.get("demo/summary").status_code == 403
+    assert ok(c.get("auth/sign-ins"))["items"]
     original = ok(c.post("accounts", json={"name": "Unchanged", "opening": 25000}))
     monkeypatch.setenv("FINSIGHT_DEMO_ADMINS", me["id"])
     assert login(c, credentials)["demo"] == {}
@@ -37,6 +39,17 @@ def test_workspace(monkeypatch):
             )
         snap = ok(c.get("snapshot"))
         assert snap["uid"] == result["generation"]
+        summary = ok(c.get("demo/summary"))
+        assert len(summary["counts"]) == 4 and summary["handle"]
+        export = ok(c.get("export/ledger"))
+        assert "sessions" not in export and len(export["accounts"]) == 2
+        assert all("uid" not in r for r in export["transactions"])
+        found = ok(
+            c.post(
+                "insights/personal/search", json={"term": "show expenses last month"}
+            )
+        )
+        assert found["items"] and all(i["kind"] == "expense" for i in found["items"])
         assert len(snap["accounts"]) == 2
         assert len(snap["budgets"]) >= 6
         assert snap["attachments"] and snap["policies"] and snap["payments"]
@@ -84,6 +97,19 @@ def test_workspace(monkeypatch):
             r = c.get(path)
             assert r.status_code == 200, (path, r.status_code, r.text[:100])
         for p in ("personal", "business", "freelancer", "merchant"):
+            view = ok(c.get(f"insights/{p}"))
+            today = view["today"]
+            path = f"insights/{p}/review?start={today[:7]}-01&end={today}"
+            report = ok(c.get(path))
+            for i, key in enumerate(["income", "expenses"]):
+                assert (
+                    sum(x[i] for x in report["days"].values()) == view["totals"][key]
+                ), p
+            assert sum(report["groups"].values()) == view["totals"]["expenses"]
+            assert (
+                c.get(f"insights/{p}/review?start=2000-01-01&end={today}").status_code
+                == 422
+            )
             for prefix in ["insights/", "planner/", "vault/"]:
                 ok(c.get(prefix + p))
             if p != "personal":
@@ -103,7 +129,7 @@ def test_seed_failure_rolls_back(monkeypatch):
     me = login(c, register(c))["user"]
     monkeypatch.setenv("FINSIGHT_DEMO_ADMINS", me["id"])
 
-    def fail(s):
+    def fail(s, *args):
         raise HTTPException(409, "Injected generation failure")
 
     monkeypatch.setattr(demo, "populate", fail)
@@ -111,3 +137,22 @@ def test_seed_failure_rolls_back(monkeypatch):
     assert ok(c.get("snapshot"))["uid"] == me["id"]
     monkeypatch.setenv("FINSIGHT_DEPLOYMENT", "hosted")
     assert c.post("demo/start").status_code == 403
+
+
+def test_replace(monkeypatch):
+    c = client()
+    uid = login(c, register(c))["user"]["id"]
+    monkeypatch.setenv("FINSIGHT_DEMO_ADMINS", uid)
+    assert c.post("demo/start", json={"months": 18}).status_code == 422
+    for months, pace, trend in [
+        (3, "Conservative", "Growth"),
+        (12, "High spending", "Declining"),
+    ]:
+        body = dict(months=months, pace=pace, trend=trend, reset=months == 12)
+        g = ok(c.post("demo/start", json=body))["generation"]
+        if months == 12:
+            assert c.post("demo/start", json=body).status_code == 409
+        c.headers["x-finsight-demo"] = g
+        assert len(ok(c.get("snapshot"))["budgets"]) >= months
+        assert not ok(c.get("business/books"))["errors"]
+    ok(c.post("demo/clear"))

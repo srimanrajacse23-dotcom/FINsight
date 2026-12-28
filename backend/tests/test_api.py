@@ -2020,6 +2020,8 @@ def test_studio_merchant_qr_and_legacy_refund_guards(user):
         ).status_code
         == 409
     )
+    ok(add("open-day", "open", counted=50000))
+    assert add("open-again", "open", counted=100).status_code == 409
     ok(add("day", "close", counted=100))
     book = ok(owner.get("studio/merchant"))
     assert (book["history"][-1]["expected"], book["history"][-1]["difference"]) == (

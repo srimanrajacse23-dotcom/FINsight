@@ -67,13 +67,15 @@ class ApiClient {
         : {...identity, if (demo != null) 'demoAdmin': true};
   }
 
-  Future<void> switchDemo(bool enable) async {
+  Future<void> switchDemo(bool enable, [Json? options]) async {
     final identity = _administrator;
-    if (identity == null || enable == demoActive) {
+    if (identity == null ||
+        (enable == demoActive && options?["reset"] != true)) {
       throw StateError('Check demo access and reload.');
     }
     final result = await call(
       enable ? 'demo/start' : 'demo/clear',
+      body: options,
       method: 'POST',
     );
     if (enable != (result['generation'] != null)) {

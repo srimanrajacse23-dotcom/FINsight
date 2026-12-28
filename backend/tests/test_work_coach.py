@@ -89,6 +89,13 @@ def test_conversation(c, monkeypatch):
     assert "unbilled" in ask("operations")["reply"]
     assert ask("transfer money", local=True)["topic"] == "unknown"
     assert ask("my funds")["topic"] == "unknown"
+    assert (
+        c.post(
+            path,
+            json={"question": "my funds", "local": True, "model": "unapproved:cloud"},
+        ).status_code
+        == 422
+    )
     assert not calls
     assert ask("my funds", local=True)["topic"] == "balance"
     assert calls == [("my funds", None, [])]

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../shared/widgets/dictation.dart';
 import '../../finance/domain/profile.dart';
 import '../../finance/domain/work.dart';
 import '../../finance/domain/work_coach.dart';
@@ -20,10 +21,16 @@ class _CoachState extends ConsumerState<WorkCoach> {
   final outgoing = TextEditingController(text: '0');
   final history = <(String, WorkAdvice)>[];
   bool busy = false, local = false, failed = false;
+  String? model;
+  int latency = 0;
+  bool remember = false;
   WorkAdvice? data;
   @override
   void initState() {
     super.initState();
+    final saved = ref.read(chatProvider(widget.profile));
+    remember = saved.isNotEmpty;
+    history.addAll(saved);
     ask('');
   }
 
@@ -42,15 +49,28 @@ class _CoachState extends ConsumerState<WorkCoach> {
       failed = false;
     });
     try {
+      final timer = Stopwatch()..start();
       final result = await ref
           .read(workCoachRepository)
-          .ask(widget.profile, text, history.firstOrNull?.$2.topic, local);
+          .ask(
+            widget.profile,
+            text,
+            history.firstOrNull?.$2.topic,
+            local,
+            model,
+          );
       if (!mounted) return;
       setState(() {
+        latency = timer.elapsedMilliseconds;
         data = result;
         if (text.isNotEmpty) {
           history.insert(0, (text, result));
           if (history.length > 10) history.removeLast();
+          if (remember) {
+            ref.read(chatProvider(widget.profile))
+              ..clear()
+              ..addAll(history);
+          }
           question.clear();
         }
       });
@@ -104,7 +124,10 @@ class _CoachState extends ConsumerState<WorkCoach> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              if (busy) const LinearProgressIndicator(),
+              if (busy) ...[
+                const LinearProgressIndicator(),
+                const Text('Coach is checking your records…'),
+              ],
               if (failed)
                 TextButton(
                   onPressed: () => ask(''),
@@ -153,6 +176,7 @@ class _CoachState extends ConsumerState<WorkCoach> {
                         enabled: !busy,
                         maxLength: 240,
                         decoration: InputDecoration(
+                          prefixIcon: Dictation(question, 240),
                           hintText: 'What changed last month?',
                           suffixIcon: IconButton(
                             tooltip: 'Ask Coach',
@@ -181,19 +205,92 @@ class _CoachState extends ConsumerState<WorkCoach> {
                         value: local,
                         onChanged: busy
                             ? null
-                            : (v) => setState(() => local = v),
+                            : (v) => setState(() {
+                                local = v;
+                                model = null;
+                              }),
+                      ),
+                      if (local)
+                        ref
+                            .watch(localModelsProvider)
+                            .when(
+                              loading: () => const LinearProgressIndicator(),
+                              error: (_, _) => TextButton(
+                                onPressed: () =>
+                                    ref.invalidate(localModelsProvider),
+                                child: const Text('Ollama offline · Retry'),
+                              ),
+                              data: (models) => models.isEmpty
+                                  ? const Text(
+                                      'No approved local models installed',
+                                    )
+                                  : DropdownButton<String>(
+                                      hint: const Text('Server default'),
+                                      isExpanded: true,
+                                      value: models.contains(model)
+                                          ? model
+                                          : null,
+                                      items: [
+                                        for (final m in models)
+                                          DropdownMenuItem(
+                                            value: m,
+                                            child: Text(m),
+                                          ),
+                                      ],
+                                      onChanged: busy
+                                          ? null
+                                          : (v) => setState(() => model = v),
+                                    ),
+                            ),
+                      Text(
+                        '${d.source} · $latency ms including network. Figures are calculated from your records.',
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Remember chat in this session'),
+                        subtitle: const Text(
+                          'Last ten replies for this profile. Cleared on sign out.',
+                        ),
+                        value: remember,
+                        onChanged: (v) => setState(() {
+                          remember = v;
+                          ref.read(chatProvider(widget.profile))
+                            ..clear()
+                            ..addAll(v ? history : []);
+                        }),
                       ),
                       if (history.isNotEmpty)
                         TextButton(
                           onPressed: busy
                               ? null
-                              : () => setState(history.clear),
+                              : () => setState(() {
+                                  history.clear();
+                                  ref
+                                      .read(chatProvider(widget.profile))
+                                      .clear();
+                                }),
                           child: const Text('Clear conversation'),
                         ),
                       for (final (q, a) in history) ...[
                         const Divider(),
-                        Text(q, style: Theme.of(context).textTheme.titleMedium),
-                        Text(a.reply),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Card(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primaryContainer,
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(q),
+                            ),
+                          ),
+                        ),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(a.reply),
+                          ),
+                        ),
                         Text(
                           a.source,
                           style: Theme.of(context).textTheme.bodySmall,

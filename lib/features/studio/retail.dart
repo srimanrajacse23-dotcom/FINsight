@@ -84,9 +84,16 @@ extension _RetailPanels on _StudioState {
           for (final i in results) _inventory(i, metrics),
         ];
       case 'Closing':
+        final opening = b.history
+            .where((h) => h.kind == 'open' && h.text('posted') == b.today)
+            .firstOrNull;
         final closes = b.history.where((h) => h.kind == 'close');
         return [
           card('Daily reconciliation · ${b.today}', [
+            if (opening != null)
+              metric('Opening float · excluded from net', opening.n('counted'))
+            else if (!closes.any((c) => c.text('posted') == b.today))
+              button('Record opening', () => form('open')),
             metric('Payments', b.n('todaySales')),
             metric('Refunds', b.n('todayRefunds')),
             const Divider(),

@@ -31,7 +31,7 @@ void main() {
                 'access': 'fixture',
                 if (admin) 'demo': {if (active) 'generation': 'fictional'},
               };
-            } else if (end == 'sessions') {
+            } else if (end == 'sessions' || end == 'sign-ins') {
               reply = {'items': []};
             } else {
               expect(r.headers['X-Finsight-Demo'], active ? 'fictional' : null);
@@ -74,7 +74,11 @@ void main() {
           expect(api.switchDemo(true), throwsStateError);
           return;
         }
-        await t.ensureVisible(tools);
+        await t.scrollUntilVisible(
+          tools,
+          240,
+          scrollable: find.byType(Scrollable).first,
+        );
         await t.tap(tools);
         await t.pumpAndSettle();
         await t.tap(find.text('Cancel'));

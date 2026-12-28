@@ -404,7 +404,7 @@ class _SearchState extends ConsumerState<_Search> {
   final input = TextEditingController();
   String term = '';
   int page = 0;
-  bool audit = false;
+  bool audit = false, allProfiles = false;
   @override
   void dispose() {
     input.dispose();
@@ -439,6 +439,7 @@ class _SearchState extends ConsumerState<_Search> {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               labelText: 'Name, category or reference',
+              helperText: 'Try “show transactions last month”',
               counterText: '',
               suffixIcon: IconButton(
                 tooltip: 'Find records',
@@ -462,6 +463,28 @@ class _SearchState extends ConsumerState<_Search> {
               submit();
             },
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Include my other profiles'),
+            subtitle: const Text(
+              'Shows up to 20 matches per other profile for this search.',
+            ),
+            value: allProfiles,
+            onChanged: (v) => setState(() {
+              allProfiles = v;
+              page = 0;
+            }),
+          ),
+          if (allProfiles && term.isNotEmpty)
+            for (final p in ProfileType.values.where(
+              (p) => p != widget.profile,
+            ))
+              _OtherResults((profile: p, term: term, page: 0, audit: audit)),
+          if (allProfiles)
+            Text(
+              widget.profile.title,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ref
               .watch(provider)
               .when(
@@ -506,5 +529,33 @@ class _SearchState extends ConsumerState<_Search> {
         ],
       ),
     );
+  }
+}
+
+class _OtherResults extends ConsumerWidget {
+  const _OtherResults(this.query);
+  final Lookup query;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = searchProvider(query);
+    return ref
+        .watch(provider)
+        .when(
+          loading: () => const LinearProgressIndicator(),
+          error: (_, _) => TextButton(
+            onPressed: () => ref.invalidate(provider),
+            child: Text('Retry ${query.profile.title}'),
+          ),
+          data: (result) => ExpansionTile(
+            title: Text(
+              '${query.profile.title} · ${result.items.length}${result.more ? "+" : ""}',
+            ),
+            children: [
+              for (final n in result.items) _Entry(n),
+              if (result.more)
+                const Text('Switch to this profile to browse all pages.'),
+            ],
+          ),
+        );
   }
 }

@@ -39,12 +39,12 @@ class Session extends AsyncNotifier<Json?> {
     return value;
   }
 
-  Future<void> switchDemo(bool enable) async {
+  Future<void> switchDemo(bool enable, [Json? options]) async {
     final api = ref.read(apiProvider);
-    await api.switchDemo(enable);
+    await api.switchDemo(enable, options);
     if (ref.mounted) {
       _notice = enable
-          ? 'Six months of simulated activity are ready.'
+          ? "${options?['months'] ?? 6} months of simulated activity are ready."
           : 'Demo cleared. Your original workspace is restored.';
       state = AsyncData(api.user);
     }
@@ -79,6 +79,32 @@ class Session extends AsyncNotifier<Json?> {
     ];
   }
 
+  Future<Json> exportLedger(bool demo) async {
+    final api = ref.read(apiProvider);
+    final id = api.user?['id'];
+    final rows = await api.call('export/ledger');
+    if (!ref.mounted ||
+        id == null ||
+        api.user?['id'] != id ||
+        api.demoActive != demo) {
+      throw StateError('Workspace changed');
+    }
+    return {
+      'simulation': demo,
+      'currency': 'INR',
+      'unit': 'paise',
+      'records': rows,
+    };
+  }
+
+  Future<List<String>> signIns() async {
+    final d = await ref.read(apiProvider).call('auth/sign-ins');
+    return [
+      for (final value in d['items'])
+        DateTime.parse(value).toLocal().toString().substring(0, 16),
+    ];
+  }
+
   Future<void> endOthers() async {
     await ref
         .read(apiProvider)
@@ -95,3 +121,20 @@ class Session extends AsyncNotifier<Json?> {
     if (ref.mounted) state = const AsyncData(null);
   }
 }
+
+typedef DemoCheck = ({Map<String, int> counts, String? code, String period});
+final demoCheckProvider = FutureProvider.autoDispose<DemoCheck>((ref) async {
+  final d = await ref.watch(apiProvider).call('demo/summary');
+  String day(dynamic instant) => instant == null
+      ? '—'
+      : DateTime.parse(instant)
+            .toUtc()
+            .add(const Duration(hours: 5, minutes: 30))
+            .toIso8601String()
+            .substring(0, 10);
+  return (
+    counts: Map<String, int>.from(d['counts']),
+    code: d['handle'] as String?,
+    period: '${day(d["first"])} – ${day(d["last"])}',
+  );
+}, retry: (_, _) => null);

@@ -1,6 +1,8 @@
+import '../../features/insights/review.dart';
 import '../../features/insights/centre.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -81,131 +83,160 @@ class DashboardShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final formFactor = FinLayout.of(constraints.maxWidth);
-        final isMobile = formFactor == FinFormFactor.mobile;
+    return CallbackShortcuts(
+      bindings: {
+        if (backendMode) ...{
+          const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+              openCentre(context, profile, CentrePage.search),
+          const SingleActivator(LogicalKeyboardKey.keyR, alt: true): () =>
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => ReviewBoard(profile)),
+              ),
+        },
+      },
+      child: Focus(
+        autofocus: true,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final formFactor = FinLayout.of(constraints.maxWidth);
+            final isMobile = formFactor == FinFormFactor.mobile;
 
-        return Scaffold(
-          appBar: backendMode
-              ? AppBar(
-                  title: Consumer(
-                    builder: (context, ref, _) {
-                      final notice = ref
-                          .read(sessionProvider.notifier)
-                          .takeNotice();
-                      if (notice != null) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(SnackBar(content: Text(notice)));
+            return Scaffold(
+              appBar: backendMode
+                  ? AppBar(
+                      title: Consumer(
+                        builder: (context, ref, _) {
+                          final notice = ref
+                              .read(sessionProvider.notifier)
+                              .takeNotice();
+                          if (notice != null) {
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(SnackBar(content: Text(notice)));
+                              }
+                            });
                           }
-                        });
-                      }
-                      return Text(
-                        '${profile.title} · ${ref.watch(sessionProvider).value?['name'] ?? ''}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16),
-                      );
-                    },
-                  ),
-                  actions: [
-                    IconButton(
-                      tooltip: 'Money centre · Calendar, alerts and search',
-                      icon: const Icon(Icons.calendar_month_outlined),
-                      onPressed: () => openCentre(context, profile),
-                    ),
-                    IconButton(
-                      tooltip: 'Account settings',
-                      icon: const Icon(Icons.manage_accounts_outlined),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const AccountSettings(),
-                        ),
-                      ),
-                    ),
-                    PopupMenuButton<ProfileType>(
-                      tooltip: 'Switch profile',
-                      icon: const Icon(Icons.swap_horiz_rounded),
-                      onSelected: (p) => context.go(
-                        AppRoutes.profileTab(p.name, AppRoutes.tabHome),
-                      ),
-                      itemBuilder: (_) => [
-                        for (final p in ProfileType.values)
-                          CheckedPopupMenuItem(
-                            value: p,
-                            checked: p == profile,
-                            child: Text(p.title),
-                          ),
-                      ],
-                    ),
-                    Consumer(
-                      builder: (context, ref, _) => TextButton.icon(
-                        icon: Icon(
-                          Icons.logout,
-                          semanticLabel: isMobile ? 'Log out' : null,
-                        ),
-                        label: isMobile
-                            ? const SizedBox.shrink()
-                            : const Text('Log out'),
-                        onPressed: () async {
-                          try {
-                            await ref.read(sessionProvider.notifier).logout();
-                          } catch (_) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Could not log out. Reconnect and retry.',
-                                  ),
-                                ),
-                              );
-                            }
-                          }
+                          return Text(
+                            '${profile.title} · ${ref.watch(sessionProvider).value?['name'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 16),
+                          );
                         },
                       ),
-                    ),
-                  ],
-                )
-              : null,
-          body: FinsightBackdrop(
-            showBottomWaves: false,
-            child: SafeArea(
-              bottom: !isMobile,
-              child: switch (formFactor) {
-                FinFormFactor.mobile => SizedBox.expand(child: navigationShell),
-                FinFormFactor.tablet => _buildRailLayout(
-                  context,
-                  extended: false,
-                ),
-                FinFormFactor.desktop => _buildRailLayout(
-                  context,
-                  extended: true,
-                ),
-              },
-            ),
-          ),
-          bottomNavigationBar: isMobile
-              ? NavigationBar(
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: _onDestinationSelected,
-                  destinations: [
-                    for (final tab in DashboardTab.values)
-                      NavigationDestination(
-                        icon: Icon(destination(tab).$2),
-                        selectedIcon: Icon(
-                          backendMode && profile != ProfileType.personal
-                              ? destination(tab).$2
-                              : tab.selectedIcon,
+                      actions: [
+                        IconButton(
+                          tooltip: 'Financial review',
+                          icon: const Icon(Icons.insights),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ReviewBoard(profile),
+                            ),
+                          ),
                         ),
-                        label: destination(tab).$1,
-                      ),
-                  ],
-                )
-              : null,
-        );
-      },
+                        IconButton(
+                          tooltip: 'Money centre · Calendar, alerts and search',
+                          icon: const Icon(Icons.calendar_month_outlined),
+                          onPressed: () => openCentre(context, profile),
+                        ),
+                        IconButton(
+                          tooltip: 'Account settings',
+                          icon: const Icon(Icons.manage_accounts_outlined),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AccountSettings(),
+                            ),
+                          ),
+                        ),
+                        PopupMenuButton<ProfileType>(
+                          tooltip: 'Switch profile',
+                          icon: const Icon(Icons.swap_horiz_rounded),
+                          onSelected: (p) => context.go(
+                            AppRoutes.profileTab(p.name, AppRoutes.tabHome),
+                          ),
+                          itemBuilder: (_) => [
+                            for (final p in ProfileType.values)
+                              CheckedPopupMenuItem(
+                                value: p,
+                                checked: p == profile,
+                                child: Text(p.title),
+                              ),
+                          ],
+                        ),
+                        Consumer(
+                          builder: (context, ref, _) => TextButton.icon(
+                            icon: Icon(
+                              Icons.logout,
+                              semanticLabel: isMobile ? 'Log out' : null,
+                            ),
+                            label: isMobile
+                                ? const SizedBox.shrink()
+                                : const Text('Log out'),
+                            onPressed: () async {
+                              try {
+                                await ref
+                                    .read(sessionProvider.notifier)
+                                    .logout();
+                              } catch (_) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Could not log out. Reconnect and retry.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        ),
+                      ],
+                    )
+                  : null,
+              body: FinsightBackdrop(
+                showBottomWaves: false,
+                child: SafeArea(
+                  bottom: !isMobile,
+                  child: switch (formFactor) {
+                    FinFormFactor.mobile => SizedBox.expand(
+                      child: navigationShell,
+                    ),
+                    FinFormFactor.tablet => _buildRailLayout(
+                      context,
+                      extended: false,
+                    ),
+                    FinFormFactor.desktop => _buildRailLayout(
+                      context,
+                      extended: true,
+                    ),
+                  },
+                ),
+              ),
+              bottomNavigationBar: isMobile
+                  ? NavigationBar(
+                      selectedIndex: _selectedIndex,
+                      onDestinationSelected: _onDestinationSelected,
+                      destinations: [
+                        for (final tab in DashboardTab.values)
+                          NavigationDestination(
+                            icon: Icon(destination(tab).$2),
+                            selectedIcon: Icon(
+                              backendMode && profile != ProfileType.personal
+                                  ? destination(tab).$2
+                                  : tab.selectedIcon,
+                            ),
+                            label: destination(tab).$1,
+                          ),
+                      ],
+                    )
+                  : null,
+            );
+          },
+        ),
+      ),
     );
   }
 

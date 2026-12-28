@@ -5,16 +5,30 @@ import '../domain/work_coach.dart';
 class WorkCoachRepository {
   const WorkCoachRepository(this.api);
   final ApiClient api;
+  Future<List<String>> installed() async {
+    final d = await api.call('work-coach/models/local');
+    if (d['online'] != true) {
+      throw StateError('Offline');
+    }
+    return List<String>.from(d['models']);
+  }
+
   Future<WorkAdvice> ask(
     ProfileType p,
     String text,
     String? previous,
-    bool local,
-  ) async {
+    bool local, [
+    String? model,
+  ]) async {
     final d = await api.call(
       'work-coach/${p.name}',
       method: 'POST',
-      body: {'question': text, 'local': local, 'previous': previous},
+      body: {
+        'question': text,
+        'local': local,
+        'previous': previous,
+        'model': ?model,
+      },
     );
     return (
       month: d['month'] as String,

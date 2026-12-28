@@ -1,3 +1,4 @@
+import '../../shared/widgets/dictation.dart';
 import '../../finance/domain/profile.dart';
 import '../insights/centre.dart';
 import 'widgets/spending_details.dart';
@@ -34,6 +35,24 @@ class _CoachState extends ConsumerState<CoachScreen> {
   final answerKey = GlobalKey();
   final input = TextEditingController();
   final history = <(String, String)>[];
+  bool remember = false;
+  @override
+  void initState() {
+    super.initState();
+    if (backendMode) {
+      history.addAll(ref.read(personalHistory));
+      remember = history.isNotEmpty;
+    }
+  }
+
+  void cache() {
+    if (backendMode) {
+      ref.read(personalHistory)
+        ..clear()
+        ..addAll(remember ? history : []);
+    }
+  }
+
   @override
   void dispose() {
     input.dispose();
@@ -79,6 +98,10 @@ class _CoachState extends ConsumerState<CoachScreen> {
     setState(() {
       busy = false;
       history.insert(0, (value.trim(), response));
+      if (history.length > 10) {
+        history.removeLast();
+      }
+      cache();
       input.clear();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final target = answerKey.currentContext;
@@ -120,6 +143,7 @@ class _CoachState extends ConsumerState<CoachScreen> {
                             ? null
                             : () => setState(() {
                                 history.clear();
+                                cache();
                                 previous = null;
                                 evidence = null;
                                 followUp = null;
@@ -183,7 +207,10 @@ class _CoachState extends ConsumerState<CoachScreen> {
                     () => ask(service, 'How much did I save?'),
                   ),
                 ]),
-                if (busy) const LinearProgressIndicator(),
+                if (busy) ...[
+                  const LinearProgressIndicator(),
+                  const Text('Coach is checking your records…'),
+                ],
                 if (error != null) Text(error!),
                 if (history.isNotEmpty)
                   Semantics(
@@ -298,6 +325,10 @@ class _CoachState extends ConsumerState<CoachScreen> {
                     ],
                   ),
                 ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Dictation(input, 200),
+                ),
                 TextField(
                   key: const ValueKey('coach-question'),
                   controller: input,
@@ -321,6 +352,18 @@ class _CoachState extends ConsumerState<CoachScreen> {
                     ),
                   ),
                 ),
+                if (backendMode)
+                  SwitchListTile(
+                    value: remember,
+                    title: const Text('Remember chat in this session'),
+                    subtitle: const Text(
+                      'Keep the last ten answers until sign out. Answers reflect the time you asked.',
+                    ),
+                    onChanged: (v) => setState(() {
+                      remember = v;
+                      cache();
+                    }),
+                  ),
                 if (history.length > 1) ...[
                   const Text(
                     'Earlier answers · newest first, as of each question',

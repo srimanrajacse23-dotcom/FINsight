@@ -1,3 +1,11 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:local_auth/local_auth.dart';
+
+import 'download_stub.dart' if (dart.library.js_interop) 'download_web.dart';
+import 'guide.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,6 +30,24 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
     name.text = ref.read(sessionProvider).value?['name'] as String? ?? '';
   }
 
+  late final available = checkBiometrics();
+  Future<bool> checkBiometrics() async {
+    if (kIsWeb ||
+        ![
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+          TargetPlatform.macOS,
+        ].contains(defaultTargetPlatform)) {
+      return false;
+    }
+    try {
+      return (await LocalAuthentication().getAvailableBiometrics()).isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  late final signIns = ref.read(sessionProvider.notifier).signIns();
   late Future<List<SessionInfo>> sessions = ref
       .read(sessionProvider.notifier)
       .devices();
@@ -54,20 +80,156 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
     }
   }
 
-  Future<void> toggleDemo(bool active) async {
+  Future<void> export(bool demo) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('Export financial records?'),
+        content: const Text(
+          'This downloads an unencrypted JSON file containing accounts, payments, transactions, work entries, budgets, categories, bills and goals across all four profiles. Keep it private.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Download'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || yes != true || busy) return;
+    setState(() => busy = true);
+    try {
+      final content = await ref
+          .read(sessionProvider.notifier)
+          .exportLedger(demo);
+      if (mounted) {
+        downloadLedger(jsonEncode(content), demo);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not download the ledger. Retry.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => busy = false);
+      }
+    }
+  }
+
+  Future<void> pin(PrivacyCoverState cover) async {
+    String input = '';
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('Screen cover PIN'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Six digits for this session only. Reloading resets the cover. Use sign out to protect your account.',
+            ),
+            TextField(
+              obscureText: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              maxLength: 6,
+              decoration: const InputDecoration(hintText: 'Enter six digits'),
+              keyboardType: TextInputType.number,
+              onChanged: (v) => input = v,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          if (cover.hasPin)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, ''),
+              child: const Text('Remove'),
+            ),
+          FilledButton(
+            onPressed: () {
+              if (RegExp(r'^[0-9]{6}$').hasMatch(input)) {
+                Navigator.pop(ctx, input);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Enter six digits.')),
+                );
+              }
+            },
+            child: const Text('Set PIN'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && result != null) {
+      setState(() => cover.configure(result.isEmpty ? null : result));
+    }
+  }
+
+  Future<void> toggleDemo(bool active, {bool reset = false}) async {
+    int months = 6;
+    String pace = 'Balanced', trend = 'Seasonal';
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-          active
+          reset
+              ? "Replace simulated activity?"
+              : active
               ? 'Clear simulated activity?'
-              : 'Generate six months of activity?',
+              : 'Generate simulated activity?',
         ),
         scrollable: true,
-        content: Text(
-          active
-              ? 'This removes only the isolated simulation, including edits made during the demo. Your original records will reappear.'
-              : 'All four profiles will show fictional activity until you clear it here. Your original records stay separate. Other open sessions for this account will need to reload. No money moves.',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!active || reset) ...[
+              DropdownButtonFormField(
+                initialValue: months,
+                items: [
+                  for (final m in [3, 6, 12])
+                    DropdownMenuItem(value: m, child: Text('$m months')),
+                ],
+                onChanged: (v) => months = v!,
+              ),
+              DropdownButtonFormField(
+                initialValue: pace,
+                items: [
+                  for (final p in ['Balanced', 'Conservative', 'High spending'])
+                    DropdownMenuItem(value: p, child: Text(p)),
+                ],
+                onChanged: (v) => pace = v!,
+              ),
+              DropdownButtonFormField(
+                initialValue: trend,
+                items: [
+                  for (final t in ['Growth', 'Seasonal', 'Declining'])
+                    DropdownMenuItem(value: t, child: Text(t)),
+                ],
+                onChanged: (v) => trend = v!,
+              ),
+            ],
+            Text(
+              reset
+                  ? 'Replaces all demo edits. Real records stay separate.'
+                  : active
+                  ? 'This removes only the isolated simulation, including edits made during the demo. Your original records will reappear.'
+                  : 'All four profiles will show fictional activity until you clear it here. Your original records stay separate. Other open sessions for this account will need to reload. No money moves.',
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -76,7 +238,13 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(active ? 'Clear demo' : 'Generate demo'),
+            child: Text(
+              reset
+                  ? 'Reset demo'
+                  : active
+                  ? 'Clear demo'
+                  : 'Generate demo',
+            ),
           ),
         ],
       ),
@@ -84,7 +252,19 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
     if (yes != true || !mounted || busy) return;
     setState(() => busy = true);
     try {
-      await ref.read(sessionProvider.notifier).switchDemo(!active);
+      await ref
+          .read(sessionProvider.notifier)
+          .switchDemo(
+            !active || reset,
+            active && !reset
+                ? null
+                : {
+                    'months': months,
+                    'pace': pace,
+                    'trend': trend,
+                    'reset': reset,
+                  },
+          );
     } catch (e) {
       if (mounted) {
         setState(() => busy = false);
@@ -123,6 +303,13 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                     session?['email'] ?? '',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
+                  Guide(demo),
+                  if (canDownload)
+                    TextButton.icon(
+                      onPressed: busy ? null : () => export(demo),
+                      icon: const Icon(Icons.download),
+                      label: const Text('Export ledger'),
+                    ),
                   const SizedBox(height: 18),
                   if (demo)
                     const Text(
@@ -148,9 +335,37 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                     const SizedBox(height: 16),
                     if (privacy != null) ...[
                       SwitchListTile(
+                        title: const Text('Cover after five idle minutes'),
+                        value: privacy.idle,
+                        onChanged: (v) =>
+                            setState(() => privacy.preferences(inactivity: v)),
+                      ),
+                      ListTile(
+                        title: Text(
+                          privacy.hasPin ? 'Change cover PIN' : 'Set cover PIN',
+                        ),
+                        onTap: () => pin(privacy),
+                      ),
+
+                      if (privacy.hasPin)
+                        FutureBuilder<bool>(
+                          future: available,
+                          builder: (_, s) => s.data == true
+                              ? SwitchListTile(
+                                  value: privacy.biometric,
+                                  title: const Text('Allow biometric reveal'),
+                                  subtitle: const Text(
+                                    'Use enrolled device biometrics or your session PIN.',
+                                  ),
+                                  onChanged: (v) =>
+                                      setState(() => privacy.biometric = v),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      SwitchListTile(
                         title: const Text('Cover when in background'),
                         subtitle: const Text(
-                          'For this session. Anyone can reveal the screen.',
+                          'For this session only. Set a PIN above to require it on reveal.',
                         ),
                         value: privacy.automatic,
                         onChanged: (v) =>
@@ -258,6 +473,26 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                         );
                       },
                     ),
+                    ExpansionTile(
+                      title: const Text('Recent sign-ins'),
+                      subtitle: const Text(
+                        'Last 20 retained sessions · local time',
+                      ),
+                      children: [
+                        FutureBuilder<List<String>>(
+                          future: signIns,
+                          builder: (_, snap) => snap.hasError
+                              ? const Text('Could not load history')
+                              : snap.hasData
+                              ? Column(
+                                  children: [
+                                    for (final d in snap.data!) Text(d),
+                                  ],
+                                )
+                              : const LinearProgressIndicator(),
+                        ),
+                      ],
+                    ),
                     const Divider(height: 38),
                     TextButton.icon(
                       onPressed: busy
@@ -271,6 +506,13 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                     ),
                   ],
                   if (session?['demoAdmin'] == true) ...[
+                    if (demo)
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () => toggleDemo(true, reset: true),
+                        child: const Text('Reset simulation'),
+                      ),
                     const Divider(height: 36),
                     TextButton.icon(
                       icon: busy

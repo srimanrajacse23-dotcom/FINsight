@@ -362,3 +362,11 @@ Creation commits once after generation, journal reconciliation and inventory val
 | Namespace ownership and generation | simulation |
 
 The sessions table in the isolated schema stays empty. Dashboards, notifications, search, calendars, ageing, reports, health and Coach use the same projections as ordinary workspaces. OCR uploads, external contacts, device permissions and model conversations are not fabricated.
+
+## Financial review and simulation controls
+
+GET /api/v1/insights/{profile}/review reads the selected Store. Dates cover up to 366 India-calendar days inclusive. Queries use an exclusive next-day boundary. Whole months compare to the previous equal number of complete months. Partial periods use the previous equal number of days. Personal reuses the posted intelligence event projection, including refund attribution. Merchant adds operating costs separately from refunds. The response groups daily movement, outflow labels and timed sales. Day-only midnight postings are omitted from hourly analysis. Spotlight uses current and cumulative projections independently of the selected range.
+
+The rolling check uses three earlier completed months and omits windows with inactive months. Income consistency is 100 less relative mean absolute deviation in percent, floored at zero. Business cash cycle combines a user estimate of inventory days with the mean settlement gap. Department scenarios deduct recorded approved costs from user-supplied revenue. These estimates create no journal entries. Register opening uses the existing append-only merchant plan stream. The cash float is excluded from closing net.
+
+The demo start request accepts months, pace, trend and reset. Reset requires the current generation and replaces the namespace in a single transaction. Demo summary checks the active namespace before counting owner rows. No schema migration is required. The web ledger export uses an explicit table list under Store ownership. Review preferences, cover PIN, calculator inputs and chat memory are in process only.

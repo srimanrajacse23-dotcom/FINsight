@@ -297,6 +297,22 @@ def list_sessions(request: Request, user=Depends(current), db=Depends(database))
     }
 
 
+@router.get("/sign-ins")
+def sign_ins(user=Depends(current), db=Depends(database)):
+    c = sessions.c
+    return {
+        "items": [
+            r
+            for r in db.scalars(
+                select(c.created)
+                .where(c.uid == user.id)
+                .order_by(c.created.desc())
+                .limit(20)
+            )
+        ]
+    }
+
+
 @router.post("/sessions/end-others")
 def end_others(request: Request, user=Depends(current), db=Depends(database)):
     c = sessions.c

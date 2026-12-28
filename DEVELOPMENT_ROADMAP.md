@@ -73,4 +73,5 @@ No live banking, UPI or telecom provider is connected. A future provider must us
 11. [Retail delivery, checkout and stock improvements](README.md#merchant-deliveries-and-checkout) delivered with partial receipts, cancellation, counts and cash change.
 12. [Profile health, scenarios and forecast evaluation](ARCHITECTURE.md#retail-order-state-and-work-diagnostics) delivered across the three work profiles.
 13. [Conversational work Coach and local evaluation](README.md#work-coach) delivered with opt-in routing and a synthetic benchmark.
+   - **Phase 13.5** · [Financial review, Coach, simulation and usability](README.md#financial-review) across the four profiles in one delivery.
 14. Integrated release and security qualification.

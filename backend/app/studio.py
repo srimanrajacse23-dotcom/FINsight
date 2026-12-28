@@ -100,6 +100,7 @@ retail = {
     "bill": ("lines tax discount", "party expected"),
     "return": ("parent restock name", ""),
     "cost": ("name amount", ""),
+    "open": ("counted", ""),
     "close": ("counted", ""),
 }
 
@@ -511,6 +512,15 @@ def record(profile: Profile, body: Command, s: Store = Depends()):
                 posted=now(),
                 amount=payment["amount"],
             )
+    if k == "open":
+        require(0 <= body.counted <= 999999999999, "Check the opening float")
+        require(
+            not any(
+                v["kind"] in ("open", "close") and v["posted"] == str(today())
+                for v in b["history"]
+            ),
+            "Opening already recorded or day closed",
+        )
     if k == "close":
         expected = closing(s)
         require(abs(body.counted - expected) <= 9007199254740991)

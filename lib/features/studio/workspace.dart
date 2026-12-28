@@ -1,3 +1,4 @@
+import '../payments/scanner.dart';
 import '../dashboard/operations.dart';
 import '../../finance/state/centre.dart';
 

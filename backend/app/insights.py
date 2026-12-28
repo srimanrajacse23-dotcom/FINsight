@@ -2,7 +2,7 @@
 
 import hashlib
 from collections import Counter
-from datetime import timedelta
+from datetime import date, timedelta
 from fractions import Fraction
 from typing import get_args
 
@@ -616,7 +616,40 @@ def search(profile: Profile, body: Search, s: Store = Depends()):
     union = union_all(*sources(s, profile, body.audit)).subquery()
     c = union.c
     query = select(union)
-    if term := body.term.strip():
+    import re
+
+    term = body.term.strip()
+    natural = re.fullmatch(
+        r"(?:show|find)(?: me)?(?: my)? (expenses|sales|receipts|payments|income|refunds|transactions)(?: (?:at|for|from|on) (.+?))?(?: (this month|last month|today))?[?]?",
+        term,
+        re.I,
+    )
+    if natural and not body.audit:
+        noun, term, period = natural.groups()
+        noun = noun.lower().removesuffix("s")
+        query = query.where(
+            c.id.startswith(
+                "transactions:" if profile == "personal" else "work_entries:"
+            )
+        )
+        if noun != "transaction":
+            query = query.where(c.kind == noun)
+        if period:
+            from datetime import datetime, time
+
+            today = now().astimezone(zone).date()
+            first = today.replace(day=1)
+            period = period.lower()
+            a, b = {
+                "today": (today, today + timedelta(days=1)),
+                "last month": (shift(first, -1, 1), first),
+                "this month": (first, today + timedelta(days=1)),
+            }[period]
+            query = query.where(
+                c.instant >= datetime.combine(a, time.min, zone),
+                c.instant < datetime.combine(b, time.min, zone),
+            )
+    if term:
         query = query.where(
             func.concat_ws(" ", c.title, c.detail, c.kind).icontains(
                 term, autoescape=True
@@ -653,3 +686,10 @@ def search(profile: Profile, body: Search, s: Store = Depends()):
         ],
         more=len(rows) > size,
     )
+
+
+@router.get("/{profile}/review")
+def period_review(profile: Profile, start: date, end: date, s: Store = Depends()):
+    from .review import review
+
+    return review(s, profile, start, end, now().astimezone(zone).date())

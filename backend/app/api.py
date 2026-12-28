@@ -626,3 +626,22 @@ def reconcile(key: str, day: date, s: Store = Depends()):
     total = account.opening + int(change or 0)
     require(abs(total) <= 9007199254740991)
     return dict(total=total)
+
+
+@router.get("/export/ledger")
+def export_ledger(s: Store = Depends()):
+    """Explicit portable core ledger. Omit authentication, vault and protected identifiers."""
+    tables = [
+        m.accounts,
+        m.transactions,
+        m.payments,
+        m.work_entries,
+        m.budgets,
+        m.categories,
+        m.goals,
+        m.bills,
+    ]
+    return {
+        t.name: [{k: v for k, v in row.items() if k != "uid"} for row in s.rows(t)]
+        for t in tables
+    }

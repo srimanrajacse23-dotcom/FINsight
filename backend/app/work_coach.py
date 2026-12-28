@@ -1,10 +1,11 @@
 """Read-only work-profile diagnostics and opt-in intent routing."""
 
+import os
 import re
 from typing import Literal
 
 import httpx
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field, StrictBool
 
 from . import business, insights, studio, work
@@ -48,6 +49,38 @@ class Question(Input):
     question: str = Field(default="", max_length=240)
     previous: Topic | None = None
     local: StrictBool = False
+    model: str | None = Field(default=None, max_length=80)
+
+
+def approved():
+    names = [
+        os.getenv("OLLAMA_MODEL", "gemma3:1b"),
+        *os.getenv("OLLAMA_ALTERNATIVES", "").split(","),
+    ]
+    return list(
+        dict.fromkeys(
+            n
+            for n in names
+            if re.fullmatch(r"[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+", n)
+            and "cloud" not in n.lower()
+        )
+    )[:8]
+
+
+@router.get("/models/local")
+def local_models(s: Store = Depends()):
+    try:
+        with httpx.Client(trust_env=False, timeout=2) as client:
+            res = client.get("http://127.0.0.1:11434/api/tags")
+            res.raise_for_status()
+            installed = {
+                m["name"]
+                for m in res.json()["models"]
+                if not m.get("remote_host") and not m.get("remote_model")
+            }
+        return dict(models=[m for m in approved() if m in installed], online=True)
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+        return dict(models=[], online=False)
 
 
 def evaluate(months):
@@ -165,7 +198,12 @@ def route(q):
         text,
     ):
         try:
-            plan = WorkRouter().plan(text, q.previous, [])
+            router_model = WorkRouter()
+            if q.model:
+                if q.model not in approved():
+                    raise HTTPException(422, "Choose a configured model")
+                router_model.selected = q.model
+            plan = router_model.plan(text, q.previous, [])
             if plan.topic in (
                 "operations",
                 "income",

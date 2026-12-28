@@ -119,7 +119,9 @@ class _BalanceCardState extends State<BalanceCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Safe to spend',
+                      _isBalanceVisible && widget.safeToSpend.minor < 0
+                          ? 'Spending shortfall'
+                          : 'Safe to spend',
                       style: AppTypography.caption.copyWith(
                         color: AppColors.textOnDarkMuted,
                       ),

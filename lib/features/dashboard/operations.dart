@@ -327,6 +327,21 @@ class _OfficeState extends ConsumerState<OfficeScreen> {
                             )
                           else
                             for (final line in card.lines) Text(line),
+                          if (canPrint &&
+                              card.title.startsWith('Pay ') &&
+                              card.lines.firstOrNull == 'Approved' &&
+                              card.lines.any(
+                                (line) => line.startsWith('Base '),
+                              ))
+                            TextButton.icon(
+                              onPressed: () =>
+                                  printSheet('Payslip · ${card.title}', [
+                                    ...card.lines,
+                                    'Approved payroll calculation · check settlement separately',
+                                  ]),
+                              icon: const Icon(Icons.print),
+                              label: const Text('Print payslip'),
+                            ),
                           if (card.actions.isNotEmpty)
                             Wrap(
                               spacing: 8,

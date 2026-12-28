@@ -129,7 +129,9 @@ async def response_policy(request: Request, call_next):
         "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
     )
     response.headers["Permissions-Policy"] = (
-        "camera=(self), microphone=(), geolocation=()"
+        "camera=(self), microphone=(self), geolocation=()"
+        if os.getenv("FINSIGHT_LOCAL_DICTATION") == "1"
+        else "camera=(self), microphone=(), geolocation=()"
     )
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"

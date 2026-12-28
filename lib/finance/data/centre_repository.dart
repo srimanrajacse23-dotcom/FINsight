@@ -109,3 +109,30 @@ class CentreRepository {
     await _api.call('vault/${profile.name}/$id', method: 'DELETE');
   }
 }
+
+extension ReviewReader on CentreRepository {
+  Future<Review> review(ReviewQuery q) async {
+    final v = await _api.call(
+      'insights/${q.profile.name}/review?start=${q.start}&end=${q.end}',
+    );
+    return Review(
+      {
+        for (final e in (v['days'] as Json).entries)
+          e.key: (
+            incoming: e.value[0] as int,
+            outgoing: e.value[1] as int,
+            count: e.value[2] as int,
+          ),
+      },
+      (v['groups'] as Json).cast<String, int>(),
+      (v['hours'] as Json).cast<String, int>(),
+      v['previous'],
+      v['prior'][0],
+      v['prior'][1],
+      List<String>.from(v['facts']),
+      List<String>.from(v['repeats']),
+      departments: Map<String, int>.from(v['inputs']['costs'] ?? {}),
+      gap: v['inputs']['gap'] as int?,
+    );
+  }
+}

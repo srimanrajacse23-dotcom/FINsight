@@ -4,6 +4,10 @@ import '../../auth/session.dart';
 import '../data/intelligence.dart';
 import 'finance.dart';
 
+final personalHistory = Provider<List<(String, String)>>((ref) {
+  ref.watch(financeRepositoryProvider);
+  return [];
+}, dependencies: [financeRepositoryProvider]);
 final intelligenceProvider = Provider(
   (ref) => IntelligenceRepository(ref.watch(apiProvider)),
 );

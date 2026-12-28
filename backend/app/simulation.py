@@ -48,7 +48,7 @@ def document(title, caption):
         return base64.b64encode(buf.getvalue()).decode()
 
 
-def populate(s):
+def populate(s, months=6, pace="Balanced", trend="Seasonal"):
     # Refuse accidental invocation against the real tables, including from a script.
     schema = s.db.scalar(text("select current_schema()"))
     if (
@@ -63,7 +63,7 @@ def populate(s):
         raise RuntimeError("Missing isolated demo namespace")
     instant = now().astimezone(zone)
     today = instant.date()
-    first = shift(today, -6, today.day) + timedelta(days=1)
+    first = shift(today, -months, today.day) + timedelta(days=1)
     rng = Random(first.toordinal())
 
     def stamp(day, hour=9):
@@ -223,7 +223,9 @@ def populate(s):
             post(
                 d,
                 "income",
-                8250000 + rng.choice([0, 125000, 345000, 0]),
+                8250000
+                + movement(d, first, today, trend) * 82500
+                + rng.choice([0, 125000, 345000, 0]),
                 "Salary",
                 "Aster Design Studio",
             )
@@ -264,7 +266,11 @@ def populate(s):
                 if d.weekday() < 5
                 else [27, 6, 24, 12, 3, 15, 13],
             )[0]
-            amount = rng.randint(lo, hi) * 100 + rng.choice([0, 0, 0, 50, 75])
+            amount = rng.randint(lo, hi) * {
+                "Balanced": 100,
+                "Conservative": 75,
+                "High spending": 128,
+            }[pace] + rng.choice([0, 0, 0, 50, 75])
             post(
                 d,
                 "expense",
@@ -438,7 +444,7 @@ def populate(s):
     data = build(s)
     if data["insights"]:
         intelligence.mark(data["insights"][0]["id"], "save", s)
-    work_history(s, first, today, rng, stamp, plan)
+    work_history(s, first, today, rng, stamp, plan, trend)
     for p, label in [
         ("personal", "Household budget"),
         ("business", "Supplier schedule"),
@@ -454,11 +460,11 @@ def populate(s):
         )
 
 
-def work_history(s, first, today, rng, stamp, plan):
+def work_history(s, first, today, rng, stamp, plan, trend):
     biz, free, shop = "business", "freelancer", "merchant"
 
     def cash(p, day, kind, label, amount, key=None, **links):
-        when = stamp(day, 16)
+        when = stamp(day, 9 + ((day.toordinal() * 7) % 11) if kind == "sale" else 16)
         return s.add(
             m.work_entries,
             id=key or new_id(),
@@ -568,7 +574,8 @@ def work_history(s, first, today, rng, stamp, plan):
                     )
                 )
                 value = (
-                    rng.randint(460, 875) * 10000
+                    rng.randint(460, 875)
+                    * (10000 + 100 * movement(day, first, today, trend))
                     if sale
                     else rng.randint(92, 315) * 10000
                 )
@@ -811,3 +818,10 @@ def work_history(s, first, today, rng, stamp, plan):
     if business.books(s)["errors"]:
         raise RuntimeError("Demo journal did not balance")
     studio.validate_stock(planner.records(s, shop))
+
+
+def movement(day, first, today, trend):
+    if trend == "Seasonal":
+        return (0, 1, -2, 3, 1, -3, 0, 1, 4, 6, 3, 8)[day.month - 1]
+    progress = 16 * (day - first).days // (today - first).days - 8
+    return progress if trend == "Growth" else -progress

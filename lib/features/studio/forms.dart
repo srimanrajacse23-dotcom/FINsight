@@ -33,6 +33,7 @@ const _titles = {
   'bill': 'New sale',
   'payment': 'Record payment',
   'return': 'Return sale',
+  'open': 'Record opening',
   'close': 'Record closing',
 };
 
@@ -287,6 +288,12 @@ extension _StudioForms on _StudioState {
             'Records a full refund in the merchant ledger only. Reimburse the customer separately. This does not reverse QR transfers.',
           ),
         ],
+        if (kind == 'open') ...[
+          f.text('Opening cash (INR)'),
+          const Text(
+            'Record once per day. The opening float is separate from sales and closing net receipts.',
+          ),
+        ],
         if (kind == 'close') ...[
           metric('Expected today', b.n('daily')),
           f.text('Counted net (INR)'),
@@ -474,6 +481,9 @@ extension _StudioForms on _StudioState {
         if (kind == 'return') {
           data['restock'] = f['Inventory'] == 'Return to shelf';
         }
+        if (kind == 'open') {
+          data['counted'] = zeroAmount(f['Opening cash (INR)']);
+        }
         if (kind == 'close') {
           final value = f['Counted net (INR)'];
           data['counted'] = value.startsWith('-')
@@ -545,6 +555,25 @@ class _Cart extends StatefulWidget {
 
 class _CartState extends State<_Cart> {
   String query = '';
+  final filter = TextEditingController();
+  @override
+  void dispose() {
+    filter.dispose();
+    super.dispose();
+  }
+
+  Future<void> scan() async {
+    final value = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const PaymentScanner(product: true)),
+    );
+    if (!mounted || value == null) return;
+    setState(() {
+      filter.text = value.trim();
+      query = filter.text.toLowerCase();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final chosen = widget.quantities;
@@ -560,7 +589,13 @@ class _CartState extends State<_Cart> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TextField(
-          decoration: const InputDecoration(
+          controller: filter,
+          decoration: InputDecoration(
+            suffixIcon: IconButton(
+              tooltip: 'Scan product barcode',
+              icon: const Icon(Icons.qr_code_scanner),
+              onPressed: scan,
+            ),
             labelText: 'Product, SKU or barcode',
           ),
           onChanged: (v) => setState(() => query = v.toLowerCase()),

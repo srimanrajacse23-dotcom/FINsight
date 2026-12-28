@@ -26,3 +26,13 @@ final vaultProvider = FutureProvider.autoDispose
       dependencies: [centreRepository],
       retry: (_, _) => null,
     );
+
+final reviewProvider = FutureProvider.autoDispose.family<Review, ReviewQuery>(
+  (ref, q) => ref.watch(centreRepository).review(q),
+  dependencies: [centreRepository],
+  retry: (_, _) => null,
+);
+final boardProvider = Provider.family<BoardLayout, ProfileType>((ref, p) {
+  ref.watch(workRepositoryProvider);
+  return BoardLayout();
+}, dependencies: [workRepositoryProvider]);

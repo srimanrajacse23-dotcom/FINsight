@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 class PaymentScanner extends StatefulWidget {
-  const PaymentScanner({super.key});
+  const PaymentScanner({super.key, this.product = false});
+  final bool product;
   @override
   State<PaymentScanner> createState() => _ScanState();
 }
@@ -21,7 +22,9 @@ class _ScanState extends State<PaymentScanner> {
           Uri.base.resolve('vendor/zxing.min.js').toString(),
         );
     }
-    camera = MobileScannerController(formats: [BarcodeFormat.qrCode]);
+    camera = MobileScannerController(
+      formats: widget.product ? [BarcodeFormat.all] : [BarcodeFormat.qrCode],
+    );
   }
 
   @override
@@ -47,7 +50,7 @@ class _ScanState extends State<PaymentScanner> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Scan FINsight QR'),
+      title: Text(widget.product ? 'Scan product barcode' : 'Scan FINsight QR'),
       actions: [
         IconButton(
           tooltip: 'Switch camera',
@@ -95,8 +98,8 @@ class _ScanState extends State<PaymentScanner> {
                       child: Text(
                         error.errorCode ==
                                 MobileScannerErrorCode.permissionDenied
-                            ? 'Allow camera access in settings, then reopen Scan. You can also paste a code in Pay anyone.'
-                            : 'Camera unavailable. Use HTTPS or localhost and check camera permissions, or paste a code in Pay anyone.',
+                            ? 'Allow camera access in settings, then reopen Scan. You can also type the code manually.'
+                            : 'Camera unavailable. Use HTTPS or localhost and check camera permissions, or type the code manually.',
                       ),
                     ),
                   ),
@@ -121,10 +124,12 @@ class _ScanState extends State<PaymentScanner> {
               ],
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.all(14),
+          Padding(
+            padding: const EdgeInsets.all(14),
             child: Text(
-              'Centre the FINsight code inside the frame. Scanning only checks a request.',
+              widget.product
+                  ? 'Centre the barcode. Review the matching product before adding it.'
+                  : 'Centre the FINsight code inside the frame. Scanning only checks a request.',
             ),
           ),
           TextButton(

@@ -2,6 +2,12 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Phase 13.5 · financial review and usability
+
+One combined change across the four connected profiles. See [Financial review](README.md#financial-review) and [review calculations](ARCHITECTURE.md#financial-review-and-simulation-controls). The new controls share the existing ledgers and the optional simulation namespace. Release qualification remains open.
+
+Verification included 170 Flutter tests, 78 backend tests, static analysis, Ruff, Alembic drift check, connected and standalone web releases, and an Android arm64 debug build with APK signature verification using JDK 21. Native packaging was compile-only with no configured API endpoint. The existing Starlette test client deprecation warning remains. Isolated Chrome checks at 390 × 844 and 1200 × 820 included all four reviews, demo generation, reset and restoration, opt-in search, PDF preview, ledger download, presentation, masking, theme and freelance pricing. A separate 5,000-entry archive check exercised paged search. Device authentication, live device scanning, offline speech packs, installed Ollama alternatives, system printing and Apple builds need separate hardware or runtime checks. Review preferences and masking apply to that screen, and the cover is session-only. Unencrypted JSON covers core ledgers only.
+
 ## Advanced Demo Tools
 
 See the [account settings workflow](README.md#advanced-demo-tools) and [isolation and table coverage](ARCHITECTURE.md#isolated-six-month-simulations). The rolling simulation is an optional local and showcase feature. Hosted access is disabled. Schema 1219 remains unchanged in the original workspace.
