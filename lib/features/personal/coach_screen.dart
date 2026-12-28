@@ -1,3 +1,5 @@
+import '../../finance/domain/profile.dart';
+import '../insights/centre.dart';
 import 'widgets/spending_details.dart';
 import 'reports.dart';
 import 'report_history.dart';
@@ -127,6 +129,16 @@ class _CoachState extends ConsumerState<CoachScreen> {
                       ),
                   ],
                 ),
+                if (backendMode)
+                  FilledButton.tonalIcon(
+                    icon: const Icon(Icons.fact_check_outlined),
+                    label: const Text('Explain my spending and savings limits'),
+                    onPressed: () => openCentre(
+                      context,
+                      ProfileType.personal,
+                      CentrePage.coach,
+                    ),
+                  ),
                 if (backendMode)
                   SwitchListTile(
                     title: const Text('Local AI · Ollama'),

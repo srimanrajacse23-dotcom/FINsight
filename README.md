@@ -12,6 +12,11 @@ Build from the project root with `flutter build web --release --dart-define=BACK
 
 ## Connected workspaces
 
+- On **Personal → Home**, choose **Receipts & review**. Upload a sample receipt or paste its text. Check the date, amount, merchant, category and account before saving. The inbox lists possible duplicates and expenses needing review.
+- **Personal planning** schedules fixed loan instalments, compares repayment strategies, tracks subscriptions and sets an emergency fund goal. Review suggestions before adding a schedule. Payments remain simulations.
+- Open **Money centre** from the calendar icon in any connected profile. Review upcoming commitments, mark alerts as read, search records, inspect the audit view, view Coach calculations or save private images. **Reports → Compare all four of my profiles** opens a temporary comparison. Close it with **Show only**. Browser printing includes the currently displayed profiles.
+
+
 - In **Freelancer → Freelance studio**, add a client, create a project with a budget and log billable time. Open the project to invoice hours, a fixed amount or a completed milestone. **Invoices** shows receipts, outstanding balances, QR requests and printable invoices. **Time** groups work by week and month.
 - In **Merchant → Retail desk**, add a supplier in **People**, then add a product and choose **Set SKU & price**. Use **Stock** to transfer units or receive orders. **New sale** opens the cart. Review the total, issue the bill and record payment in **Sales**. **Closing** compares counted net receipts with the ledger. Returns record the refund in the merchant ledger. Any customer reimbursement is separate.
 - For either document, choose **Payment QR** and use another fictional user's Personal Pay screen to scan or paste the request. Confirm the simulation, then close the QR or refresh the receiver's workspace. These codes expire after 24 hours and cannot be saved as reusable beneficiaries. For PDF export use **Print / PDF** in Chrome and choose **Save as PDF**.
@@ -28,7 +33,7 @@ All operations are simulated. There is no real carrier, bank or UPI connection. 
 
 ## Planning and reporting update
 
-Upgrade to Alembic head 1218 and rebuild before using the connected app. The [demonstration and verification guide](IMPROVEMENTS.md) covers the tested paths and the remaining roadmap.
+Upgrade to Alembic head 1219 and rebuild before using the connected app. The [demonstration and verification guide](IMPROVEMENTS.md) covers the tested paths and the remaining roadmap.
 
 - **Personal Home** opens the Safe to spend calculation and review list. From an account, use **Check statement** to compare a daily closing balance.
 - **Track** imports a statement from the upload icon. Use **Reports & analytics** to select a period, inspect a category and export CSV or print in the browser. **Coach** opens supporting records for simple ledger questions.

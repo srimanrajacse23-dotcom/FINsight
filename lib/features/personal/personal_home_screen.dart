@@ -1,3 +1,9 @@
+import '../../finance/domain/profile.dart';
+import '../../shared/widgets/finsight_section_card.dart';
+import '../insights/centre.dart';
+import 'receipts.dart';
+import 'life_plan.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/session.dart';
@@ -55,7 +61,58 @@ class PersonalHomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             QuickActions(snapshot: dashboard),
-            if (!demo) FirstSteps(dashboard),
+            if (!demo) ...[
+              FirstSteps(dashboard),
+              const SizedBox(height: 14),
+              FinsightSectionCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                child: Column(
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.document_scanner_outlined),
+                      title: const Text('Receipts & review'),
+                      subtitle: const Text(
+                        'Scan receipts and check flagged expenses',
+                      ),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ReceiptScreen(),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.savings_outlined),
+                      title: const Text('Personal planning'),
+                      subtitle: const Text(
+                        'Debts, subscriptions and emergency fund',
+                      ),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const LifePlanScreen(),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.calendar_month_outlined),
+                      title: const Text('Money centre'),
+                      subtitle: const Text(
+                        'Calendar, alerts, search, reports and vault',
+                      ),
+                      onTap: () => openCentre(context, ProfileType.personal),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
             if (next != null)
               ListTile(
                 contentPadding: EdgeInsets.zero,

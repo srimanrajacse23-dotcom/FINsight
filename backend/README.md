@@ -4,7 +4,7 @@ Use synthetic data. This is a local development service. All payment confirmatio
 
 ## Planning and statement upgrade
 
-Back up the previous database, stop writes, run `alembic upgrade head` in the activated backend environment and check `alembic check`. Readiness requires revision 1218. The planning and wallet migrations add owner-scoped planning and simulation records and lookup indexes. Downgrading the wallet discards receiving addresses, requests and audit events. Downgrading would discard the planning register. Keep the backup private and follow the documented restore and erasure procedure before serving a recovered database.
+Back up the previous database, stop writes, run `alembic upgrade head` in the activated backend environment and check `alembic check`. Readiness requires revision 1219. The planning and wallet migrations add owner-scoped planning and simulation records and lookup indexes. Downgrading the wallet discards receiving addresses, requests and audit events. Downgrading would discard the planning register. Keep the backup private and follow the documented restore and erasure procedure before serving a recovered database.
 
 All routes below are under `/api/v1` and require the authenticated owner. The [engineering notes](../ARCHITECTURE.md#planning-records-and-statement-integrity) explain what changes cash.
 
@@ -186,7 +186,7 @@ Authenticated `POST /api/v1/analytics/history/remove` requires day (ISO calendar
 
 ## Milestone 07 work API
 
-Use `alembic upgrade head` (revision 1218). The authenticated prefix is `/api/v1/work/{profile}` where profile is business, freelancer or merchant. All writes derive the owner from the active session. A GET returns entries, daily net, six monthly aggregates, recurring target and applicable viewer information.
+Use `alembic upgrade head` (revision 1219). The authenticated prefix is `/api/v1/work/{profile}` where profile is business, freelancer or merchant. All writes derive the owner from the active session. A GET returns entries, daily net, six monthly aggregates, recurring target and applicable viewer information.
 
 - POST `/entries` accepts id, label, kind, day (India calendar date), positive amount in integer paise and optional sale ID. Business supports receipt/payment, Freelancer receipt/expense and Merchant sale/refund. Use the original sale ID for a refund. Retry an unchanged request with the same id.
 - POST `/target` accepts a positive amount in paise.
@@ -230,3 +230,16 @@ The benchmark also measures active schedules with unlinked and linked pending pa
 The authenticated prefix is `/api/v1/wallet`. Use `GET /home` for selectable accounts, recipient lists and demonstration plans. Use `POST /receive` to generate a request, `POST /lookup` to check a code or exact public ID and `POST /contact` to save, favourite or remove a beneficiary. Use `POST /review` with a stable client ID and reuse the existing payments confirm and cancel routes. A repeat submission must use exactly the same body. Responses from lookup exclude email, balances and destination account keys.
 
 `GET /history` accepts term, status and a zero-based page. `GET /receipt/{key}` returns an owner-scoped payment timeline. `GET /incoming/{profile}` pages Personal receipts or Merchant sales. Use the local API explorer for schemas. The demo catalogue is defined in `app/wallet.py`. Amounts are integer paise. Requests support 1, 24 or 168 hours of validity. Do not use real phone numbers or billing details.
+
+## Personal planning and Money centre upgrade
+
+Install the updated pinned dependencies with `python -m pip install -r requirements.lock` inside the service environment. Back up the database and preserve its secrets separately. Upgrade to 1219 before restarting. Dropping the new vault table discards stored documents. A restore needs the original policy secret.
+
+For English receipt images install Tesseract with English language data on the service host, or use macOS Vision through the Swift toolchain when Tesseract is absent. Warm Swift with a synthetic sample before first use. Image processing times out after 12 seconds. Pasted receipt text works without either engine.
+
+All paths use the authenticated `/api/v1` prefix. Use personal, business, freelancer or merchant for the profile.
+
+- `/receipts` provides extract, suggest, check and review. Only the ordinary transaction service posts an expense.
+- `/personal-plan` returns debts, recurring obligations and candidates. Explicit actions create subscriptions or fixed instalments, or stop a debt schedule.
+- `/insights/{profile}` returns the agenda, active alerts, Coach evidence and cash flow. Use POST for search, read acknowledgements and the separate `/insights/compare` request with `includeAll` set to true.
+- `/vault/{profile}` lists or stores documents. GET or DELETE a single document by appending its ID. Use synthetic PNG or JPEG files up to 2,000,000 bytes.

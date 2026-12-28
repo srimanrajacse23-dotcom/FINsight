@@ -32,6 +32,12 @@ String grams(int mg) =>
 
 typedef Instalment = ({int interest, int payment, int remaining});
 
+int monthlyInterest(int debt, int annualBasisPoints) =>
+    ((BigInt.from(debt) * BigInt.from(annualBasisPoints) +
+                BigInt.from(60000)) ~/
+            BigInt.from(120000))
+        .toInt();
+
 /// Find the smallest fixed payment that amortises the balance. Monthly
 /// interest is rounded half up to a paise. The final payment may be smaller.
 List<Instalment> amortise(
@@ -50,11 +56,7 @@ List<Instalment> amortise(
       extra > 999999999999) {
     throw ArgumentError('Check amount, rate (0–100%) and term (1–480 months).');
   }
-  int interest(int debt) =>
-      ((BigInt.from(debt) * BigInt.from(annualBasisPoints) +
-                  BigInt.from(60000)) ~/
-              BigInt.from(120000))
-          .toInt();
+  int interest(int debt) => monthlyInterest(debt, annualBasisPoints);
   var low = interest(principal) + 1, high = principal + interest(principal);
   while (low < high) {
     final mid = (high + low) ~/ 2;

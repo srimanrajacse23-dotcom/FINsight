@@ -27,6 +27,7 @@ class Windows:
 
 windows = Windows()
 limits = {
+    "receipts/extract": 30,
     "wallet/lookup": 45,
     "wallet/receive": 30,
     "auth/login": 30,

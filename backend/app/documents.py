@@ -49,7 +49,9 @@ class PrivateDocuments:
                     raise ValueError()
                 im.load()
                 clean = io.BytesIO()
-                im.convert("RGB").save(clean, format=im.format)
+                with im.convert("RGB") as pixels:
+                    pixels.info.clear()
+                    pixels.save(clean, format=im.format)
                 if clean.tell() > limit:
                     raise HTTPException(413, "Decoded file too large")
                 return clean.getvalue()

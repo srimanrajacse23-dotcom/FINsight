@@ -12,6 +12,7 @@ from . import models as m
 from . import schemas as f
 from .documents import limit, policy_values, public, storage
 from .intelligence.forecast import commitments
+from .personal_plan import ensure_editable
 from .repository import Store, require
 
 router = APIRouter()
@@ -235,6 +236,7 @@ def resource(path, t):
         def archive(key: str, s: Store = Depends()):
             row = s.active(t, key)
             if t == m.bills:
+                ensure_editable(s, row)
                 l.verify_no_review(s, key)
             if t == m.accounts:
                 require(
@@ -414,7 +416,7 @@ def bill(body: f.Bill, s: Store = Depends()):
 
 @router.put("/bills/{key}")
 def update_bill(key: str, body: f.Bill, s: Store = Depends()):
-    s.active(m.bills, key)
+    ensure_editable(s, s.active(m.bills, key))
     l.verify_no_review(s, key)
     return s.save(s.update(m.bills, key, **bill_values(body)))
 
@@ -532,6 +534,7 @@ def reschedule(
     key: str, action: Literal["pause", "resume", "skip", "end"], s: Store = Depends()
 ):
     b = s.one(m.bills, key)
+    ensure_editable(s, b)
     l.verify_no_review(s, key)
     require(
         b.status == ("paused" if action == "resume" else "active"),

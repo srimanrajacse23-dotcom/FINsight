@@ -1,0 +1,111 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../../auth/api_client.dart';
+import '../domain/centre.dart';
+import '../domain/profile.dart';
+
+List<Notice> _entries(List rows) => [
+  for (final Json row in rows)
+    (
+      id: row['id'] as String,
+      day: row['day'] as String,
+      kind: row['kind'] as String,
+      title: row['title'] as String,
+      detail: row['detail'] as String,
+      amount: row['amount'] as int?,
+      read: row['read'] == true,
+    ),
+];
+
+ProfileReport _report(Json data) => (
+  profile: ProfileType.values.byName(data['profile']),
+  months: [
+    for (final Json row in data['months'])
+      (
+        month: row['month'] as String,
+        incoming: row['income'] as int,
+        outgoing: row['expenses'] as int,
+        net: row['net'] as int,
+      ),
+  ],
+  forecastIncome: data['totals']['forecastIncome'] as int?,
+  forecastExpenses: data['totals']['forecastExpenses'] as int?,
+);
+
+class CentreRepository {
+  CentreRepository(this._api);
+  final ApiClient _api;
+  Future<CentreOverview> overview(ProfileType profile) async {
+    final data = await _api.call('insights/${profile.name}');
+    final report = _report(data);
+    if (profile != report.profile) throw StateError('Profile mismatch');
+    return (
+      today: data['today'] as String,
+      report: report,
+      alerts: _entries(data['alerts']),
+      calendar: _entries(data['calendar']),
+      coach: [
+        for (final Json row in data['coach'])
+          (
+            question: row['question'] as String,
+            answer: row['answer'] as String,
+            evidence: List<String>.from(row['evidence']),
+          ),
+      ],
+    );
+  }
+
+  Future<void> markRead(ProfileType profile, String id) async {
+    await _api.call(
+      'insights/${profile.name}/read',
+      method: 'POST',
+      body: {'id': id},
+    );
+  }
+
+  Future<Matches> find(Lookup query) async {
+    final result = await _api.call(
+      'insights/${query.profile.name}/search',
+      method: 'POST',
+      body: {'term': query.term, 'page': query.page, 'audit': query.audit},
+    );
+    return (items: _entries(result['items']), more: result['more'] == true);
+  }
+
+  Future<List<ProfileReport>> compare() async {
+    final result = await _api.call(
+      'insights/compare',
+      method: 'POST',
+      body: {'includeAll': true},
+    );
+    return [for (final Json data in result['profiles']) _report(data)];
+  }
+
+  Future<List<VaultItem>> list(ProfileType profile) async {
+    final result = await _api.call('vault/${profile.name}');
+    return [
+      for (final Json item in result['items'])
+        (
+          id: item['id'] as String,
+          title: item['title'] as String,
+          day: item['day'] as String,
+        ),
+    ];
+  }
+
+  Future<void> store(ProfileType profile, String title, Uint8List image) async {
+    await _api.call(
+      'vault/${profile.name}',
+      method: 'POST',
+      body: {'title': title, 'image': base64Encode(image)},
+    );
+  }
+
+  Future<Uint8List> load(ProfileType profile, String id) async =>
+      base64Decode((await _api.call('vault/${profile.name}/$id'))['image']);
+
+  Future<void> remove(ProfileType profile, String id) async {
+    await _api.call('vault/${profile.name}/$id', method: 'DELETE');
+  }
+}

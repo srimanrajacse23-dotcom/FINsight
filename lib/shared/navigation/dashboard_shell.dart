@@ -1,3 +1,5 @@
+import '../../features/insights/centre.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,10 +58,17 @@ class DashboardShell extends StatelessWidget {
                   title: Consumer(
                     builder: (context, ref, _) => Text(
                       '${profile.title} · ${ref.watch(sessionProvider).value?['name'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 16),
                     ),
                   ),
                   actions: [
+                    IconButton(
+                      tooltip: 'Money centre · Calendar, alerts and search',
+                      icon: const Icon(Icons.calendar_month_outlined),
+                      onPressed: () => openCentre(context, profile),
+                    ),
                     IconButton(
                       tooltip: 'Account settings',
                       icon: const Icon(Icons.manage_accounts_outlined),
@@ -86,8 +95,13 @@ class DashboardShell extends StatelessWidget {
                     ),
                     Consumer(
                       builder: (context, ref, _) => TextButton.icon(
-                        icon: const Icon(Icons.logout),
-                        label: const Text('Log out'),
+                        icon: Icon(
+                          Icons.logout,
+                          semanticLabel: isMobile ? 'Log out' : null,
+                        ),
+                        label: isMobile
+                            ? const SizedBox.shrink()
+                            : const Text('Log out'),
                         onPressed: () async {
                           try {
                             await ref.read(sessionProvider.notifier).logout();

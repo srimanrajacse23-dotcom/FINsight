@@ -231,3 +231,11 @@ Index("scheduled_date", bills.c.uid, bills.c.status, bills.c.due, bills.c.id)
 
 wallet = owned("wallet", col("kind"), col("details", JSONB), UniqueConstraint("id"))
 Index("wallet_owner_kind", wallet.c.uid, wallet.c.kind, wallet.c.created)
+
+vault = owned(
+    "vault",
+    col("profile"),
+    col("label", LargeBinary),
+    col("image", LargeBinary),
+)
+Index("vault_owner_profile", vault.c.uid, vault.c.profile, vault.c.created)

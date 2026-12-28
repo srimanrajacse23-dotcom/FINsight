@@ -5,12 +5,13 @@ from sqlalchemy import and_, func, select
 from .. import models as m
 from ..auth import now
 from ..ledger import shift, zone
+from ..personal_plan import subscription_history
 from .analytics import Event, report, summary, window
 from .detection import insights
 from .forecast import commitments, forecast, health
 
 
-def events(s, start, end):
+def events(s, start, end, reviewed=frozenset()):
     t = m.transactions
     original = t.alias()
     c = t.c
@@ -22,6 +23,8 @@ def events(s, start, end):
             func.coalesce(original.c.category, c.category),
             func.coalesce(original.c.merchant, c.merchant),
             func.coalesce(c.bill, original.c.bill),
+            func.coalesce(original.c.id, c.id),
+            func.coalesce(original.c.revision, c.revision),
         )
         .select_from(
             t.outerjoin(
@@ -38,8 +41,15 @@ def events(s, start, end):
         .order_by(c.date, c.id)
     )
     return [
-        Event(d.astimezone(zone).date(), kind, value, cat or "Other", shop, bool(bill))
-        for d, kind, value, cat, shop, bill in s.db.execute(q)
+        Event(
+            d.astimezone(zone).date(),
+            kind,
+            value,
+            cat or "Other",
+            shop,
+            bool(bill) or (key, revision) in reviewed,
+        )
+        for d, kind, value, cat, shop, bill, key, revision in s.db.execute(q)
     ]
 
 
@@ -65,7 +75,7 @@ def build(s, period="month", start=None, end=None, *, as_of=None):
         if active
         else {}
     )
-    rows = events(s, shift(first, -6, 1), b)
+    rows = events(s, shift(first, -6, 1), b, subscription_history(s))
     result = report(rows, a, b, prior, limits)
     current = [e for e in rows if e.day >= first]
     buckets = {}

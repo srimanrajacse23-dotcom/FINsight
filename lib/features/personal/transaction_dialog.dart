@@ -7,21 +7,24 @@ import '../../finance/domain/repositories.dart';
 import '../../finance/domain/ledger.dart';
 import '../../finance/domain/money.dart';
 import '../../finance/domain/transactions.dart';
+import '../../finance/domain/receipts.dart';
 import '../../finance/state/finance.dart';
+import '../../finance/state/receipts.dart';
 
 String accountName(String id) => id[0].toUpperCase() + id.substring(1);
 int _sequence = 0;
 
-Future<void> openTransaction(
+Future<bool> openTransaction(
   BuildContext context,
   FinancialSnapshot snapshot,
   TransactionType type, {
   Transaction? record,
+  ReceiptDraft? receipt,
 }) async {
   final message = await showDialog<String>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => _TransactionDialog(type, record, snapshot),
+    builder: (_) => _TransactionDialog(type, record, snapshot, receipt),
   );
   if (context.mounted && message != null) {
     ScaffoldMessenger.of(context)
@@ -34,10 +37,12 @@ Future<void> openTransaction(
         ),
       );
   }
+  return message != null;
 }
 
 class _TransactionDialog extends ConsumerStatefulWidget {
-  const _TransactionDialog(this.type, this.record, this.snapshot);
+  const _TransactionDialog(this.type, this.record, this.snapshot, this.receipt);
+  final ReceiptDraft? receipt;
   final TransactionType type;
   final Transaction? record;
   final FinancialSnapshot snapshot;
@@ -58,9 +63,89 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
   String? error;
   late String account = row?.accountId ?? widget.accounts.first;
   late String category =
-      row?.category ?? transactionCategories[widget.type]!.first;
-  late DateTime date = row?.date.toLocal() ?? DateTime.now();
+      row?.category ??
+      widget.receipt?.category ??
+      transactionCategories[widget.type]!.first;
+  late DateTime date =
+      row?.date.toLocal() ?? widget.receipt?.day ?? DateTime.now();
   String amount = '', description = '', merchant = '';
+
+  bool get connectedExpense =>
+      widget.type == TransactionType.expense &&
+      (backendMode || widget.receipt != null);
+
+  Future<void> suggest() async {
+    form.currentState!.save();
+    if (merchant.trim().isEmpty && description.trim().isEmpty) {
+      setState(() => error = 'Enter a merchant or description first.');
+      return;
+    }
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final label = await ref
+          .read(receiptProvider)
+          .suggest(merchant, description);
+      if (mounted) {
+        setState(() {
+          if (label == 'Other') {
+            error = 'No match found. Choose a category.';
+          } else {
+            category = label;
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'Choose the category manually or retry.');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<bool> confirmDuplicate() async {
+    final value = parseAmount(amount)!;
+    final duplicate = connectedExpense
+        ? await ref
+              .read(receiptProvider)
+              .duplicate(merchant, description, value, date)
+        : widget.snapshot.recentTransactions.any(
+            (t) =>
+                t.type == widget.type &&
+                t.accountId == account &&
+                t.amount == value &&
+                DateUtils.isSameDay(t.date.toLocal(), date) &&
+                t.title.trim().toLowerCase() ==
+                    description.trim().toLowerCase(),
+          );
+    if (!mounted || !duplicate) return !duplicate;
+    return await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            scrollable: true,
+            title: const Text('Possible duplicate'),
+            content: Text(
+              connectedExpense
+                  ? 'An expense matches the amount, date and merchant or description. Record another?'
+                  : 'A recent entry has the same account, date, amount and description. Record another?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: const Text('Go back'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: const Text('Record another'),
+              ),
+            ],
+          ),
+        ) ==
+        true;
+  }
 
   Future<void> save({bool reverse = false}) async {
     if (busy) return;
@@ -90,42 +175,17 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
     } else {
       if (!form.currentState!.validate()) return;
       form.currentState!.save();
-      final duplicate = widget.snapshot.recentTransactions.any(
-        (t) =>
-            t.type == widget.type &&
-            t.accountId == account &&
-            t.amount == parseAmount(amount) &&
-            DateUtils.isSameDay(t.date.toLocal(), date) &&
-            t.title.trim().toLowerCase() == description.trim().toLowerCase(),
-      );
-      if (row == null && duplicate) {
-        final proceed = await showDialog<bool>(
-          context: context,
-          builder: (c) => AlertDialog(
-            title: const Text('Possible duplicate'),
-            content: const Text(
-              'A recent entry has the same account, date, amount and description. Record another?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c, false),
-                child: const Text('Go back'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(c, true),
-                child: const Text('Record another'),
-              ),
-            ],
-          ),
-        );
-        if (!mounted || proceed != true) return;
-      }
     }
     setState(() {
       busy = true;
       error = null;
     });
     try {
+      if (!reverse && row == null && !await confirmDuplicate()) {
+        if (mounted) setState(() => busy = false);
+        return;
+      }
+      if (!mounted) return;
       await ref.read(transactionCommandsProvider).submit((repo) {
         if (reverse) return repo.reverse(row!);
         final draft = TransactionDraft(
@@ -220,11 +280,19 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
       mainAxisSize: MainAxisSize.min,
       spacing: 14,
       children: [
+        if (widget.receipt case final receipt?) ...[
+          Text('Check every field before saving. ${receipt.reason}.'),
+          if (receipt.day == null)
+            const Text('Date missing or invalid. Today is selected.'),
+          if (receipt.amount == null)
+            const Text('No clear INR total found. Enter the amount.'),
+        ],
         TextFormField(
-          autofocus: row == null,
-          initialValue: template == null
-              ? ''
-              : formatRupees(template!.amount).replaceAll(RegExp('[₹,]'), ''),
+          autofocus: row == null && widget.receipt == null,
+          initialValue: switch (template?.amount ?? widget.receipt?.amount) {
+            final value? => formatRupees(value).replaceAll(RegExp('[₹,]'), ''),
+            null => '',
+          },
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           textInputAction: TextInputAction.next,
           decoration: const InputDecoration(
@@ -239,7 +307,7 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
           onSaved: (v) => amount = v!,
         ),
         TextFormField(
-          initialValue: template?.title,
+          initialValue: template?.title ?? widget.receipt?.merchant,
           textInputAction: TextInputAction.next,
           maxLength: 100,
           decoration: const InputDecoration(
@@ -251,7 +319,7 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
           onSaved: (v) => description = v!,
         ),
         TextFormField(
-          initialValue: template?.merchant,
+          initialValue: template?.merchant ?? widget.receipt?.merchant,
           maxLength: 80,
           decoration: const InputDecoration(
             labelText: 'Merchant or payer (optional)',
@@ -273,6 +341,12 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
           }.where((v) => v.isNotEmpty).toList(),
           (v) => category = v,
         ),
+        if (connectedExpense && !custom)
+          TextButton.icon(
+            onPressed: busy ? null : suggest,
+            icon: const Icon(Icons.auto_awesome_outlined),
+            label: const Text('Suggest category'),
+          ),
         if (backendMode) ...[
           if (custom)
             TextFormField(
@@ -355,7 +429,9 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
       insetPadding: const EdgeInsets.all(14),
       scrollable: true,
       title: Text(
-        editing
+        widget.receipt != null
+            ? 'Review receipt'
+            : editing
             ? '${row == null ? 'Add' : 'Edit'} ${widget.type.name}'
             : 'Transaction details',
       ),
@@ -376,7 +452,8 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
                     style: const TextStyle(color: AppColors.expense),
                   ),
                 ),
-              if (busy) const LinearProgressIndicator(),
+              if (busy && ModalRoute.isCurrentOf(context) == true)
+                const LinearProgressIndicator(),
             ],
           ),
         ),

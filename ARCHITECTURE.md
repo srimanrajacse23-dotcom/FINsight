@@ -300,3 +300,17 @@ At issue the server combines repeated sale lines and checks shelf quantities, ex
 ### Settlement and returns
 
 Cash, card, bank and simulated invoice QR receipts add exactly one linked work entry per allocation in the same transaction. The receiving owner and balance are checked again before QR settlement. Request-specific addresses cannot be used as reusable beneficiaries. General Merchant QR receipts remain available. Linked sales use the return workflow to prevent duplicate generic refunds. A full return on a settled bill records a refund for every linked receipt and either restores units or records the cost of written-off goods. These are local merchant records. They never debit or credit another person's account for a return. Customer reimbursement is separate.
+
+## Personal review and commitments
+
+Receipt extraction is read-only. The service sanitises images and passes bytes over standard input to local OCR. Text and image extraction use the same parser. Only a reviewed transaction enters the ledger. Duplicate checks use the Indian reporting day, amount and normalised merchant with a description fallback. Suggestions are advisory.
+
+Debt schedules consist of finite one-time bills linked to principal shares. The ordinary bill ledger handles payment and reversal. Strategy comparisons do not mutate that schedule. Confirmed renewals use recurring bills. Reviewed patterns bind to transaction IDs and revisions, including contiguous weekly history through the forecast window. Changed evidence requires review again. Matching prior charges leave the recurring portion of the forecast to the schedule without altering historical spending. Emergency reserves use goals. Only money actually saved is earmarked.
+
+## Money centre
+
+Authenticated owner and profile together scope search, agenda, read state and financial projections. The Flutter repository is scoped by the signed-in workspace. Each profile gets its own calculated Coach evidence. These answers need no model calls. Existing optional local AI remains in Personal Coach. A separate intentional request compares the owner's four cash reports without summing transfers across profiles. Next-month baselines average the last three complete months when each contains activity. They are separate from Personal’s commitment-aware forecast.
+
+Notifications are in-app and generated from current records. Changed obligations may surface again. Search uses a field whitelist, bounded pages and a separate audit ordering. Audit shows recorded events and latest revisions of mutable records. It does not reconstruct every previous edit.
+
+Revision 1219 adds an owner-scoped vault table. Labels and re-encoded image bytes are encrypted separately with AES-GCM, fresh nonces and owner, profile, document ID and field as associated data. HKDF derives a vault key from the server policy secret. Keep the secret separate from backups and plan a re-encryption migration before rotating it. The server decrypts labels to search at most 25 documents per profile. Listing never fetches image bytes. Owner erasure includes vault rows. Existing insurance attachments use their original separate storage.

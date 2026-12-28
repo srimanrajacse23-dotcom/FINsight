@@ -10,7 +10,19 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
 
-from . import api, auth, business, planner, studio, wallet, work
+from . import (
+    api,
+    auth,
+    business,
+    insights,
+    personal_plan,
+    planner,
+    receipts,
+    studio,
+    vault,
+    wallet,
+    work,
+)
 from .database import engine
 from .documents import limit
 from .intelligence.api import router as intelligence
@@ -54,7 +66,11 @@ for routes in (
     business.router,
     studio.router,
     planner.router,
+    receipts.router,
+    insights.router,
+    personal_plan.router,
     wallet.router,
+    vault.router,
 ):
     app.include_router(routes, prefix="/api/v1")
 
@@ -147,7 +163,7 @@ def ready():
                 .scalars()
                 .all()
             )
-        if revisions == ["1218"] and (
+        if revisions == ["1219"] and (
             not hosted or os.access(journal_root(), os.W_OK | os.X_OK)
         ):
             return {"status": "ready"}

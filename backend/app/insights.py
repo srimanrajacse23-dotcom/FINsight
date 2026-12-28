@@ -1,0 +1,655 @@
+"""Read models for the owner’s active workspace. No external model or ledger writes."""
+
+import hashlib
+from collections import Counter
+from datetime import timedelta
+from fractions import Fraction
+from typing import get_args
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import Field, StrictBool
+from sqlalchemy import BigInteger, String, case, cast, func, literal, select, union_all
+
+from . import business, personal_plan, planner, studio, work
+from . import models as m
+from .auth import now
+from .intelligence.analytics import money
+from .intelligence.context import build
+from .ledger import shift, zone
+from .planner import Profile
+from .repository import Store, require
+from .schemas import Input
+from .vault import listing
+
+router = APIRouter(prefix="/insights")
+
+
+class Comparison(Input):
+    includeAll: StrictBool
+
+
+class Search(Input):
+    term: str = Field(default="", max_length=100, pattern=r"^[^\x00]*$")
+    page: int = Field(default=0, strict=True, ge=0, le=1000000)
+    audit: StrictBool = False
+
+
+class Read(Input):
+    id: str = Field(pattern=r"^[a-f0-9]{32}$")
+
+
+def day(instant):
+    return instant.astimezone(zone).date().isoformat()
+
+
+def report(s, profile, today, personal=None):
+    """Six cash periods. Exclude the partial current month from the next-month baseline."""
+    if profile == "personal":
+        source = (personal or build(s))["months"]
+        months = [
+            dict(
+                month=shift(today, -i, 1).isoformat()[:7],
+                income=v["income"],
+                expenses=v["expenses"],
+                net=v["net"],
+            )
+            for i, v in enumerate(reversed(source[-6:]))
+        ]
+    else:
+        source = work.overview(profile, s=s)["months"]
+        months = [
+            dict(
+                month=v["month"],
+                income=v["incoming"],
+                expenses=v["outgoing"],
+                net=v["net"],
+            )
+            for v in source
+        ]
+        # Retail operating costs are separate from the sale/refund register.
+        if profile == "merchant":
+            costs = Counter()
+            c = m.plans.c
+            for posted, amount in s.db.execute(
+                select(c.created, c.details["amount"].astext).where(
+                    c.uid == s.uid, c.profile == profile, c.kind == "x_cost"
+                )
+            ):
+                costs[day(posted)[:7]] += int(amount)
+            for item in months:
+                cost = costs[item["month"]]
+                item["expenses"] += cost
+                item["net"] -= cost
+    require(
+        all(
+            abs(x[k]) <= 9007199254740991
+            for x in months
+            for k in ("income", "expenses", "net")
+        ),
+        "Monthly amount limit reached",
+    )
+    prior = months[1:4]
+
+    def forecast(key):
+        if all(v["income"] or v["expenses"] for v in prior):
+            return sum(v[key] for v in prior) // len(prior)
+        return None
+
+    return dict(
+        profile=profile,
+        months=months,
+        totals=dict(
+            **months[0],
+            forecastIncome=forecast("income"),
+            forecastExpenses=forecast("expenses"),
+        ),
+    )
+
+
+def event(key, when, kind, title, detail, amount=None):
+    return dict(
+        id=f"{kind}:{key}",
+        day=when,
+        kind=kind,
+        title=title,
+        detail=detail,
+        amount=amount,
+    )
+
+
+def answer(question, response, *evidence):
+    return dict(question=question, answer=response, evidence=list(evidence))
+
+
+def personal_view(s, data, calendar, alerts):
+    for b in s.rows(m.bills, m.bills.c.status == "active"):
+        calendar.append(
+            event(
+                b.id,
+                day(b.due),
+                "bill",
+                b.name,
+                f"{b.category} · {b.frequency}",
+                b.amount,
+            )
+        )
+    for g in s.rows(m.goals, m.goals.c.status != "archived"):
+        if g.saved < g.target:
+            calendar.append(
+                event(
+                    g.id,
+                    day(g.deadline),
+                    "goal",
+                    g.name,
+                    "Goal remaining",
+                    g.target - g.saved,
+                )
+            )
+    for p in s.rows(m.policies, m.policies.c.status == "active"):
+        calendar.append(
+            event(
+                p.id,
+                day(p.renewal),
+                "insurance",
+                p.provider,
+                "Policy renewal",
+                p.premium,
+            )
+        )
+    for item in data["insights"]:
+        alerts.append(
+            event(
+                item["id"],
+                day(item["created"]),
+                "insight",
+                item["title"],
+                item["description"] + " " + item["action"],
+            )
+        )
+    available = data["available"]
+    return [
+        answer(
+            "How much can I safely spend?",
+            f"{money(available)} after reservations and any budget limit."
+            if available >= 0
+            else f"Pause optional spending. The estimated shortfall is {money(-available)}.",
+            f"Balance {money(data['balance'])} · goals {money(data['earmarked'])}",
+            f"Bills through month end {money(data['reserved'])}",
+            f"Budget remaining {money(data['remaining'])}"
+            if data["limit"]
+            else "No active budget",
+        ),
+        answer(
+            "What should I save this month?",
+            f"Consider setting aside another {money(data['allowance'])}."
+            if data["allowance"]
+            else "No additional saving suggested yet.",
+            f"Net this month {money(data['summary']['net'])}",
+            "Uses half the smallest positive buffer across cash flow, available funds and forecast. Requires spending in all three prior months.",
+        ),
+    ]
+
+
+def business_view(s, today, calendar):
+    books = business.books(s)
+    overdue = []
+    for doc in books["documents"]:
+        if doc["kind"] not in ("invoice", "payable") or not doc["remaining"]:
+            continue
+        name = doc["number"] + " · " + doc["name"]
+        calendar.append(
+            event(
+                doc["id"],
+                doc["due"],
+                doc["kind"],
+                name,
+                "Open " + doc["kind"],
+                doc["remaining"],
+            )
+        )
+        if doc["kind"] == "invoice" and doc["due"] < today.isoformat():
+            overdue.append(calendar[-1])
+    overdue.sort(key=lambda record: record["day"])
+    return [
+        answer(
+            "Which invoices are overdue?",
+            f"{len(overdue)} overdue · {money(sum(i['amount'] for i in overdue))} outstanding. Follow up on the oldest first."
+            if overdue
+            else "No overdue invoices.",
+            *[f"{v['title']} · {v['day']} · {money(v['amount'])}" for v in overdue[:5]],
+            "Oldest five shown. See the calendar for all open invoices."
+            if len(overdue) > 5
+            else "Based on issued invoices after receipts and credits.",
+        ),
+        answer(
+            "What is my actual profit?",
+            "Reconcile the books before relying on profit."
+            if books["errors"]
+            else f"All-time accrual profit is {money(books['net'])}.",
+            f"Revenue {money(books['revenue'])} · direct costs {money(books['revenue'] - books['gross'])}",
+            f"Overheads {money(books['gross'] - books['net'])}",
+        ),
+    ]
+
+
+def freelance_view(book, calendar):
+    clients = Counter()
+    projects = []
+    for p in book["items"].values():
+        if p["paid"] < p["amount"]:
+            calendar.append(
+                event(p["id"], p["due"], "project", p["name"], "Project deadline")
+            )
+        if p["paid"] and p.get("party"):
+            clients[p["party"]] += p["paid"]
+        if p["paid"] or p["expenses"]:
+            projects.append(
+                (p["paid"] - p["expenses"], p["name"], p["paid"], p["expenses"])
+            )
+    for t in book["tasks"].values():
+        if not t["done"]:
+            calendar.append(
+                event(
+                    t["id"],
+                    t["day"],
+                    t["kind"],
+                    t["name"],
+                    book["items"][t["parent"]]["name"],
+                    t.get("amount"),
+                )
+            )
+    for d in book["docs"].values():
+        if d["paid"] < d["amount"]:
+            calendar.append(
+                event(
+                    d["id"],
+                    d["day"],
+                    "invoice",
+                    d["number"] + " · " + d["name"],
+                    "Open invoice",
+                    d["amount"] - d["paid"],
+                )
+            )
+    ranked = [
+        f"{book['people'][key]['name']} · {money(paid)}"
+        for key, paid in clients.most_common(5)
+    ]
+    ranked_projects = [
+        f"{name} · {money(net)} ({money(paid)} less {money(cost)})"
+        for net, name, paid, cost in sorted(projects, reverse=True)[:5]
+    ]
+    return [
+        answer(
+            "Which client generates the most income?",
+            ranked[0] if ranked else "No client-linked receipts yet.",
+            "All-time receipts grouped by assigned client.",
+            *ranked[1:],
+        ),
+        answer(
+            "Which project is most profitable?",
+            ranked_projects[0]
+            if ranked_projects
+            else "Record receipts or expenses against a project.",
+            "All-time project receipts less recorded expenses, excluding unpaid invoices.",
+            *ranked_projects[1:],
+        ),
+    ]
+
+
+def retail_view(book, today, calendar, alerts):
+    # Match RetailMetrics.reorder, including storage, returns and open orders.
+    start = (today - timedelta(days=29)).isoformat()
+    demand, ordered = Counter(), Counter()
+    for row in book["history"]:
+        if row["kind"] == "sale" and row["posted"] >= start:
+            demand[row["parent"]] += row["units"]
+    for doc in book["docs"].values():
+        if doc["returned"]:
+            continue
+        if doc["created"] >= start:
+            for line in doc["lines"]:
+                demand[line["product"]] += line["units"]
+        if doc["paid"] < doc["amount"]:
+            calendar.append(
+                event(
+                    doc["id"],
+                    doc["created"],
+                    "balance",
+                    doc["number"],
+                    "Open sale since this date",
+                    doc["amount"] - doc["paid"],
+                )
+            )
+    for order in book["orders"].values():
+        if not order["received"]:
+            ordered[order["parent"]] += order["units"]
+    margins, needs = [], []
+    for key, p in book["items"].items():
+        held = p["units"] + p["stored"]
+        if p.get("day") and held:
+            calendar.append(
+                event(
+                    key, p["day"], "expiry", p["name"], f"Stock expiry · {held} units"
+                )
+            )
+        qty = demand[key] + p.get("minimum", 0) - held - ordered[key]
+        if qty > 0:
+            needs.append((qty, p["name"]))
+            alerts.append(
+                event(
+                    key,
+                    today.isoformat(),
+                    "restock",
+                    p["name"],
+                    f"Review {qty} units · {held} held · {ordered[key]} ordered",
+                )
+            )
+        price = p.get("amount")
+        if price:
+            margins.append(
+                (Fraction(price - p["cost"], price), p["name"], price, p["cost"])
+            )
+    stock = [f"{name} · {qty} units" for qty, name in sorted(needs, reverse=True)[:5]]
+    margin = []
+    for rate, name, price, cost in sorted(margins, reverse=True)[:5]:
+        bp = round(rate * 10000)
+        margin.append(
+            f"{name} · {'−' if bp < 0 else ''}{abs(bp) // 100}.{abs(bp) % 100:02d}% ({money(price)} less {money(cost)})"
+        )
+    return [
+        answer(
+            "Which products need restocking?",
+            ", ".join(stock) or "No suggested restock.",
+            "Up to five products ranked by 30-day net demand plus minimum stock, less shelf, storage and open orders.",
+        ),
+        answer(
+            "Which products have the highest margins?",
+            margin[0] if margin else "Set a catalogue price to compare margins.",
+            "Unit margin at list price before discounts and tax, using recorded unit cost.",
+            *margin[1:],
+        ),
+    ]
+
+
+def preferences_key(profile, s):
+    return s.uid if profile == "personal" else profile
+
+
+@router.get("/{profile}")
+def overview(profile: Profile, s: Store = Depends()):
+    instant = now()
+    today = instant.astimezone(zone).date()
+    calendar, alerts = [], []
+    data = build(s, as_of=instant) if profile == "personal" else None
+    result = report(s, profile, today, data)
+    if profile == "personal":
+        coach = personal_view(s, data, calendar, alerts)
+    elif profile == "business":
+        coach = business_view(s, today, calendar)
+    else:
+        book = studio.project(planner.records(s, profile))
+        coach = (
+            freelance_view(book, calendar)
+            if profile == "freelancer"
+            else retail_view(book, today, calendar, alerts)
+        )
+    calendar.sort(key=lambda item: (item["day"], item["id"]))
+    soon = (today + timedelta(days=7)).isoformat()
+    for item in calendar:
+        if item["day"] <= soon:
+            label = (
+                "Open"
+                if item["kind"] == "balance"
+                else "Overdue"
+                if item["day"] < today.isoformat()
+                else "Due soon"
+            )
+            alerts.append(dict(item, detail=label + " · " + item["detail"]))
+    if result["totals"]["net"] < 0:
+        alerts.append(
+            event(
+                today.strftime("%Y-%m"),
+                today.isoformat(),
+                "cash",
+                "Negative monthly cash flow",
+                "Review outflows against receipts.",
+                result["totals"]["net"],
+            )
+        )
+    seen = set(work.preferences(s, preferences_key(profile, s)).get("readAlerts", []))
+    for item in alerts:
+        # Change the identity when due status, stock recommendation or obligation changes.
+        identity = (
+            s.uid,
+            profile,
+            item["id"],
+            item["title"],
+            item["detail"],
+            item["amount"],
+            item["day"] if item["kind"] not in ("restock", "cash", "insight") else "",
+        )
+        item["id"] = hashlib.sha256(repr(identity).encode()).hexdigest()[:32]
+        item["read"] = item["id"] in seen
+    return dict(**result, today=today, calendar=calendar, alerts=alerts, coach=coach)
+
+
+@router.post("/{profile}/read")
+def read(profile: Profile, body: Read, s: Store = Depends()):
+    alerts = overview(profile, s)["alerts"]
+    if not any(a["id"] == body.id for a in alerts):
+        raise HTTPException(404, "Alert no longer available")
+    return work.change(
+        s,
+        preferences_key(profile, s),
+        readAlerts=[a["id"] for a in alerts if a["read"] or a["id"] == body.id],
+    )
+
+
+@router.post("/compare")
+def compare(body: Comparison, s: Store = Depends()):
+    require(body.includeAll, "Confirm comparison across your profiles")
+    today = now().astimezone(zone).date()
+    return dict(profiles=[report(s, p, today) for p in get_args(Profile)])
+
+
+def sources(s, profile, audit):
+    """Whitelist only searchable fields. Never select images, policy references or contacts."""
+
+    def projection(table, when, kind, title, detail, amount, *filters):
+        c = table.c
+        return select(
+            func.concat(f"{table.name}:", c.id).label("id"),
+            (c.updated if audit else when).label("instant"),
+            cast(kind, String).label("kind"),
+            title.label("title"),
+            detail.label("detail"),
+            cast(amount, BigInteger).label("amount"),
+        ).where(c.uid == s.uid, *filters)
+
+    yield projection(
+        m.vault,
+        m.vault.c.created,
+        "document",
+        literal("Document"),
+        literal("Vault upload"),
+        None,
+        m.vault.c.profile == profile,
+    )
+    p = m.plans.c
+    kind = func.regexp_replace(p.kind, "^x_", "")
+    number = func.lpad(cast(p.sequence, String), 5, "0")
+    document = case(
+        (
+            kind.in_(["invoice", "draft", "fixed", "hourly", "stage"]),
+            func.concat("INV-", number),
+        ),
+        (kind == "payable", func.concat("BILL-", number)),
+        (kind == "bill", func.concat("POS-", number)),
+    )
+    yield projection(
+        m.plans,
+        p.created,
+        kind,
+        func.coalesce(p.details["name"].astext, document, func.initcap(kind)),
+        func.concat_ws(
+            " · ",
+            kind,
+            document,
+            p.details["sku"].astext,
+            p.details["category"].astext,
+            p.details["method"].astext,
+            p.details["reference"].astext,
+        ),
+        p.details["amount"].astext,
+        p.profile == profile,
+    )
+    if profile != "personal":
+        c = m.work_entries.c
+        yield projection(
+            m.work_entries,
+            c.posted,
+            c.kind,
+            c.label,
+            func.concat("Cash register · ", c.kind),
+            c.amount,
+            c.profile == profile,
+        )
+        return
+
+    # Original plan terms complement the individual materialised bill instalments.
+    terms = p.details["input"]
+    yield projection(
+        m.plans,
+        p.created,
+        p.kind,
+        terms["name"].astext,
+        func.concat("Original ", p.kind),
+        func.coalesce(terms["principal"].astext, terms["amount"].astext),
+        p.profile == personal_plan.PROFILE,
+        p.kind.in_(("debt", "subscription")),
+    )
+    t = m.transactions.c
+    yield projection(
+        m.transactions,
+        t.date,
+        t.kind,
+        func.coalesce(
+            func.nullif(t.description, ""),
+            func.nullif(t.merchant, ""),
+            func.initcap(t.kind),
+        ),
+        func.concat_ws(
+            " · ",
+            t.kind,
+            t.status,
+            func.nullif(t.merchant, ""),
+            func.nullif(t.category, ""),
+            func.concat("Revision ", t.revision) if audit else None,
+        ),
+        t.amount,
+    )
+    for table, kind, when, name, amount in (
+        (m.bills, "bill", m.bills.c.due, m.bills.c.name, m.bills.c.amount),
+        (
+            m.accounts,
+            "account",
+            m.accounts.c.created,
+            m.accounts.c.name,
+            m.accounts.c.balance,
+        ),
+        (m.budgets, "budget", m.budgets.c.start, m.budgets.c.name, m.budgets.c.amount),
+        (m.goals, "goal", m.goals.c.deadline, m.goals.c.name, m.goals.c.target),
+        (
+            m.policies,
+            "insurance",
+            m.policies.c.renewal,
+            m.policies.c.provider,
+            m.policies.c.premium,
+        ),
+    ):
+        c = table.c
+        yield projection(
+            table,
+            when,
+            kind,
+            name,
+            func.concat_ws(" · ", kind, c.status, c.get("category"), c.get("kind")),
+            amount,
+        )
+    w, pay = m.wallet.c, m.payments.c
+    if audit:
+        # Payment transitions are append-only, unlike the latest revision on editable records.
+        yield projection(
+            m.wallet,
+            w.created,
+            "payment",
+            pay.recipient,
+            func.concat_ws(" · ", "Payment", w.details["status"].astext, pay.id),
+            w.details["amount"].astext,
+            w.kind == "audit",
+            pay.uid == w.uid,
+            pay.id == w.details["id"].astext,
+        )
+    else:
+        yield projection(
+            m.payments,
+            pay.created,
+            "payment",
+            pay.recipient,
+            func.concat_ws(" · ", "Payment", pay.status, pay.description, pay.id),
+            pay.amount,
+        )
+
+
+@router.post("/{profile}/search")
+def search(profile: Profile, body: Search, s: Store = Depends()):
+    # The vault holds at most 25 documents. Keep decrypted labels out of SQL.
+    try:
+        labels = {
+            f"{m.vault.name}:{v['id']}": v["title"]
+            for v in listing(profile, s)["items"]
+        }
+    except HTTPException as exc:
+        if exc.status_code != 503:
+            raise
+        labels = {}
+    union = union_all(*sources(s, profile, body.audit)).subquery()
+    c = union.c
+    query = select(union)
+    if term := body.term.strip():
+        query = query.where(
+            func.concat_ws(" ", c.title, c.detail, c.kind).icontains(
+                term, autoescape=True
+            )
+            | c.id.in_(
+                [
+                    key
+                    for key, title in labels.items()
+                    if term.casefold() in title.casefold()
+                ]
+            )
+        )
+    size = 20
+    rows = (
+        s.db.execute(
+            query.order_by(c.instant.desc(), c.id)
+            .offset(body.page * size)
+            .limit(size + 1)
+        )
+        .mappings()
+        .all()
+    )
+    return dict(
+        items=[
+            event(
+                r.id,
+                day(r.instant),
+                r.kind,
+                labels.get(r.id, r.title),
+                r.detail,
+                r.amount,
+            )
+            for r in rows[:size]
+        ],
+        more=len(rows) > size,
+    )

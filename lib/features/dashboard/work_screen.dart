@@ -1,3 +1,4 @@
+import '../insights/centre.dart';
 import '../studio/workspace.dart';
 import '../business/workspace.dart';
 import '../payments/hub.dart';
@@ -141,6 +142,18 @@ class _WorkState extends ConsumerState<WorkScreen> {
                     ),
                     const SizedBox(height: 14),
                     ...<Widget>[
+                      if (tab == DashboardTab.home)
+                        action(
+                          'Money centre · Alerts, calendar & reports',
+                          Icons.calendar_month_outlined,
+                          () => openCentre(context, profile),
+                        ),
+                      if (tab == DashboardTab.coach)
+                        action(
+                          'Ask about my ${profile.title} records',
+                          Icons.fact_check_outlined,
+                          () => openCentre(context, profile, CentrePage.coach),
+                        ),
                       if (tab == DashboardTab.home ||
                           tab == DashboardTab.plan ||
                           tab == DashboardTab.coach)

@@ -59,7 +59,7 @@ Design components and synthetic evaluation datasets can progress independently. 
 2. Business. The connected Business workspace includes customer and vendor records, draft and issued invoices, payables, partial and QR settlement, credit notes, journal entries, financial statements and reconciliation. See [Business books](ARCHITECTURE.md#business-books).
 3. Freelancer. Freelance studio now links clients, projects, tasks, milestones, timers and timesheets to invoices and payments. See [project billing](ARCHITECTURE.md#project-billing).
 4. Merchant. Retail desk now supports suppliers, stock, multi-item sales, returns, daily closing and QR-linked settlement. See [retail accounting](ARCHITECTURE.md#retail-accounting).
-5. Personal. Add reviewed receipt extraction, categorisation, debt and subscription workflows.
-6. Shared services. Develop profile-scoped calendar, search, alerts, reporting and Coach evidence before release qualification.
+5. Personal. Connected Personal now includes receipt OCR, reviewed category suggestions, duplicate checks, recurring charge detection, debt strategies, subscription schedules and emergency planning.
+6. Shared services. The Money centre includes a profile calendar, in-app notifications, search and audit views, encrypted image storage, forecasts, Coach evidence and opt-in comparative reports. Local web qualification is complete. Hosted and physical device qualification remain open.
 
 No live banking, UPI or telecom provider is connected. A future provider must use separate authorised integration and settlement controls.

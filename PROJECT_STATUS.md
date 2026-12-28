@@ -2,9 +2,17 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Personal and shared services · Phases 5 and 6
+
+The [connected workspaces](README.md#connected-workspaces) now include Personal receipt review and planning, plus a Money centre for each profile. Update the backend dependencies and migrate to 1219 before serving the rebuilt client. Keep the existing policy secret available for vault reads.
+
+Local qualification passed 155 Flutter tests and 66 PostgreSQL backend tests. A 26-test subset also passed in Chrome. Flutter analysis, Ruff, Alembic drift checks, dependency checks and both release web builds passed. Starlette reports a TestClient deprecation warning.
+
+A separate Chrome window used synthetic accounts and the release bundle at desktop and phone sizes. Checks covered macOS Vision extraction, confirmation, duplicate warning, loan and subscription scheduling, reserve target creation, calendar, persisted read state, audit search, comparison, Coach evidence in all profiles and vault upload, viewing and deletion. A ₹1,100 instalment plus a ₹150 renewal reduced the fixture’s safe amount from ₹4,250 to ₹3,000. No real provider was contacted. Linux OCR, physical devices and hosted deployment still need qualification.
+
 ## Freelancer and Merchant expansion · Phases 3 and 4
 
-The connected release includes **Freelance studio** and **Retail desk**. The original project and product registers share the same data. See [workspace instructions](README.md#connected-workspaces) and [accounting rules](ARCHITECTURE.md#freelancer-and-merchant-workspaces). Database revision 1218 remains current.
+The connected release includes **Freelance studio** and **Retail desk**. The original project and product registers share the same data. See [workspace instructions](README.md#connected-workspaces) and [accounting rules](ARCHITECTURE.md#freelancer-and-merchant-workspaces). These phases shipped on revision 1218.
 
 Verification covered 148 Flutter tests and 50 backend tests. A subset of 34 Flutter cases also ran on Chrome. Static analysis, Ruff, Alembic drift checks, and both demo and connected web builds passed. The backend suite reports an existing Starlette TestClient deprecation warning.
 
