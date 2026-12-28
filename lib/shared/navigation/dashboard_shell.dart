@@ -33,6 +33,40 @@ class DashboardShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
   final ProfileType profile;
 
+  (String, IconData) destination(DashboardTab t) {
+    if (!backendMode || profile == ProfileType.personal) {
+      return (t.label, t.icon);
+    }
+    return switch ((profile, t)) {
+      (ProfileType.business, DashboardTab.pay) => (
+        'Payments',
+        Icons.payments_outlined,
+      ),
+      (ProfileType.business, DashboardTab.track) => (
+        'Books',
+        Icons.menu_book_outlined,
+      ),
+      (ProfileType.freelancer, DashboardTab.pay) => (
+        'Clients',
+        Icons.people_outline,
+      ),
+      (ProfileType.freelancer, DashboardTab.track) => (
+        'Projects',
+        Icons.work_outline,
+      ),
+      (ProfileType.merchant, DashboardTab.pay) => ('POS', Icons.point_of_sale),
+      (ProfileType.merchant, DashboardTab.track) => (
+        'Inventory',
+        Icons.inventory_2_outlined,
+      ),
+      (_, DashboardTab.plan) => (
+        profile == ProfileType.business ? 'Planning' : 'Finance',
+        Icons.account_balance_outlined,
+      ),
+      _ => (t.label, t.icon),
+    };
+  }
+
   int get _selectedIndex => navigationShell.currentIndex;
 
   String get _profileLabel => MockProfiles.byType(profile).title;
@@ -146,9 +180,13 @@ class DashboardShell extends StatelessWidget {
                   destinations: [
                     for (final tab in DashboardTab.values)
                       NavigationDestination(
-                        icon: Icon(tab.icon),
-                        selectedIcon: Icon(tab.selectedIcon),
-                        label: tab.label,
+                        icon: Icon(destination(tab).$2),
+                        selectedIcon: Icon(
+                          backendMode && profile != ProfileType.personal
+                              ? destination(tab).$2
+                              : tab.selectedIcon,
+                        ),
+                        label: destination(tab).$1,
                       ),
                   ],
                 )
@@ -192,9 +230,13 @@ class DashboardShell extends StatelessWidget {
                     destinations: [
                       for (final tab in DashboardTab.values)
                         NavigationRailDestination(
-                          icon: Icon(tab.icon),
-                          selectedIcon: Icon(tab.selectedIcon),
-                          label: Text(tab.label),
+                          icon: Icon(destination(tab).$2),
+                          selectedIcon: Icon(
+                            backendMode && profile != ProfileType.personal
+                                ? destination(tab).$2
+                                : tab.selectedIcon,
+                          ),
+                          label: Text(destination(tab).$1),
                         ),
                     ],
                   ),

@@ -1,3 +1,5 @@
+import '../../finance/state/centre.dart';
+
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -16,16 +18,20 @@ import '../../shared/widgets/finsight_section_card.dart';
 import 'print_stub.dart' if (dart.library.js_interop) 'print_web.dart';
 
 class BusinessWorkspace extends ConsumerStatefulWidget {
-  const BusinessWorkspace({super.key});
+  const BusinessWorkspace({this.initial = 'Overview', super.key});
+  final String initial;
   @override
   ConsumerState<BusinessWorkspace> createState() => _Workspace();
 }
 
 class _Workspace extends ConsumerState<BusinessWorkspace> {
-  String tab = 'Overview', query = '';
+  late String tab = widget.initial;
+  String query = '';
   late BusinessBooks books;
   void refresh() {
     ref.invalidate(businessBooksProvider);
+    ref.invalidate(centreProvider(ProfileType.business));
+    ref.invalidate(searchProvider);
     ref.invalidate(workProvider(ProfileType.business));
     ref.invalidate(workPageProvider);
     ref.invalidate(bookProvider(ProfileType.business));

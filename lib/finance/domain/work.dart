@@ -61,7 +61,7 @@ class WorkBook {
       profile == ProfileType.freelancer ? current.incoming : current.net;
   String get goalStatus {
     final amount = target;
-    if (amount == null) return 'Set a monthly target in Plan.';
+    if (amount == null) return 'Open Targets to set a monthly target.';
     final gap = amount - progress;
     return gap > 0
         ? '${workMoney(gap)} remaining to reach ${workMoney(amount)}.'
@@ -70,7 +70,7 @@ class WorkBook {
 
   String get evidence {
     if (entries.isEmpty) {
-      return 'Record your first ${profile.credit.toLowerCase()} in Pay to start tracking.';
+      return 'Record your first ${profile.credit.toLowerCase()} to start tracking.';
     }
     final m = current;
     if (profile == ProfileType.freelancer) {

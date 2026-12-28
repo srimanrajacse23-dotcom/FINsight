@@ -1,3 +1,6 @@
+import '../../finance/state/business.dart';
+import '../../finance/state/studio.dart';
+import '../../finance/state/centre.dart';
 import '../insights/centre.dart';
 import '../studio/workspace.dart';
 import '../business/workspace.dart';
@@ -19,7 +22,13 @@ import '../../shared/widgets/dashboard_design.dart';
 import '../../shared/widgets/finsight_section_card.dart';
 
 class WorkScreen extends ConsumerStatefulWidget {
-  const WorkScreen({required this.profile, required this.tab, super.key});
+  const WorkScreen({
+    required this.profile,
+    required this.tab,
+    this.highlights,
+    super.key,
+  });
+  final Widget? highlights;
   final ProfileType profile;
   final DashboardTab tab;
   @override
@@ -105,7 +114,8 @@ class _WorkState extends ConsumerState<WorkScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    if (profile == ProfileType.business) ...[
+                    if (widget.highlights == null &&
+                        profile == ProfileType.business) ...[
                       action(
                         'Business books · Invoices & reports',
                         Icons.menu_book_outlined,
@@ -117,8 +127,9 @@ class _WorkState extends ConsumerState<WorkScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
-                    if (profile == ProfileType.freelancer ||
-                        profile == ProfileType.merchant) ...[
+                    if (widget.highlights == null &&
+                        (profile == ProfileType.freelancer ||
+                            profile == ProfileType.merchant)) ...[
                       action(
                         profile == ProfileType.freelancer
                             ? 'Freelance studio · Projects & invoices'
@@ -142,6 +153,7 @@ class _WorkState extends ConsumerState<WorkScreen> {
                     ),
                     const SizedBox(height: 14),
                     ...<Widget>[
+                      ?widget.highlights,
                       if (tab == DashboardTab.home)
                         action(
                           'Money centre · Alerts, calendar & reports',
@@ -399,6 +411,13 @@ class _RecordState extends ConsumerState<_Record> {
       }
       if (mounted) {
         ref.invalidate(workProvider(p));
+        ref.invalidate(centreProvider(p));
+        ref.invalidate(searchProvider);
+        if (p == ProfileType.business) {
+          ref.invalidate(businessBooksProvider);
+        } else {
+          ref.invalidate(studioProvider(p));
+        }
         ref.invalidate(workPageProvider);
         Navigator.pop(context);
       }

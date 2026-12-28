@@ -2,6 +2,14 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Work profiles · Phases 7 and 8
+
+The [connected navigation guide](README.md#connected-workspaces) covers the new tabs, account management, receipt review, CSV matching, balance checks and monthly limits. Existing work registers feed the account views. Schema 1219 remains current. See [accounting boundaries](ARCHITECTURE.md#work-accounts).
+
+Local verification passed 159 Flutter tests and 69 backend tests. A 39-test subset passed in Chrome. Flutter analysis, Ruff, Alembic drift checks and both web release builds passed. The backend retains a Starlette TestClient deprecation warning. A separate Chrome window with disposable records covered desktop Business and phone layouts across all three work profiles. Matching a ₹252 receipt kept the ₹458 Main balance unchanged. A ₹100 internal transfer preserved ₹958 total funds. A Merchant expense of ₹80.25 left ₹119.75 of a ₹200 budget and a ₹249.50 count against ₹249.75 recorded a −₹0.25 difference.
+
+Physical-device and hosted qualification remain open. Simulated transfers stay within a single profile. Statement review uses the documented CSV layout and requires manual confirmation.
+
 ## Personal and shared services · Phases 5 and 6
 
 The [connected workspaces](README.md#connected-workspaces) now include Personal receipt review and planning, plus a Money centre for each profile. Update the backend dependencies and migrate to 1219 before serving the rebuilt client. Keep the existing policy secret available for vault reads.

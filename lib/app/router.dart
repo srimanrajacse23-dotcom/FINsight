@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../auth/session.dart';
 import '../core/models/finsight_profile.dart';
 import '../features/dashboard/dashboard_tab_placeholder.dart';
-import '../features/dashboard/work_screen.dart';
+import '../features/dashboard/work_destination.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/personal/coach_screen.dart';
 import '../features/personal/pay_screen.dart';
@@ -94,9 +94,9 @@ GoRouter buildRouter(Ref ref) {
                             };
                           }
                           if (backendMode) {
-                            return WorkScreen(
-                              profile: profile,
-                              tab: tab,
+                            return WorkDestination(
+                              profile,
+                              tab,
                               key: ValueKey((profile, tab)),
                             );
                           }

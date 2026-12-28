@@ -63,3 +63,14 @@ Design components and synthetic evaluation datasets can progress independently. 
 6. Shared services. The Money centre includes a profile calendar, in-app notifications, search and audit views, encrypted image storage, forecasts, Coach evidence and opt-in comparative reports. Local web qualification is complete. Hosted and physical device qualification remain open.
 
 No live banking, UPI or telecom provider is connected. A future provider must use separate authorised integration and settlement controls.
+
+## Profile expansion
+
+7. Dedicated navigation and dashboards. Connected Business opens Payments, Books and Planning. Freelancer opens Clients, Projects and Finance. Merchant opens POS, Inventory and Finance. Home contextualises each workspace with operational totals, shortcuts, a six-month chart and alerts. Coach opens the profile evidence view.
+8. Shared work finance. Each work profile has account allocations, internal transfers, income and expense entry, reviewed receipt capture, CSV matching, reconciliation snapshots and monthly category budgets. See [work accounts](ARCHITECTURE.md#work-accounts).
+9. Business payroll, approvals and advanced accounting.
+10. Freelancer retainers, selective time billing and client workflows.
+11. Retail procurement, checkout and stock improvements.
+12. Profile-specific health, scenario planning and forecast evaluation.
+13. Conversational work Coach and local model evaluation.
+14. Integrated release and security qualification.

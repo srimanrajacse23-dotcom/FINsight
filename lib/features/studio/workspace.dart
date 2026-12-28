@@ -1,3 +1,5 @@
+import '../../finance/state/centre.dart';
+
 import 'dart:convert';
 import 'dart:math';
 
@@ -25,7 +27,8 @@ part 'freelance.dart';
 part 'retail.dart';
 
 class StudioWorkspace extends ConsumerStatefulWidget {
-  const StudioWorkspace(this.profile, {super.key});
+  const StudioWorkspace(this.profile, {this.initial = 'Overview', super.key});
+  final String initial;
   final ProfileType profile;
   @override
   ConsumerState<StudioWorkspace> createState() => _StudioState();
@@ -34,7 +37,8 @@ class StudioWorkspace extends ConsumerStatefulWidget {
 class _StudioState extends ConsumerState<StudioWorkspace> {
   ProfileType get profile => widget.profile;
   bool get retail => profile == ProfileType.merchant;
-  String tab = 'Overview', query = '';
+  late String tab = widget.initial;
+  String query = '';
   final search = TextEditingController();
   late StudioBook b;
   @override
@@ -45,6 +49,8 @@ class _StudioState extends ConsumerState<StudioWorkspace> {
 
   void refresh() {
     ref.invalidate(studioProvider(profile));
+    ref.invalidate(centreProvider(profile));
+    ref.invalidate(searchProvider);
     ref.invalidate(workProvider(profile));
     ref.invalidate(workPageProvider);
     ref.invalidate(bookProvider(profile));

@@ -182,6 +182,11 @@ def suggest(s, merchant, description=""):
 
 @router.post("/extract")
 def extract(body: Receipt, s=Depends(Store)):
+    merchant, day, amount = parse_receipt(body, s)
+    return dict(**suggest(s, merchant), day=day, amount=amount)
+
+
+def parse_receipt(body, s):
     if (body.text is None) == (body.image is None):
         raise HTTPException(422, "Choose one receipt source")
     if body.image is not None:
@@ -202,7 +207,7 @@ def extract(body: Receipt, s=Depends(Store)):
         merchant or day or amount,
         "No fields found. Try a clearer image or paste the text.",
     )
-    return dict(**suggest(s, merchant), day=day, amount=amount)
+    return merchant, day, amount
 
 
 def expense_label():
