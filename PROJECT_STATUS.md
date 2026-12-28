@@ -2,6 +2,23 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Phase 14 local release qualification
+
+Local qualification ran against revision 1219 on 28 December 2026. The checks ran individually, with the same release settings documented in [the runner](README.md#phase-14-release-qualification).
+
+| Check | Observed result |
+| --- | --- |
+| Flutter | 170 tests passed including accessibility checks, 16 of them also passed on Chrome, analysis clean, locked dependencies resolved, connected and standalone releases built |
+| FastAPI and PostgreSQL | 82 tests passed, Ruff and pip check clean, no Alembic drift. The Starlette TestClient deprecation warning remains |
+| Android ARM64 | Connected release preview compiled and passed apksigner with a disposable identity and an inactive example.invalid endpoint |
+| Data recovery | Restored 12,500 paise, replayed a synthetic erasure and expired an aged backup in disposable databases |
+| Chrome | Separate loopback HTTPS window at 1200 × 820 and 390 × 844. All 20 mobile destinations opened. Four reviews reconciled against monthly reports, and two archive pages contained 40 distinct items |
+| Session and isolation | Secure HttpOnly SameSite Strict refresh cookie rotated on reload and cleared on logout. Hosted mode rejected demo generation. Checks covered foreign origins, required sign-in, private exports, malformed sizes and rate limits |
+
+The stress fixture added 5,000 older entries. Chrome loaded ten recent transactions with no full history page requests at initial load. The sampled JavaScript heap rose from 15.5 MiB to a peak of 27.1 MiB and retained 22.3 MiB after collection. On this development machine, median API search times at offsets 0, 2,500 and 4,980 were 48.78, 56.44 and 42.24 ms respectively. With 1,001 active bills and 1,000 linked reviews the measured snapshot took 128.46 ms. Concurrent builds affected these local samples. Production performance remains unmeasured.
+
+The release candidate uses simulated financial operations. A production decision still needs a managed staging environment, proxy and retention checks, physical camera and biometric tests, Apple builds with full Xcode, distribution credentials and hosted CI. The Actions configuration remains a template. No deployment or release tag is implied.
+
 ## Phase 13.5 · financial review and usability
 
 One combined change across the four connected profiles. See [Financial review](README.md#financial-review) and [review calculations](ARCHITECTURE.md#financial-review-and-simulation-controls). The new controls share the existing ledgers and the optional simulation namespace. Release qualification remains open.

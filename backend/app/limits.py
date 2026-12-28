@@ -27,6 +27,11 @@ class Windows:
 
 windows = Windows()
 limits = {
+    "export/ledger": 6,
+    "work-coach/models/local": 12,
+    "work-coach/business": 30,
+    "work-coach/freelancer": 30,
+    "work-coach/merchant": 30,
     "demo/start": 6,
     "demo/clear": 6,
     "receipts/extract": 30,

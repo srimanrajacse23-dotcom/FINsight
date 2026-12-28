@@ -93,8 +93,15 @@ async def security(request: Request, call_next):
             return JSONResponse({"detail": "Origin denied"}, 403)
         key = request.url.path.removeprefix("/api/v1/").rstrip("/")
         if (
+            key in {"export/ledger", "work-coach/models/local"}
+            and request.method == "GET"
+        ):
+            limited = True
+        else:
+            limited = request.method == "POST"
+        if (
             key in limits
-            and request.method == "POST"
+            and limited
             and not windows.allow(
                 (request.client.host if request.client else "unknown", key), limits[key]
             )
@@ -107,6 +114,9 @@ async def security(request: Request, call_next):
         size = request.headers.get("content-length")
         if request.method in ("POST", "PUT") and (
             not size
+            or not size.isascii()
+            or not size.isdecimal()
+            or len(size) > 12
             or int(size)
             > (limit * 4 // 3 if request.url.path.endswith("/insurance") else limit)
             + 16384
@@ -137,6 +147,11 @@ async def response_policy(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    if request.url.path.startswith("/api/"):
+        response.headers["Content-Security-Policy"] = (
+            "frame-ancestors 'none'; default-src 'none'; base-uri 'none'; form-action 'none'"
+        )
     if hosted:
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
     route = request.scope.get("route")

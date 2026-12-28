@@ -8,6 +8,56 @@ const pin = createHash('sha256').update(cert.publicKey.export({
   type: 'spki', format: 'der'
 })).digest('base64');
 
+async function qualifyProfiles(page, origin) {
+  const wait = ms => page.waitForTimeout(ms);
+  const route = (profile, tab) => origin + '/#/dashboard/' + profile + '/' + tab;
+  const tap = async (x,y) => { await page.mouse.click(x,y); await wait(450); };
+  const read = path => page.waitForResponse(r =>
+    new URL(r.url()).pathname === '/api/v1/' + path && r.ok(), {timeout:15000});
+  for (const profile of ['personal','business','freelancer','merchant']) {
+    const overview = read('insights/' + profile);
+    await page.goto(route(profile,'home'));
+    await wait(900);
+    await page.waitForURL(route(profile,'home'),{timeout:6000});
+    const review = read('insights/' + profile + '/review');
+    await tap(194,28);
+    const summary = await (await overview).json();
+    const data = await (await review).json();
+    assert.equal(summary.profile, profile);
+    const sum = index => Object.values(data.days).reduce((a,row) => a + row[index],0);
+    assert.equal(sum(0),summary.totals.income);
+    assert.equal(sum(1),summary.totals.expenses);
+    assert.equal(sum(0)-sum(1),summary.totals.net);
+    await wait(550);
+    await tap(28,28);
+    for (const [i,tab] of ['pay','track','plan','coach','home'].entries()) {
+      await tap([116,195,273,350,39][i],802);
+      await page.waitForURL(route(profile,tab),{timeout:5000});
+      assert.ok((await page.screenshot()).length>5000,profile+' '+tab+' rendered');
+    }
+    console.log(profile, 'review reconciled and five destinations opened');
+  }
+  await page.goto(route('personal','home'));
+  await wait(1050);
+  await page.keyboard.press('Control+k');
+  await wait(800);
+  await tap(115,228);
+  await page.keyboard.insertText('Archive');
+  const first = read('insights/personal/search');
+  await page.keyboard.press('Enter');
+  const results = await (await first).json();
+  assert.equal(results.items.length,20);
+  assert.equal(results.more,true);
+  await wait(600);
+  const next = read('insights/personal/search');
+  await tap(143,518);
+  const second = await (await next).json();
+  assert.equal(second.items.length,20);
+  assert.equal(new Set([...results.items,...second.items].map(r=>r.id)).size,40);
+  await tap(28,28);
+  console.log('Archive search returned 40 distinct records across two pages');
+}
+
 async function measure(browser, origin, login, expected) {
   const user = JSON.parse(readFileSync(login, 'utf8'));
   assert.equal(user.email, 'demo@example.com');
@@ -71,6 +121,9 @@ async function measure(browser, origin, login, expected) {
     const rotated = await refreshCookie();
     assert.ok(rotated && rotated.value !== cookie.value);
     await page.waitForTimeout(1200);
+    if (process.argv.includes('--release')) {
+      await qualifyProfiles(page,origin);
+    } else {
     const search = async (action, term, offset) => {
       const match = page.waitForResponse(r => r.url().endsWith('/history/search') && r.ok());
       await action();
@@ -122,8 +175,9 @@ async function measure(browser, origin, login, expected) {
       assert.ok(end.every(p=>p.due && p.frequency && p.status==='successful'));
       console.log('42 distinct payment records, including a pending review and 41 completed schedules');
     }
+    }
     const logout = page.waitForResponse(r => r.url().endsWith('/auth/logout') && r.ok());
-    await page.mouse.click(344, 27);
+    await page.mouse.click(355, 27);
     await logout;
     await page.waitForTimeout(600);
     assert.ok(!(await refreshCookie()));
@@ -137,6 +191,10 @@ async function measure(browser, origin, login, expected) {
   const browser = await chromium.launch({channel:'chrome', headless:false,
     args:['--new-window','--ignore-certificate-errors-spki-list='+pin]});
   try {
+    if (process.argv.includes('--release')) {
+      await measure(browser, 'https://127.0.0.1:8458', process.argv[3], 10);
+      return;
+    }
     await measure(browser, 'http://127.0.0.1:8039', process.argv[3], 146);
     await measure(browser, 'https://127.0.0.1:8443', process.argv[4], 10);
   } finally {

@@ -34,10 +34,11 @@ jobs:
           python -m pip install -r requirements.lock
           createdb finsight_test
       - run: |
-          ruff check app tests recovery_drill.py backup.py showcase.py measure_history.py
+          python -m pip check
+          ruff check app tests *.py
           alembic upgrade head
           alembic check
-          python -m pytest -qs
+          python -m pytest -q
           python recovery_drill.py
           python showcase.py --measure
   flutter:

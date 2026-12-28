@@ -181,29 +181,39 @@ def main():
     parser.add_argument(
         "--proxy-port", type=int, help="Use hosted controls behind a local HTTPS proxy"
     )
+    parser.add_argument("--web-dir", default="../build/connected")
+    parser.add_argument(
+        "--tls",
+        nargs=2,
+        metavar=("CERT", "KEY"),
+        help="Serve disposable hosted HTTPS directly on loopback",
+    )
     args = parser.parse_args()
+    if args.tls and args.proxy_port:
+        parser.error("Choose direct TLS or proxy mode")
+    secure = bool(args.tls or args.proxy_port)
     if args.proxy_port is not None and not 1024 <= args.proxy_port <= 65535:
         parser.error("Choose an unprivileged HTTPS port")
 
     name = "fs_show_" + uuid.uuid4().hex
-    if not args.measure and not Path("../build/connected/index.html").is_file():
+    if not args.measure and not (Path(args.web_dir) / "index.html").is_file():
         raise SystemExit("Build connected web first")
     with (
         TemporaryDirectory() as tmp,
         psycopg.connect(dbname="postgres", autocommit=True) as admin,
     ):
         origin = f"http://127.0.0.1:{args.port}"
-        if args.proxy_port:
-            origin = f"https://127.0.0.1:{args.proxy_port}"
+        if secure:
+            origin = f"https://127.0.0.1:{args.proxy_port or args.port}"
         os.environ.update(
             DATABASE_URL="postgresql+psycopg:///" + name,
             JWT_SECRET=secrets.token_hex(40),
             POLICY_SECRET=secrets.token_hex(40),
-            WEB_DIR="" if args.measure else "../build/connected",
+            WEB_DIR="" if args.measure else args.web_dir,
             WEB_ORIGIN=origin,
-            COOKIE_SECURE="true" if args.proxy_port else "false",
+            COOKIE_SECURE="true" if secure else "false",
             ERASURE_DIR=tmp,
-            FINSIGHT_DEPLOYMENT="hosted" if args.proxy_port else "showcase",
+            FINSIGHT_DEPLOYMENT="hosted" if secure else "showcase",
             OLLAMA_MODEL="finsight-unavailable:qa",
         )
         admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
@@ -227,7 +237,12 @@ def main():
                 )
             )
             print(f"Open {origin} · Temporary sign-in file {login}", flush=True)
-            uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
+            tls = (
+                dict(ssl_certfile=args.tls[0], ssl_keyfile=args.tls[1])
+                if args.tls
+                else {}
+            )
+            uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False, **tls)
             engine.dispose()
         finally:
             admin.execute(
