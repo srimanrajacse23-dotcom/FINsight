@@ -1,3 +1,4 @@
+import '../../shared/widgets/fin_feedback.dart';
 import 'widgets/overview.dart';
 
 import 'package:flutter/material.dart';
@@ -76,6 +77,7 @@ class _TransferBarState extends ConsumerState<TransferBar> {
             label: const Text('Transfer between accounts'),
             onPressed: () => showDialog<void>(
               context: context,
+              animationStyle: finModalMotion(context),
               barrierDismissible: false,
               builder: (_) => _Move(data),
             ),

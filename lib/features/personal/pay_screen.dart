@@ -1,3 +1,4 @@
+import '../../shared/widgets/fin_feedback.dart';
 import '../payments/hub.dart';
 import 'own_transfer.dart';
 
@@ -62,6 +63,7 @@ Future<void> paymentFlow(
   final p = payment!;
   final decision = await showDialog<bool>(
     context: context,
+    animationStyle: finModalMotion(context),
     builder: (c) => AlertDialog(
       scrollable: true,
       title: const Text('Review simulation'),
@@ -102,6 +104,7 @@ Future<void> paymentFlow(
   if (context.mounted) {
     await showDialog<void>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (c) => AlertDialog(
         title: Text(result),
         content: Text(

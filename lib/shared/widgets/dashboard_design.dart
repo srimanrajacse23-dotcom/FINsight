@@ -1,3 +1,4 @@
+import 'fin_feedback.dart';
 import 'engraved_surface.dart';
 import 'fin_motion.dart';
 
@@ -44,6 +45,7 @@ class BrandHeader extends StatelessWidget {
             onReview ??
             () => showModalBottomSheet<void>(
               context: context,
+              sheetAnimationStyle: finModalMotion(context),
               showDragHandle: true,
               useSafeArea: true,
               builder: (context) => ListView(

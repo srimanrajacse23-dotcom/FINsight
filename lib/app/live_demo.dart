@@ -1,3 +1,4 @@
+import '../shared/widgets/fin_feedback.dart';
 import 'router.dart';
 
 import 'package:flutter/material.dart';
@@ -83,6 +84,7 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                 if (nav == null) return;
                 showDialog<void>(
                   context: nav.context,
+                  animationStyle: finModalMotion(nav.context),
                   builder: (ctx) => AlertDialog(
                     scrollable: true,
                     title: const Text('Shared demo'),

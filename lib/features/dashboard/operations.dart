@@ -1,3 +1,6 @@
+import '../../shared/widgets/fin_motion.dart';
+import '../../shared/widgets/fin_feedback.dart';
+
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -84,6 +87,7 @@ class _OfficeState extends ConsumerState<OfficeScreen> {
     final repo = ref.read(operationsRepository(p));
     final saved = await showDialog<bool>(
       context: context,
+      animationStyle: finModalMotion(context),
       barrierDismissible: false,
       builder: (c) => StatefulBuilder(
         builder: (c, change) {
@@ -256,108 +260,116 @@ class _OfficeState extends ConsumerState<OfficeScreen> {
                           ].join(' ').toLowerCase().contains(query),
                     )
                     .toList();
-                return ListView.separated(
-                  key: ValueKey(current),
-                  padding: const EdgeInsets.all(16),
-                  itemCount: cards.length + 1,
-                  separatorBuilder: (_, _) => const SizedBox(height: 14),
-                  itemBuilder: (context, i) {
-                    if (i == 0) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 14,
-                        children: [
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final s in sections)
-                                ChoiceChip(
-                                  label: Text(s),
-                                  selected: current == s,
-                                  onSelected: (_) => setState(() {
-                                    tab = s;
-                                    query = '';
-                                    search.clear();
-                                  }),
-                                ),
-                            ],
-                          ),
-                          TextField(
-                            controller: search,
-                            onChanged: (v) =>
-                                setState(() => query = v.toLowerCase().trim()),
-                            decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.search),
-                              hintText: 'Search $current',
-                              suffixIcon: canPrint && cards.isNotEmpty
-                                  ? IconButton(
-                                      tooltip: 'Print filtered report',
-                                      icon: const Icon(Icons.print_outlined),
-                                      onPressed: () =>
-                                          printSheet('$current · ${o.today}', [
-                                            for (final c in cards) ...[
-                                              c.title,
-                                              ...c.lines,
-                                            ],
-                                          ]),
-                                    )
-                                  : null,
-                            ),
-                          ),
-                          if (cards.isEmpty) const Text('No matching records.'),
-                        ],
-                      );
-                    }
-                    final card = cards[i - 1];
-                    return FinsightSectionCard(
-                      title: card.title,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 8,
-                        children: [
-                          if (card.lines.length > 8)
-                            ExpansionTile(
-                              tilePadding: EdgeInsets.zero,
-                              title: Text('${card.lines.length} records'),
-                              children: [
-                                for (final line in card.lines)
-                                  ListTile(title: Text(line)),
-                              ],
-                            )
-                          else
-                            for (final line in card.lines) Text(line),
-                          if (canPrint &&
-                              card.title.startsWith('Pay ') &&
-                              card.lines.firstOrNull == 'Approved' &&
-                              card.lines.any(
-                                (line) => line.startsWith('Base '),
-                              ))
-                            TextButton.icon(
-                              onPressed: () =>
-                                  printSheet('Payslip · ${card.title}', [
-                                    ...card.lines,
-                                    'Approved payroll calculation · check settlement separately',
-                                  ]),
-                              icon: const Icon(Icons.print),
-                              label: const Text('Print payslip'),
-                            ),
-                          if (card.actions.isNotEmpty)
+                return FinReveal(
+                  destination: current,
+                  distance: 6,
+                  child: ListView.separated(
+                    key: ValueKey(current),
+                    padding: const EdgeInsets.all(16),
+                    itemCount: cards.length + 1,
+                    separatorBuilder: (_, _) => const SizedBox(height: 14),
+                    itemBuilder: (context, i) {
+                      if (i == 0) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 14,
+                          children: [
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                for (final a in card.actions)
-                                  FilledButton.tonal(
-                                    onPressed: () => edit(o, card, a),
-                                    child: Text(a.title),
+                                for (final s in sections)
+                                  ChoiceChip(
+                                    label: Text(s),
+                                    selected: current == s,
+                                    onSelected: (_) => setState(() {
+                                      tab = s;
+                                      query = '';
+                                      search.clear();
+                                    }),
                                   ),
                               ],
                             ),
-                        ],
-                      ),
-                    );
-                  },
+                            TextField(
+                              controller: search,
+                              onChanged: (v) => setState(
+                                () => query = v.toLowerCase().trim(),
+                              ),
+                              decoration: InputDecoration(
+                                prefixIcon: const Icon(Icons.search),
+                                hintText: 'Search $current',
+                                suffixIcon: canPrint && cards.isNotEmpty
+                                    ? IconButton(
+                                        tooltip: 'Print filtered report',
+                                        icon: const Icon(Icons.print_outlined),
+                                        onPressed: () => printSheet(
+                                          '$current · ${o.today}',
+                                          [
+                                            for (final c in cards) ...[
+                                              c.title,
+                                              ...c.lines,
+                                            ],
+                                          ],
+                                        ),
+                                      )
+                                    : null,
+                              ),
+                            ),
+                            if (cards.isEmpty)
+                              const Text('No matching records.'),
+                          ],
+                        );
+                      }
+                      final card = cards[i - 1];
+                      return FinsightSectionCard(
+                        title: card.title,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 8,
+                          children: [
+                            if (card.lines.length > 8)
+                              ExpansionTile(
+                                tilePadding: EdgeInsets.zero,
+                                title: Text('${card.lines.length} records'),
+                                children: [
+                                  for (final line in card.lines)
+                                    ListTile(title: Text(line)),
+                                ],
+                              )
+                            else
+                              for (final line in card.lines) Text(line),
+                            if (canPrint &&
+                                card.title.startsWith('Pay ') &&
+                                card.lines.firstOrNull == 'Approved' &&
+                                card.lines.any(
+                                  (line) => line.startsWith('Base '),
+                                ))
+                              TextButton.icon(
+                                onPressed: () =>
+                                    printSheet('Payslip · ${card.title}', [
+                                      ...card.lines,
+                                      'Approved payroll calculation · check settlement separately',
+                                    ]),
+                                icon: const Icon(Icons.print),
+                                label: const Text('Print payslip'),
+                              ),
+                            if (card.actions.isNotEmpty)
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final a in card.actions)
+                                    FilledButton.tonal(
+                                      onPressed: () => edit(o, card, a),
+                                      child: Text(a.title),
+                                    ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 );
               },
             ),

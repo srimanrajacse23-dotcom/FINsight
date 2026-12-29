@@ -1,3 +1,5 @@
+import '../shared/widgets/fin_feedback.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -83,6 +85,7 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
   Future<void> export(bool demo) async {
     final yes = await showDialog<bool>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (ctx) => AlertDialog(
         scrollable: true,
         title: const Text('Export financial records?'),
@@ -129,6 +132,7 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
     String input = '';
     final result = await showDialog<String>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (ctx) => AlertDialog(
         scrollable: true,
         title: const Text('Screen cover PIN'),
@@ -184,6 +188,7 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
     String pace = 'Balanced', trend = 'Seasonal';
     final yes = await showDialog<bool>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (ctx) => AlertDialog(
         title: Text(
           reset
@@ -499,6 +504,7 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                           ? null
                           : () => showDialog<void>(
                               context: context,
+                              animationStyle: finModalMotion(context),
                               builder: (_) => const EraseDialog(),
                             ),
                       icon: const Icon(Icons.delete_outline),

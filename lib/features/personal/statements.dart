@@ -1,3 +1,5 @@
+import '../../shared/widgets/fin_feedback.dart';
+
 import 'dart:convert';
 
 import 'package:file_selector/file_selector.dart';
@@ -49,6 +51,7 @@ class _ExportState extends ConsumerState<ExportButton> {
       final summary = totals(rows);
       await showDialog<void>(
         context: context,
+        animationStyle: finModalMotion(context),
         builder: (ctx) => AlertDialog(
           scrollable: true,
           title: const Text('Export personal report'),
@@ -161,6 +164,7 @@ class _ImportState extends ConsumerState<ImportButton> {
       List<ImportLine>? lines;
       await showDialog<void>(
         context: context,
+        animationStyle: finModalMotion(context),
         barrierDismissible: false,
         builder: (dialog) => StatefulBuilder(
           builder: (context, set) {

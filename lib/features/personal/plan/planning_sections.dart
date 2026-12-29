@@ -1,3 +1,4 @@
+import '../../../shared/widgets/fin_feedback.dart';
 import '../../planner/register.dart';
 import '../../planner/policies.dart';
 import '../../planner/calendar.dart';
@@ -90,7 +91,7 @@ class PlanningSections extends StatelessWidget {
                 Text(
                   '${e.key} · ${formatRupees(e.value.spent)} of ${formatRupees(e.value.monthlyBudget)}',
                 ),
-                LinearProgressIndicator(
+                FinMeter(
                   value: e.value.usedFraction,
                   minHeight: 8,
                   borderRadius: BorderRadius.circular(8),
@@ -243,7 +244,7 @@ class PlanningSections extends StatelessWidget {
               '${g.name} · ${g.archived ? 'Archived' : localDate(g.deadline)}',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            LinearProgressIndicator(value: g.progress, semanticsLabel: g.name),
+            FinMeter(value: g.progress, semanticsLabel: g.name),
             Text('${formatRupees(g.saved)} of ${formatRupees(g.target)}'),
             if (!g.archived && g.remaining.minor > 0)
               Text(
@@ -363,6 +364,7 @@ class PlanningSections extends StatelessWidget {
               TextButton(
                 onPressed: () => showDialog<void>(
                   context: context,
+                  animationStyle: finModalMotion(context),
                   builder: (_) => _DocumentDialog(p.documentId!),
                 ),
                 child: const Text('View attachment'),
@@ -371,6 +373,7 @@ class PlanningSections extends StatelessWidget {
               TextButton(
                 onPressed: () => showDialog<void>(
                   context: context,
+                  animationStyle: finModalMotion(context),
                   builder: (c) => AlertDialog(
                     title: const Text('Policy image'),
                     content: SizedBox(

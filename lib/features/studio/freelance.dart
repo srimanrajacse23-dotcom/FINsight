@@ -81,7 +81,7 @@ extension _FreelancePanels on _StudioState {
           card('Income · ${b.today.substring(0, 7)}', [
             metric('This month', monthly),
             if (target > 0) ...[
-              LinearProgressIndicator(
+              FinMeter(
                 value: min(1.0, monthly / target),
                 semanticsLabel: 'Monthly target progress',
               ),

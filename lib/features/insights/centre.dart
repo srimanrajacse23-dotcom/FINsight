@@ -1,3 +1,4 @@
+import '../../shared/widgets/fin_motion.dart';
 import 'work_coach.dart';
 
 import 'package:flutter/material.dart';
@@ -92,69 +93,73 @@ class _CentreState extends ConsumerState<MoneyCentre> {
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
-              child: ListView(
-                controller: controller,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final item in CentrePage.values)
-                        ChoiceChip(
-                          showCheckmark: false,
-                          selectedColor: AppColors.forest,
-                          avatar: Badge(
-                            isLabelVisible:
-                                item == CentrePage.alerts && unread > 0,
-                            child: Icon(
-                              item.icon,
-                              size: 18,
-                              color: item == section
-                                  ? Colors.white
-                                  : AppColors.forest,
+              child: FinReveal(
+                destination: section,
+                distance: 6,
+                child: ListView(
+                  controller: controller,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final item in CentrePage.values)
+                          ChoiceChip(
+                            showCheckmark: false,
+                            selectedColor: AppColors.forest,
+                            avatar: Badge(
+                              isLabelVisible:
+                                  item == CentrePage.alerts && unread > 0,
+                              child: Icon(
+                                item.icon,
+                                size: 18,
+                                color: item == section
+                                    ? Colors.white
+                                    : AppColors.forest,
+                              ),
                             ),
-                          ),
-                          label: Text(
-                            item.label,
-                            style: TextStyle(
-                              color: item == section
-                                  ? Colors.white
-                                  : AppColors.forest,
+                            label: Text(
+                              item.label,
+                              style: TextStyle(
+                                color: item == section
+                                    ? Colors.white
+                                    : AppColors.forest,
+                              ),
                             ),
+                            selected: section == item,
+                            onSelected: (_) {
+                              controller.jumpTo(0);
+                              setState(() => section = item);
+                            },
                           ),
-                          selected: section == item,
-                          onSelected: (_) {
-                            controller.jumpTo(0);
-                            setState(() => section = item);
-                          },
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  if (section == CentrePage.search)
-                    _Search(profile)
-                  else if (section == CentrePage.vault)
-                    VaultPanel(profile)
-                  else
-                    overview.when(
-                      skipLoadingOnRefresh: false,
-                      loading: () => const LinearProgressIndicator(),
-                      error: (_, _) => TextButton(
-                        onPressed: () => ref.invalidate(provider),
-                        child: const Text(
-                          'Could not load this profile · Retry',
-                        ),
-                      ),
-                      data: (data) => switch (section) {
-                        CentrePage.calendar => _Agenda(data),
-                        CentrePage.alerts => _Alerts(profile, data.alerts),
-                        CentrePage.reports => ReportsPanel(data.report),
-                        CentrePage.coach => _Coach(profile, data.coach),
-                        _ => const SizedBox.shrink(),
-                      },
+                      ],
                     ),
-                ],
+                    const SizedBox(height: 16),
+                    if (section == CentrePage.search)
+                      _Search(profile)
+                    else if (section == CentrePage.vault)
+                      VaultPanel(profile)
+                    else
+                      overview.when(
+                        skipLoadingOnRefresh: false,
+                        loading: () => const LinearProgressIndicator(),
+                        error: (_, _) => TextButton(
+                          onPressed: () => ref.invalidate(provider),
+                          child: const Text(
+                            'Could not load this profile · Retry',
+                          ),
+                        ),
+                        data: (data) => switch (section) {
+                          CentrePage.calendar => _Agenda(data),
+                          CentrePage.alerts => _Alerts(profile, data.alerts),
+                          CentrePage.reports => ReportsPanel(data.report),
+                          CentrePage.coach => _Coach(profile, data.coach),
+                          _ => const SizedBox.shrink(),
+                        },
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

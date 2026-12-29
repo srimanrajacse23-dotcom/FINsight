@@ -1,3 +1,5 @@
+import '../../../shared/widgets/fin_feedback.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
@@ -95,7 +97,7 @@ class BudgetProgressCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: LinearProgressIndicator(
+            child: FinMeter(
               value: progress,
               minHeight: 9,
               backgroundColor: AppColors.mint,

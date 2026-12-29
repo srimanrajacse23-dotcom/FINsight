@@ -1,3 +1,5 @@
+import 'package:finsight/app/theme/app_theme.dart';
+import 'package:finsight/shared/widgets/fin_feedback.dart';
 import 'package:finsight/shared/navigation/mobile_controls.dart';
 import 'package:finsight/features/dashboard/work_trend.dart';
 import 'package:finsight/finance/domain/profile.dart';
@@ -8,6 +10,74 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers/finsight_test_utils.dart';
 
 void main() {
+  testWidgets('iOS detail pages retain interactive edge navigation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(body: Text('Overview')),
+      ),
+    );
+    Navigator.of(tester.element(find.text('Overview'))).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(appBar: AppBar(title: const Text('Details'))),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Details'), findsOneWidget);
+    await tester.dragFrom(const Offset(2, 250), const Offset(680, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Overview'), findsOneWidget);
+    expect(find.text('Details'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets(
+    'Animated meter announces the final value immediately and respects reduced motion',
+    (tester) async {
+      Widget host(double ratio, bool reduced) => MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: reduced),
+          child: Scaffold(
+            body: FinMeter(value: ratio, semanticsLabel: 'Budget'),
+          ),
+        ),
+      );
+      await tester.pumpWidget(host(.8, false));
+      LinearProgressIndicator meter() =>
+          tester.widget(find.byType(LinearProgressIndicator));
+      expect(meter().semanticsValue, '80%');
+      await tester.pump(const Duration(milliseconds: 90));
+      expect(meter().value, inExclusiveRange(0, .8));
+      await tester.pumpWidget(host(.5, true));
+      expect(meter().value, .5);
+      expect(meter().semanticsLabel, 'Budget');
+    },
+  );
+  testWidgets(
+    'Large text keeps exact workspace totals visible on a narrow screen',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: const SizedBox(
+                width: 280,
+                child: FinMetric('Outstanding invoices', '₹12,34,567.89'),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getTopLeft(find.text('₹12,34,567.89')).dy,
+        greaterThan(tester.getTopLeft(find.text('Outstanding invoices')).dy),
+      );
+    },
+  );
+
   testWidgets('iOS uses drag dismissal and leaves the home indicator clear', (
     tester,
   ) async {

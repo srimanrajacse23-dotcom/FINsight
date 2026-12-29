@@ -1,3 +1,5 @@
+import '../../shared/widgets/fin_motion.dart';
+import '../../shared/widgets/fin_feedback.dart';
 import '../dashboard/operations.dart';
 import '../../finance/state/centre.dart';
 
@@ -105,50 +107,55 @@ class _Workspace extends ConsumerState<BusinessWorkspace> {
                             document(d),
                       ],
                     };
-                    return ListView.separated(
-                      key: ValueKey(tab),
-                      padding: const EdgeInsets.all(16),
-                      itemCount: items.length + 1,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (_, i) => i > 0
-                          ? items[i - 1]
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                actions([
-                                  for (final t in [
-                                    'Overview',
-                                    'People',
-                                    'Invoices',
-                                    'Statements',
-                                    'Journal',
-                                  ])
-                                    ChoiceChip(
-                                      label: Text(t),
-                                      selected: t == tab,
-                                      onSelected: (_) => setState(() {
-                                        if (t != tab) query = '';
-                                        tab = t;
-                                      }),
+                    return FinReveal(
+                      destination: tab,
+                      distance: 6,
+                      child: ListView.separated(
+                        key: ValueKey(tab),
+                        padding: const EdgeInsets.all(16),
+                        itemCount: items.length + 1,
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
+                        itemBuilder: (_, i) => i > 0
+                            ? items[i - 1]
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  actions([
+                                    for (final t in [
+                                      'Overview',
+                                      'People',
+                                      'Invoices',
+                                      'Statements',
+                                      'Journal',
+                                    ])
+                                      ChoiceChip(
+                                        label: Text(t),
+                                        selected: t == tab,
+                                        onSelected: (_) => setState(() {
+                                          if (t != tab) query = '';
+                                          tab = t;
+                                        }),
+                                      ),
+                                  ]),
+                                  if (['People', 'Invoices'].contains(tab))
+                                    TextFormField(
+                                      initialValue: query,
+                                      key: ValueKey(tab),
+                                      decoration: InputDecoration(
+                                        prefixIcon: const Icon(Icons.search),
+                                        hintText: 'Search ${tab.toLowerCase()}',
+                                      ),
+                                      onChanged: (s) => setState(
+                                        () => query = s.toLowerCase(),
+                                      ),
                                     ),
-                                ]),
-                                if (['People', 'Invoices'].contains(tab))
-                                  TextFormField(
-                                    initialValue: query,
-                                    key: ValueKey(tab),
-                                    decoration: InputDecoration(
-                                      prefixIcon: const Icon(Icons.search),
-                                      hintText: 'Search ${tab.toLowerCase()}',
-                                    ),
-                                    onChanged: (s) =>
-                                        setState(() => query = s.toLowerCase()),
-                                  ),
-                                if (items.isEmpty ||
-                                    items.length == 1 &&
-                                        ['People', 'Invoices'].contains(tab))
-                                  const Text('No matching records yet.'),
-                              ],
-                            ),
+                                  if (items.isEmpty ||
+                                      items.length == 1 &&
+                                          ['People', 'Invoices'].contains(tab))
+                                    const Text('No matching records yet.'),
+                                ],
+                              ),
+                      ),
                     );
                   },
                 ),
@@ -171,17 +178,8 @@ class _Workspace extends ConsumerState<BusinessWorkspace> {
       children: items,
     ),
   );
-  Widget metric(String label, int value) => Row(
-    children: [
-      Expanded(child: Text(label)),
-      Flexible(
-        child: Text(
-          workMoney(value),
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-      ),
-    ],
-  );
+  Widget metric(String label, int amount) =>
+      FinMetric(label, workMoney(amount));
   List<Widget> overview() {
     final b = books;
     final lateDocs = b.documents.where(b.overdue);
@@ -473,6 +471,7 @@ class _Workspace extends ConsumerState<BusinessWorkspace> {
       if (!mounted) return;
       await showDialog<void>(
         context: context,
+        animationStyle: finModalMotion(context),
         builder: (context) => AlertDialog(
           title: Text('${d.number} · ${workMoney(d.remaining)}'),
           content: SingleChildScrollView(
@@ -550,6 +549,7 @@ class _Workspace extends ConsumerState<BusinessWorkspace> {
     }[kind]!;
     final saved = await showDialog<bool>(
       context: context,
+      animationStyle: finModalMotion(context),
       barrierDismissible: false,
       builder: (context) => StatefulBuilder(
         builder: (context, update) {

@@ -1,3 +1,5 @@
+import '../../shared/widgets/fin_feedback.dart';
+
 import 'package:flutter/material.dart';
 
 import 'statements.dart';
@@ -27,6 +29,7 @@ class _HistoryState extends ConsumerState<ReportHistory> {
         : 'the snapshot for $day';
     final confirmed = await showDialog<bool>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (context) => AlertDialog(
         title: const Text('Delete saved history?'),
         content: Text(

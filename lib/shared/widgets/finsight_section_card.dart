@@ -39,7 +39,12 @@ class FinsightSectionCard extends StatelessWidget {
           if (title != null) ...[
             Row(
               children: [
-                Expanded(child: Text(title!, style: AppTypography.title)),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(title!, style: AppTypography.title),
+                  ),
+                ),
                 ?trailing,
               ],
             ),

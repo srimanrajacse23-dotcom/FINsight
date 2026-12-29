@@ -1,3 +1,5 @@
+import '../../shared/widgets/fin_feedback.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,6 +25,7 @@ Future<bool> openTransaction(
 }) async {
   final message = await showDialog<String>(
     context: context,
+    animationStyle: finModalMotion(context),
     barrierDismissible: false,
     builder: (_) => _TransactionDialog(type, record, snapshot, receipt),
   );
@@ -124,6 +127,7 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
     if (!mounted || !duplicate) return !duplicate;
     return await showDialog<bool>(
           context: context,
+          animationStyle: finModalMotion(context),
           builder: (c) => AlertDialog(
             scrollable: true,
             title: const Text('Possible duplicate'),
@@ -152,6 +156,7 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
     if (reverse) {
       final confirmed = await showDialog<bool>(
         context: context,
+        animationStyle: finModalMotion(context),
         builder: (context) => AlertDialog(
           scrollable: true,
           title: const Text('Reverse transaction?'),

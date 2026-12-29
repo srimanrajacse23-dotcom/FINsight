@@ -1,3 +1,5 @@
+import '../../shared/widgets/dashboard_design.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -134,19 +136,21 @@ class _CoachState extends ConsumerState<WorkCoach> {
                   child: const Text('Could not update. Refresh figures'),
                 ),
               if (d != null) ...[
-                FinsightSectionCard(
-                  title: 'Health · ${d.month}',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 8,
-                    children: [
-                      Text(
-                        'Net flow · ${workMoney(d.income - d.expenses)}',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      Text(d.health),
-                    ],
+                DashboardBanner(
+                  'Health · ${d.month}',
+                  'Net flow · ${workMoney(d.income - d.expenses)}',
+                  art: const Padding(
+                    padding: EdgeInsets.only(right: 18),
+                    child: Icon(
+                      Icons.insights_rounded,
+                      color: Colors.white,
+                      size: 32,
+                    ),
                   ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+                  child: Text(d.health),
                 ),
                 const SizedBox(height: 12),
                 FinsightSectionCard(

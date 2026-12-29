@@ -1,3 +1,6 @@
+import '../../shared/widgets/fin_motion.dart';
+import '../../shared/widgets/fin_feedback.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -191,167 +194,172 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
       ],
     ),
     body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 780),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 14,
-              children: [
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.query_stats),
-                  label: const Text('Forecast accuracy'),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const AccuracyScreen(),
-                    ),
-                  ),
-                ),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.history),
-                  label: const Text('Forecast & score history'),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ReportHistory(),
-                    ),
-                  ),
-                ),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final key in [
-                      'week',
-                      'month',
-                      'quarter',
-                      'year',
-                      'custom',
-                    ])
-                      ChoiceChip(
-                        showCheckmark: false,
-                        label: Text(key[0].toUpperCase() + key.substring(1)),
-                        selected: filter.startsWith(key),
-                        onSelected: (_) => select(key),
+      child: FinReveal(
+        destination: filter,
+        distance: 6,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 780),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 14,
+                children: [
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.query_stats),
+                    label: const Text('Forecast accuracy'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AccuracyScreen(),
                       ),
-                  ],
-                ),
-                ReportView(
-                  (r) => Column(
-                    key: ValueKey(filter),
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 14,
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.history),
+                    label: const Text('Forecast & score history'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ReportHistory(),
+                      ),
+                    ),
+                  ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
                     children: [
-                      DashboardBanner(
-                        'Net cash flow · ${r.net}',
-                        '${r.range}\n${r.summary}',
-                      ),
-                      if (r.empty)
-                        const Text(
-                          'No posted income or spending for this period.',
+                      for (final key in [
+                        'week',
+                        'month',
+                        'quarter',
+                        'year',
+                        'custom',
+                      ])
+                        ChoiceChip(
+                          showCheckmark: false,
+                          label: Text(key[0].toUpperCase() + key.substring(1)),
+                          selected: filter.startsWith(key),
+                          onSelected: (_) => select(key),
                         ),
-                      if (!r.empty)
-                        FilledButton.tonalIcon(
-                          icon: const Icon(Icons.receipt_long_outlined),
-                          label: const Text('View transactions'),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => ReportHistory(report: r),
+                    ],
+                  ),
+                  ReportView(
+                    (r) => Column(
+                      key: ValueKey(filter),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 14,
+                      children: [
+                        DashboardBanner(
+                          'Net cash flow · ${r.net}',
+                          '${r.range}\n${r.summary}',
+                        ),
+                        if (r.empty)
+                          const Text(
+                            'No posted income or spending for this period.',
+                          ),
+                        if (!r.empty)
+                          FilledButton.tonalIcon(
+                            icon: const Icon(Icons.receipt_long_outlined),
+                            label: const Text('View transactions'),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ReportHistory(report: r),
+                              ),
                             ),
                           ),
+                        if (!r.empty) ExportButton(r),
+                        Text(r.prior, style: AppTypography.caption),
+                        Bars(
+                          'Income vs expenses',
+                          r.series['Income vs expenses']!,
                         ),
-                      if (!r.empty) ExportButton(r),
-                      Text(r.prior, style: AppTypography.caption),
-                      Bars(
-                        'Income vs expenses',
-                        r.series['Income vs expenses']!,
-                      ),
-                      if (r.distribution.isNotEmpty)
-                        FinsightSectionCard(
-                          title: 'Spending distribution',
-                          child: Column(
-                            spacing: 14,
-                            children: [
-                              CategoryChart(
-                                r.distribution,
-                                open: (category) => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => ReportHistory(
-                                      report: r,
-                                      initialCategory: category,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Text(r.extremes),
-                            ],
-                          ),
-                        ),
-                      for (final label in [
-                        'Categories',
-                        'Merchants',
-                        'Monthly cash flow',
-                        'Daily spending',
-                        'Largest purchases',
-                        'Average spending',
-                        'Spending mix',
-                      ])
-                        if (r.series[label]!.isNotEmpty)
-                          Bars(label, r.series[label]!, key: ValueKey(label)),
-                      if (r.allocation.isNotEmpty)
-                        Metrics('Budget utilisation', r.allocation),
-                      if (filter == 'month') ...[
-                        Health(r),
-                        Metrics(
-                          'Month-end forecast',
-                          r.forecast,
-                          note: r.method,
-                        ),
-                        const Text(
-                          'Insights & next steps',
-                          style: AppTypography.title,
-                        ),
-                        if (r.findings.isEmpty)
-                          const Text(
-                            'No new insights with the available evidence.',
-                          ),
-                        for (final i in r.findings)
+                        if (r.distribution.isNotEmpty)
                           FinsightSectionCard(
-                            title: i.title,
+                            title: 'Spending distribution',
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: 8,
+                              spacing: 14,
                               children: [
-                                Text(
-                                  '${i.level.toUpperCase()} · ${i.context}',
-                                  style: AppTypography.caption,
+                                CategoryChart(
+                                  r.distribution,
+                                  open: (category) =>
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => ReportHistory(
+                                            report: r,
+                                            initialCategory: category,
+                                          ),
+                                        ),
+                                      ),
                                 ),
-                                Text(i.text),
-                                Text(i.action, style: AppTypography.subtitle),
-                                Wrap(
-                                  children: [
-                                    TextButton(
-                                      onPressed: i.saved
-                                          ? null
-                                          : () => mark(i, 'save'),
-                                      child: Text(i.saved ? 'Saved' : 'Save'),
-                                    ),
-                                    TextButton(
-                                      onPressed: () => mark(i, 'dismiss'),
-                                      child: const Text('Dismiss'),
-                                    ),
-                                  ],
-                                ),
+                                Text(r.extremes),
                               ],
                             ),
                           ),
+                        for (final label in [
+                          'Categories',
+                          'Merchants',
+                          'Monthly cash flow',
+                          'Daily spending',
+                          'Largest purchases',
+                          'Average spending',
+                          'Spending mix',
+                        ])
+                          if (r.series[label]!.isNotEmpty)
+                            Bars(label, r.series[label]!, key: ValueKey(label)),
+                        if (r.allocation.isNotEmpty)
+                          Metrics('Budget utilisation', r.allocation),
+                        if (filter == 'month') ...[
+                          Health(r),
+                          Metrics(
+                            'Month-end forecast',
+                            r.forecast,
+                            note: r.method,
+                          ),
+                          const Text(
+                            'Insights & next steps',
+                            style: AppTypography.title,
+                          ),
+                          if (r.findings.isEmpty)
+                            const Text(
+                              'No new insights with the available evidence.',
+                            ),
+                          for (final i in r.findings)
+                            FinsightSectionCard(
+                              title: i.title,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: 8,
+                                children: [
+                                  Text(
+                                    '${i.level.toUpperCase()} · ${i.context}',
+                                    style: AppTypography.caption,
+                                  ),
+                                  Text(i.text),
+                                  Text(i.action, style: AppTypography.subtitle),
+                                  Wrap(
+                                    children: [
+                                      TextButton(
+                                        onPressed: i.saved
+                                            ? null
+                                            : () => mark(i, 'save'),
+                                        child: Text(i.saved ? 'Saved' : 'Save'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => mark(i, 'dismiss'),
+                                        child: const Text('Dismiss'),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
                       ],
-                    ],
+                    ),
+                    filter: filter,
                   ),
-                  filter: filter,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -421,7 +429,7 @@ class _BarsState extends State<Bars> {
                     Text(rupees(row.amount), style: AppTypography.subtitle),
                   ],
                 ),
-                LinearProgressIndicator(
+                FinMeter(
                   semanticsLabel: "${row.label} relative to largest magnitude",
                   value: row.amount.abs() / peak,
                   color: row.amount < 0
@@ -584,7 +592,7 @@ class ForecastComparison extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('$label · ${rupees(n)}'),
-        LinearProgressIndicator(
+        FinMeter(
           semanticsLabel: label,
           value: n.abs() / peak,
           color: color,

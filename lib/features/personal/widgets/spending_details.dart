@@ -1,3 +1,5 @@
+import '../../../shared/widgets/fin_feedback.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -21,6 +23,7 @@ void spendingDetails(BuildContext context, FinancialSnapshot data) {
       data.period.active && data.budget.remaining.minor < free.minor;
   showModalBottomSheet<void>(
     context: context,
+    sheetAnimationStyle: finModalMotion(context),
     useSafeArea: true,
     isScrollControlled: true,
     showDragHandle: true,
@@ -103,6 +106,7 @@ bool hasReviews(FinancialSnapshot data) {
 void reviewAlerts(BuildContext context, FinancialSnapshot data) {
   showModalBottomSheet<void>(
     context: context,
+    sheetAnimationStyle: finModalMotion(context),
     useSafeArea: true,
     showDragHandle: true,
     builder: (sheet) {

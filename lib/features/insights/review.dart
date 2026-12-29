@@ -1,3 +1,5 @@
+import '../../shared/widgets/fin_feedback.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -416,6 +418,7 @@ class _Board extends ConsumerState<ReviewBoard> {
     ];
     await showDialog<void>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (ctx) => AlertDialog(
         scrollable: true,
         title: Text(title),
@@ -493,7 +496,7 @@ class _Board extends ConsumerState<ReviewBoard> {
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
                   : const Duration(milliseconds: 350),
-              builder: (_, x, _) => LinearProgressIndicator(
+              builder: (_, x, _) => FinMeter(
                 value: x,
                 color: row.$1 == 'Out' || row.$2 < 0
                     ? Colors.deepOrange
@@ -614,6 +617,7 @@ class _Board extends ConsumerState<ReviewBoard> {
                 InkWell(
                   onTap: () => showDialog<void>(
                     context: context,
+                    animationStyle: finModalMotion(context),
                     builder: (ctx) => AlertDialog(
                       title: Text(d),
                       content: Text(

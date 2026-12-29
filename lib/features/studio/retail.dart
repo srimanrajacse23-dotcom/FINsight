@@ -166,9 +166,7 @@ extension _RetailPanels on _StudioState {
             metric('This month · net', b.months.first),
             if (b.n('target') > 0) ...[
               metric('Monthly target', b.n('target')),
-              LinearProgressIndicator(
-                value: (b.months.first / b.n('target')).clamp(0.0, 1.0),
-              ),
+              FinMeter(value: (b.months.first / b.n('target')).clamp(0.0, 1.0)),
             ],
             actions([
               button('New sale', () => form('bill')),

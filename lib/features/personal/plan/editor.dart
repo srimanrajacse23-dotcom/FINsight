@@ -1,3 +1,5 @@
+import '../../../shared/widgets/fin_feedback.dart';
+
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
@@ -126,6 +128,7 @@ class Fields {
           if (context.mounted) {
             await showDialog<void>(
               context: context,
+              animationStyle: finModalMotion(context),
               builder: (c) => AlertDialog(
                 content: Text(
                   product
@@ -163,6 +166,7 @@ Future<bool> editRecord(
   String? error;
   final saved = await showDialog<bool>(
     context: context,
+    animationStyle: finModalMotion(context),
     barrierDismissible: false,
     builder: (ctx) => Consumer(
       builder: (context, ref, _) => StatefulBuilder(

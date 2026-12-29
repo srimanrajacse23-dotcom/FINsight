@@ -2,6 +2,14 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Shared interaction and accessibility pass
+
+The app theme now applies page transitions, button press feedback, navigation controls, form styling, tabs, switches, cards and calendar styling across profiles. The native Apple transition remains in place during normal motion. With reduced motion enabled, routes render directly. The back button remains available. All 36 existing dialog calls and the three additional dashboard and spending sheets use shared motion preferences. The profile sheet keeps its existing accessible timing.
+
+Twelve determinate progress bars now animate independently of their numeric labels. Workspaces, operations, accounts, reports and Money Centre use short transitions on selection changes. Business, Freelancer and Merchant metrics wrap long values. Section headings have accessibility semantics. No backend, authentication or financial logic changed.
+
+Flutter analysis and 184 tests passed, including an iOS edge gesture, enlarged totals and reduced-motion progress. Standard backend lint, migration drift checks and 87 backend tests passed with the existing Starlette deprecation warning. Connected and shared demo web releases built. Chrome release checks opened all five destinations per profile, reconciled review totals and verified archive pagination, refresh and logout. A separate shared demo Chrome window captured 12 distinct views per profile, including all six Money Centre sections and settings. Browser coverage uses synthetic data. Native device haptics, frame timing and exhaustive feature permutations remain unverified.
+
 ## Mobile interaction refinement
 
 The mobile dashboard uses a safe-area-aware dock with a moving selection highlight. Profile switching on connected phones opens a dismissible sheet with an active checkmark. Desktop keeps the popup. Tab and profile changes request selection haptics on supported devices. Payments give the QR scanner visual priority. On iOS scroll views default to keyboard dismissal on drag. No changes to payment logic or stored records.

@@ -1,3 +1,5 @@
+import '../../shared/widgets/fin_feedback.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -130,6 +132,7 @@ Future<void> compareStatement(BuildContext context, String account) async {
   bool loading = false;
   await showDialog<void>(
     context: context,
+    animationStyle: finModalMotion(context),
     builder: (dialog) => StatefulBuilder(
       builder: (context, set) => AlertDialog(
         scrollable: true,

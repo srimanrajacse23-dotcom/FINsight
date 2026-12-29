@@ -1,3 +1,5 @@
+import '../../shared/widgets/fin_feedback.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -89,7 +91,7 @@ class WorkBalance extends StatelessWidget {
                 book.goalStatus,
                 style: const TextStyle(fontSize: 13, color: Colors.white),
               ),
-              LinearProgressIndicator(
+              FinMeter(
                 value: (book.progress / goal).clamp(0.0, 1.0),
                 color: const Color(0xffc2f3cc),
                 backgroundColor: Colors.white24,

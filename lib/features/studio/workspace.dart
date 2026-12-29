@@ -1,3 +1,5 @@
+import '../../shared/widgets/fin_motion.dart';
+import '../../shared/widgets/fin_feedback.dart';
 import '../payments/scanner.dart';
 import '../dashboard/operations.dart';
 import '../../finance/state/centre.dart';
@@ -80,19 +82,8 @@ class _StudioState extends ConsumerState<StudioWorkspace> {
       Wrap(spacing: 8, runSpacing: 5, children: children);
   Widget button(String label, VoidCallback run) =>
       FilledButton.tonal(onPressed: run, child: Text(label));
-  Widget metric(String label, int paise) => Row(
-    children: [
-      Expanded(child: Text(label)),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Text(
-          workMoney(paise),
-          textAlign: TextAlign.end,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-      ),
-    ],
-  );
+  Widget metric(String label, int amount) =>
+      FinMetric(label, workMoney(amount));
   Widget historyTile(StudioRow h) {
     final parent =
         b.find('items', h.text('parent')) ?? b.find('docs', h.text('parent'));
@@ -159,56 +150,61 @@ class _StudioState extends ConsumerState<StudioWorkspace> {
                         : retail
                         ? retailPanels(tab)
                         : freelancePanels(tab);
-                    return ListView.separated(
-                      key: ValueKey(tab),
-                      padding: const EdgeInsets.all(16),
-                      itemCount: panels.length + 1,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (_, index) => index > 0
-                          ? panels[index - 1]
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: 10,
-                              children: [
-                                actions([
-                                  if (!retail) OfficeButton(profile),
-                                  for (final t in tabs)
-                                    ChoiceChip(
-                                      showCheckmark: false,
-                                      label: Text(t),
-                                      selected: tab == t,
-                                      onSelected: (_) => go(t),
+                    return FinReveal(
+                      destination: tab,
+                      distance: 6,
+                      child: ListView.separated(
+                        key: ValueKey(tab),
+                        padding: const EdgeInsets.all(16),
+                        itemCount: panels.length + 1,
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
+                        itemBuilder: (_, index) => index > 0
+                            ? panels[index - 1]
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: 10,
+                                children: [
+                                  actions([
+                                    if (!retail) OfficeButton(profile),
+                                    for (final t in tabs)
+                                      ChoiceChip(
+                                        showCheckmark: false,
+                                        label: Text(t),
+                                        selected: tab == t,
+                                        onSelected: (_) => go(t),
+                                      ),
+                                  ]),
+                                  if ([
+                                    'People',
+                                    'Products',
+                                    'Stock',
+                                    'Sales',
+                                    'Clients',
+                                    'Projects',
+                                    'Invoices',
+                                  ].contains(tab))
+                                    TextField(
+                                      controller: search,
+                                      onChanged: (s) => setState(
+                                        () => query = s.toLowerCase(),
+                                      ),
+                                      decoration: InputDecoration(
+                                        prefixIcon: const Icon(Icons.search),
+                                        hintText: 'Search ${tab.toLowerCase()}',
+                                        suffixIcon: query.isEmpty
+                                            ? null
+                                            : IconButton(
+                                                tooltip: 'Clear',
+                                                onPressed: () => go(tab),
+                                                icon: const Icon(Icons.clear),
+                                              ),
+                                      ),
                                     ),
-                                ]),
-                                if ([
-                                  'People',
-                                  'Products',
-                                  'Stock',
-                                  'Sales',
-                                  'Clients',
-                                  'Projects',
-                                  'Invoices',
-                                ].contains(tab))
-                                  TextField(
-                                    controller: search,
-                                    onChanged: (s) =>
-                                        setState(() => query = s.toLowerCase()),
-                                    decoration: InputDecoration(
-                                      prefixIcon: const Icon(Icons.search),
-                                      hintText: 'Search ${tab.toLowerCase()}',
-                                      suffixIcon: query.isEmpty
-                                          ? null
-                                          : IconButton(
-                                              tooltip: 'Clear',
-                                              onPressed: () => go(tab),
-                                              icon: const Icon(Icons.clear),
-                                            ),
-                                    ),
-                                  ),
-                                if (panels.isEmpty)
-                                  const Text('No matching records.'),
-                              ],
-                            ),
+                                  if (panels.isEmpty)
+                                    const Text('No matching records.'),
+                                ],
+                              ),
+                      ),
                     );
                   },
                 ),
@@ -356,6 +352,7 @@ class _StudioState extends ConsumerState<StudioWorkspace> {
       if (!mounted) return;
       await showDialog<void>(
         context: context,
+        animationStyle: finModalMotion(context),
         builder: (ctx) => AlertDialog(
           scrollable: true,
           title: Text('${doc.text("number")} · ${workMoney(doc.due)}'),

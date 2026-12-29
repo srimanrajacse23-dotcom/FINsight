@@ -1,3 +1,6 @@
+import '../../shared/widgets/fin_motion.dart';
+import '../../shared/widgets/fin_feedback.dart';
+
 import 'dart:convert';
 
 import 'package:file_selector/file_selector.dart';
@@ -142,6 +145,7 @@ class _FundsState extends ConsumerState<FundsScreen> {
     };
     final ok = await showDialog<bool>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (c) => StatefulBuilder(
         builder: (c, change) {
           final n = parseAmount(value)?.minor ?? 0;
@@ -407,158 +411,170 @@ class _FundsState extends ConsumerState<FundsScreen> {
                         children: children,
                       ),
                     );
-                return ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    if (busy && ModalRoute.isCurrentOf(context) == true)
-                      const LinearProgressIndicator(),
-                    card('Accounts · INR', [
-                      Text(
-                        'Total · ${workMoney(data.accounts.values.fold<int>(0, (a, b) => a + b))}',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final e in data.accounts.entries)
-                            ChoiceChip(
-                              label: Text('${e.key} · ${workMoney(e.value)}'),
-                              selected: account == e.key,
-                              onSelected: busy || rows.isNotEmpty
-                                  ? null
-                                  : (_) => setState(() {
-                                      account = e.key;
-                                      limit = 25;
-                                    }),
-                            ),
-                        ],
-                      ),
-                      const Text(
-                        'Existing and linked activity starts in Main. Classify entries below to assign another account.',
-                      ),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          if (rows.isEmpty)
-                            button('New account', () => edit(data, 'account')),
-                          if (data.accounts.length > 1)
-                            button('Transfer', () => edit(data, 'transfer')),
-                          button('Reconcile', () => edit(data, 'reconcile')),
-                          button('Income', () => edit(data, 'income')),
-                          button('Expense', () => edit(data, 'expense')),
-                          button('Scan receipt', () => file(data, false)),
-                          if (rows.isEmpty)
-                            button('Import CSV', () => file(data, true)),
-                        ],
-                      ),
-                      if (check != null)
+                return FinReveal(
+                  destination: account,
+                  distance: 6,
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      if (busy && ModalRoute.isCurrentOf(context) == true)
+                        const LinearProgressIndicator(),
+                      card('Accounts · INR', [
                         Text(
-                          'Last check · ${check.day} · Actual ${workMoney(check.counted)} · Difference ${workMoney(check.counted - check.expected)}',
+                          'Total · ${workMoney(data.accounts.values.fold<int>(0, (a, b) => a + b))}',
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
-                      const ExpansionTile(
-                        tilePadding: EdgeInsets.zero,
-                        title: Text('Receipt and CSV formats'),
-                        children: [
-                          Text(
-                            'PNG or JPEG up to 2 MB. CSV up to 100 rows and 128 KiB. Use income or expense, YYYY-MM-DD and INR. Copy this header',
-                          ),
-                          SelectableText(statementHeader),
-                        ],
-                      ),
-                    ]),
-                    if (rows.isNotEmpty)
-                      card('Statement review · $account', [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final e in data.accounts.entries)
+                              ChoiceChip(
+                                label: Text('${e.key} · ${workMoney(e.value)}'),
+                                selected: account == e.key,
+                                onSelected: busy || rows.isNotEmpty
+                                    ? null
+                                    : (_) => setState(() {
+                                        account = e.key;
+                                        limit = 25;
+                                      }),
+                              ),
+                          ],
+                        ),
                         const Text(
-                          'Review each row to match or post it. Close this preview before switching accounts.',
+                          'Existing and linked activity starts in Main. Classify entries below to assign another account.',
                         ),
-                        button(
-                          'Close preview',
-                          () async => setState(() => rows = []),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            if (rows.isEmpty)
+                              button(
+                                'New account',
+                                () => edit(data, 'account'),
+                              ),
+                            if (data.accounts.length > 1)
+                              button('Transfer', () => edit(data, 'transfer')),
+                            button('Reconcile', () => edit(data, 'reconcile')),
+                            button('Income', () => edit(data, 'income')),
+                            button('Expense', () => edit(data, 'expense')),
+                            button('Scan receipt', () => file(data, false)),
+                            if (rows.isEmpty)
+                              button('Import CSV', () => file(data, true)),
+                          ],
                         ),
-                        for (final r in rows)
+                        if (check != null)
+                          Text(
+                            'Last check · ${check.day} · Actual ${workMoney(check.counted)} · Difference ${workMoney(check.counted - check.expected)}',
+                          ),
+                        const ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: Text('Receipt and CSV formats'),
+                          children: [
+                            Text(
+                              'PNG or JPEG up to 2 MB. CSV up to 100 rows and 128 KiB. Use income or expense, YYYY-MM-DD and INR. Copy this header',
+                            ),
+                            SelectableText(statementHeader),
+                          ],
+                        ),
+                      ]),
+                      if (rows.isNotEmpty)
+                        card('Statement review · $account', [
+                          const Text(
+                            'Review each row to match or post it. Close this preview before switching accounts.',
+                          ),
+                          button(
+                            'Close preview',
+                            () async => setState(() => rows = []),
+                          ),
+                          for (final r in rows)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                '${r.label} · ${workMoney(r.amount)}',
+                              ),
+                              subtitle: Text(
+                                '${r.day} · ${r.kind} · ${r.reference}',
+                              ),
+                              trailing: data.used(account, r)
+                                  ? const Icon(
+                                      Icons.check_circle,
+                                      semanticLabel: 'Already linked',
+                                    )
+                                  : null,
+                              onTap: busy || data.used(account, r)
+                                  ? null
+                                  : () =>
+                                        run(() => edit(data, r.kind, draft: r)),
+                            ),
+                        ]),
+                      card('Budgets · ${data.today.substring(0, 7)}', [
+                        const Text(
+                          'Monthly outflows across all accounts, including refunds. Select a category to update its limit.',
+                        ),
+                        for (final b in data.budgets)
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            title: Text('${r.label} · ${workMoney(r.amount)}'),
-                            subtitle: Text(
-                              '${r.day} · ${r.kind} · ${r.reference}',
+                            title: Text(b.category),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${workMoney(b.spent)} spent${b.limit == 0 ? ' · No limit' : ' · ${workMoney((b.limit - b.spent).abs())} ${b.spent > b.limit ? "over" : "left"}'}',
+                                ),
+                                if (b.limit > 0)
+                                  FinMeter(
+                                    value: (b.spent / b.limit).clamp(0, 1),
+                                    color: b.spent > b.limit
+                                        ? Colors.red
+                                        : null,
+                                  ),
+                              ],
                             ),
-                            trailing: data.used(account, r)
-                                ? const Icon(
-                                    Icons.check_circle,
-                                    semanticLabel: 'Already linked',
-                                  )
-                                : null,
-                            onTap: busy || data.used(account, r)
+                            onTap: busy
                                 ? null
-                                : () => run(() => edit(data, r.kind, draft: r)),
+                                : () => run(() => edit(data, 'budget', cap: b)),
+                          ),
+                        button('Set budget', () => edit(data, 'budget')),
+                      ]),
+                      if (data.transfers.isNotEmpty)
+                        card('Internal transfers', [
+                          for (final t in data.transfers)
+                            Text(
+                              '${t.day} · ${t.source} → ${t.destination} · ${workMoney(t.amount)}',
+                            ),
+                        ]),
+                      card('$account activity', [
+                        TextFormField(
+                          initialValue: query,
+                          decoration: const InputDecoration(
+                            labelText: 'Search by name, date or category',
+                          ),
+                          onChanged: (v) =>
+                              setState(() => query = v.toLowerCase()),
+                        ),
+                        if (items.isEmpty) const Text('No matching entries.'),
+                        for (final i in items.take(limit))
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text('${i.label} · ${workMoney(i.amount)}'),
+                            subtitle: Text(
+                              '${i.day} · ${i.category} · ${i.reference ?? "Classify"}',
+                            ),
+                            onTap: busy || i.reference != null
+                                ? null
+                                : () => run(
+                                    () => edit(data, 'allocate', existing: i),
+                                  ),
+                          ),
+                        if (items.length > limit)
+                          TextButton(
+                            onPressed: () => setState(() => limit += 25),
+                            child: const Text('Show more'),
                           ),
                       ]),
-                    card('Budgets · ${data.today.substring(0, 7)}', [
-                      const Text(
-                        'Monthly outflows across all accounts, including refunds. Select a category to update its limit.',
-                      ),
-                      for (final b in data.budgets)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(b.category),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${workMoney(b.spent)} spent${b.limit == 0 ? ' · No limit' : ' · ${workMoney((b.limit - b.spent).abs())} ${b.spent > b.limit ? "over" : "left"}'}',
-                              ),
-                              if (b.limit > 0)
-                                LinearProgressIndicator(
-                                  value: (b.spent / b.limit).clamp(0, 1),
-                                  color: b.spent > b.limit ? Colors.red : null,
-                                ),
-                            ],
-                          ),
-                          onTap: busy
-                              ? null
-                              : () => run(() => edit(data, 'budget', cap: b)),
-                        ),
-                      button('Set budget', () => edit(data, 'budget')),
-                    ]),
-                    if (data.transfers.isNotEmpty)
-                      card('Internal transfers', [
-                        for (final t in data.transfers)
-                          Text(
-                            '${t.day} · ${t.source} → ${t.destination} · ${workMoney(t.amount)}',
-                          ),
-                      ]),
-                    card('$account activity', [
-                      TextFormField(
-                        initialValue: query,
-                        decoration: const InputDecoration(
-                          labelText: 'Search by name, date or category',
-                        ),
-                        onChanged: (v) =>
-                            setState(() => query = v.toLowerCase()),
-                      ),
-                      if (items.isEmpty) const Text('No matching entries.'),
-                      for (final i in items.take(limit))
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text('${i.label} · ${workMoney(i.amount)}'),
-                          subtitle: Text(
-                            '${i.day} · ${i.category} · ${i.reference ?? "Classify"}',
-                          ),
-                          onTap: busy || i.reference != null
-                              ? null
-                              : () => run(
-                                  () => edit(data, 'allocate', existing: i),
-                                ),
-                        ),
-                      if (items.length > limit)
-                        TextButton(
-                          onPressed: () => setState(() => limit += 25),
-                          child: const Text('Show more'),
-                        ),
-                    ]),
-                  ].expand((w) => [w, const SizedBox(height: 14)]).toList(),
+                    ].expand((w) => [w, const SizedBox(height: 14)]).toList(),
+                  ),
                 );
               },
             ),

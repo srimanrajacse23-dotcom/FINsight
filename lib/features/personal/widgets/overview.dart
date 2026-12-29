@@ -1,3 +1,4 @@
+import '../../../shared/widgets/fin_feedback.dart';
 import "../../planner/position.dart";
 
 import 'package:flutter/material.dart';
@@ -27,6 +28,7 @@ class Overview extends StatelessWidget {
         .toList();
     showDialog<void>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (c) => AlertDialog(
         insetPadding: const EdgeInsets.all(12),
         scrollable: true,
@@ -91,7 +93,7 @@ class Overview extends StatelessWidget {
       children: [
         Text('$label · ${value == null ? 'No entries' : formatRupees(value)}'),
         const SizedBox(height: 5),
-        LinearProgressIndicator(
+        FinMeter(
           value: value == null ? 0 : value.minor.abs() / peak,
           borderRadius: BorderRadius.circular(6),
           minHeight: 7,

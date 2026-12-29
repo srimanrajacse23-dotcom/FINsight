@@ -1,3 +1,5 @@
+import '../../shared/widgets/fin_feedback.dart';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,6 +62,7 @@ class _VaultState extends ConsumerState<VaultPanel> {
     String name = '';
     final label = await showDialog<String>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (c) => StatefulBuilder(
         builder: (c, change) => AlertDialog(
           scrollable: true,
@@ -104,6 +107,7 @@ class _VaultState extends ConsumerState<VaultPanel> {
     if (!mounted) return;
     await showDialog<void>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (c) => Dialog.fullscreen(
         child: Scaffold(
           appBar: AppBar(title: Text(doc.title)),
@@ -121,6 +125,7 @@ class _VaultState extends ConsumerState<VaultPanel> {
   Future<void> remove(VaultItem doc) async {
     final confirmed = await showDialog<bool>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (c) => AlertDialog(
         scrollable: true,
         title: const Text('Delete document?'),

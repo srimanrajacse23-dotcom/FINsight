@@ -1,3 +1,5 @@
+import '../../shared/widgets/fin_feedback.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -302,10 +304,7 @@ class _ReserveState extends State<_Reserve> {
     return _Page(data, [
       if (goal != null)
         _Section('Emergency fund', [
-          LinearProgressIndicator(
-            value: goal.progress,
-            semanticsLabel: 'Emergency savings',
-          ),
+          FinMeter(value: goal.progress, semanticsLabel: 'Emergency savings'),
           Text(
             '${formatRupees(goal.saved)} of ${formatRupees(goal.target)} set aside',
           ),

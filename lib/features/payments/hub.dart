@@ -1,3 +1,4 @@
+import '../../shared/widgets/fin_feedback.dart';
 import '../../shared/widgets/fin_motion.dart';
 import '../../app/theme/app_colors.dart';
 
@@ -78,6 +79,7 @@ Future<void> receiveCode(
     if (!ok || !context.mounted) return;
     await showDialog<void>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (ctx) => AlertDialog(
         scrollable: true,
         title: Text(merchant ? 'Merchant request' : 'Payment request'),
@@ -347,6 +349,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     if (!mounted) return;
     final decision = await showDialog<String>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (c) => AlertDialog(
         scrollable: true,
         title: Text(person.name),
@@ -502,6 +505,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     if (!mounted) return;
     final resume = await showDialog<bool>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (c) => AlertDialog(
         scrollable: true,
         title: Text('Payment · ${d.status}'),

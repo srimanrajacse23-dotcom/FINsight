@@ -1,3 +1,4 @@
+import '../../shared/widgets/fin_feedback.dart';
 import '../../finance/state/business.dart';
 import '../../finance/state/studio.dart';
 import '../../finance/state/centre.dart';
@@ -60,6 +61,7 @@ class _WorkState extends ConsumerState<WorkScreen> {
             void open(String action, {WorkEntry? sale}) {
               showDialog<void>(
                 context: context,
+                animationStyle: finModalMotion(context),
                 barrierDismissible: false,
                 builder: (_) => _Record(book, action, sale),
               );
@@ -215,6 +217,7 @@ class _WorkState extends ConsumerState<WorkScreen> {
                             onPressed: () async {
                               final sale = await showDialog<WorkEntry>(
                                 context: context,
+                                animationStyle: finModalMotion(context),
                                 builder: (_) => const _SearchSales(),
                               );
                               if (sale != null && context.mounted) {

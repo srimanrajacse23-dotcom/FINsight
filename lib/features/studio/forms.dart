@@ -511,6 +511,7 @@ extension _StudioForms on _StudioState {
   Future<void> _review(String action, List<String> lines, int total) async {
     final ok = await showDialog<bool>(
       context: context,
+      animationStyle: finModalMotion(context),
       builder: (ctx) => AlertDialog(
         title: Text(action),
         scrollable: true,
