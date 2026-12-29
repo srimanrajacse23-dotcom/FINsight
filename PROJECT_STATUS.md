@@ -2,6 +2,26 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Four-profile end-to-end qualification
+
+Chrome used disposable data and a separate browser session for each profile. Business and Freelancer used the same demo identity in separate sessions. The release run checked 20 destinations, financial review totals, pagination, session rotation and logout. The shared demo exercises are repeatable with the [Chrome test instructions](README.md#repeat-the-four-profile-chrome-checks).
+
+| Area | Browser checks |
+| --- | --- |
+| Personal | Post ₹43.21, reconcile the wallet, find the entry in history, reverse it and verify the original total. Page history, change report periods, open forecast accuracy, budgets, bills, goals, insurance, loan planner, net worth, virtual gold, receipt intake and personal planning. Check balance visibility and spending analysis. |
+| Merchant | Navigate overview, people, products, stock, sales, closing and insights. |
+| Business | Navigate overview, people, invoices, statements and journal. Open payroll and operations. |
+| Freelancer | Navigate overview, clients, projects, time, invoices and insights. Open proposals and retainers. |
+| All work profiles | Switch main and reserve accounts, open and cancel five financial forms, and ask Coach about income. |
+| All profiles | Check for residual sign-in fields, navigate six Money Centre sections, visit account settings and sign out. |
+| Three concurrent sessions | Reconcile synthetic settlements and retry handling for three receiving profiles through browser API calls. Observe automatic refresh, Merchant reconnect and a recent gold quote. |
+
+Sign-in now finalizes the browser autofill context. Monthly and category budget meters expose the same percentage as the ledger, including over-limit values. The monthly summary wraps large amounts at narrow widths. The insurance decoder test uses an embedded PNG so it runs in Chrome.
+
+Flutter analysis was clean and all 186 tests passed. Chrome ran the widget and unit suites in batches, including 26 design and Personal checks after the final budget layout fix. All 87 backend tests and 16 closed-beta tests passed. The existing Starlette deprecation warning remains. The recovery drill, three promotion tests, standard backend Ruff check and Alembic drift check passed. The demo server was shut down after verification.
+
+These checks combine UI navigation, browser API assertions, widget tests and backend tests. Opening or cancelling a form does not verify every submission. Device camera, microphone, print dialogs, native builds, real payment providers and a live Ollama response were outside this run.
+
 ## Shared interaction and accessibility pass
 
 The app theme now applies page transitions, button press feedback, navigation controls, form styling, tabs, switches, cards and calendar styling across profiles. The native Apple transition remains in place during normal motion. With reduced motion enabled, routes render directly. The back button remains available. All 36 existing dialog calls and the three additional dashboard and spending sheets use shared motion preferences. The profile sheet keeps its existing accessible timing.

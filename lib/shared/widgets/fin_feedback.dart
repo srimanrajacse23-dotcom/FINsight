@@ -20,12 +20,13 @@ class FinMeter extends StatelessWidget {
     this.backgroundColor,
     this.minHeight,
     this.semanticsLabel,
+    this.semanticsValue,
     this.borderRadius,
     this.valueColor,
     super.key,
   });
   final double value;
-  final String? semanticsLabel;
+  final String? semanticsLabel, semanticsValue;
   final Color? color, backgroundColor;
   final double? minHeight;
   final BorderRadiusGeometry? borderRadius;
@@ -35,7 +36,7 @@ class FinMeter extends StatelessWidget {
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
     final target = value.clamp(0.0, 1.0);
-    return TweenAnimationBuilder<double>(
+    final bar = TweenAnimationBuilder<double>(
       key: ValueKey(reduced),
       tween: Tween(begin: reduced ? target : 0, end: target),
       duration: reduced ? Duration.zero : const Duration(milliseconds: 520),
@@ -50,6 +51,16 @@ class FinMeter extends StatelessWidget {
         backgroundColor: backgroundColor,
         valueColor: valueColor,
       ),
+    );
+    // The progress role accepts only 0–100%. An allocation may be exceeded,
+    // so expose the ledger's percentage as text instead of a capped range.
+    if (semanticsValue == null) return bar;
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: semanticsLabel,
+      value: semanticsValue,
+      child: bar,
     );
   }
 }

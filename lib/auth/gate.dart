@@ -4,6 +4,7 @@ import "../finance/state/planner.dart";
 import "../finance/data/planner_repository.dart";
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/app.dart';
@@ -128,6 +129,9 @@ class _SignInState extends ConsumerState<_SignIn> {
       await ref
           .read(sessionProvider.notifier)
           .login(email.text, password.text, register ? name.text : null);
+      // Finalize the browser's dormant autofill fields before the dashboard
+      // takes over. Disposable demo credentials should never be saved.
+      TextInput.finishAutofillContext(shouldSave: !phoneDemo);
     } catch (e) {
       if (mounted) {
         setState(() {

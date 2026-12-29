@@ -1,3 +1,6 @@
+import 'package:finsight/features/personal/widgets/budget_progress_card.dart';
+import 'package:finsight/finance/domain/ledger.dart';
+import 'package:finsight/finance/domain/money.dart';
 import 'package:finsight/app/theme/app_theme.dart';
 import 'package:finsight/shared/widgets/fin_feedback.dart';
 import 'package:finsight/shared/navigation/mobile_controls.dart';
@@ -10,6 +13,53 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers/finsight_test_utils.dart';
 
 void main() {
+  testWidgets(
+    'Large budgets stay readable at phone width and double text size',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: SingleChildScrollView(
+                child: SizedBox(
+                  width: 280,
+                  child: BudgetProgressCard(
+                    budget: BudgetData(
+                      MonetaryAmount(999999999999),
+                      MonetaryAmount(123456789012),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Budget semantics match over-limit and near-limit figures', (
+    tester,
+  ) async {
+    for (final (spent, expected) in [(10300, '103%'), (9999, '99%')]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BudgetProgressCard(
+              budget: BudgetData(MonetaryAmount(10000), MonetaryAmount(spent)),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('$expected used'), findsOneWidget);
+      final node = tester.getSemantics(find.byType(FinMeter));
+      expect(node.value, expected);
+      expect(node.label, 'Monthly budget');
+    }
+  });
+
   testWidgets('iOS detail pages retain interactive edge navigation', (
     tester,
   ) async {

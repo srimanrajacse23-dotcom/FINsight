@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:finsight/features/personal/plan/policy_image.dart';
 
@@ -399,7 +399,10 @@ void main() {
   });
 
   test('image validation checks real PNG, oversized dimensions and malformed JPEG segments', () async {
-    final bytes = await File('web/icons/Icon-192.png').readAsBytes();
+    // A 2 × 2 RGB PNG keeps the decoder test independent of the host filesystem.
+    final bytes = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAC0lEQVR4nGNgQAYAAA4AAamRc7EAAAAASUVORK5CYII=',
+    );
     expect(validImageHeader(bytes), isTrue);
     await validatePolicyImage(bytes);
     ByteData.sublistView(bytes).setUint32(16, 16000001);

@@ -1,0 +1,118 @@
+// Called only by the disposable loopback launcher in three_phones.cjs.
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+
+module.exports = async function exercise({p, profile, api}, origin) {
+  p.setDefaultTimeout(9000);
+  const wait = ms => p.waitForTimeout(ms);
+  const control = (role, name) => p.getByRole(role, {name, exact: typeof name === 'string'}).first();
+  async function press(name, role='button') {
+    await control(role,name).evaluate(node => node.click());
+    await wait(520);
+  }
+  const show = async tab => {
+    const url = origin+'/#/dashboard/'+profile+'/'+tab;
+    await p.goto(url);
+    await p.waitForURL(url);
+    await wait(950);
+    await control('button','Financial review').waitFor();
+  };
+  async function select(names) {
+    for (const name of names) {
+      await press(name,'checkbox');
+      assert.equal(await control('checkbox',name).getAttribute('aria-checked'),'true',name);
+    }
+    console.log(profile,'selected', names.join(', '));
+  }
+  await p.locator('flt-semantics-placeholder').evaluate(node => node.click());
+  await control('button','Financial review').waitFor();
+  assert.equal(await p.locator('input[type=password]').count(),0,'Dormant sign-in field');
+  await p.screenshot({path:'build/journey-'+profile+'.png'});
+  if(profile==='personal'){
+    const before=await api('wallet/home');
+    const total=data=>data.accounts.reduce((n,a)=>n+a.balance,0);
+    const tag='Test '+randomUUID().slice(0,8);
+    await press('Add Income');
+    await p.keyboard.insertText('43.21');
+    await p.keyboard.press('Tab');
+    await p.keyboard.insertText(tag);
+    const saved=p.waitForResponse(r=>r.url().endsWith('/transactions')&&r.request().method()==='POST');
+    await press('Save transaction');
+    const result=await saved;
+    assert.ok(result.ok(),'Posting failed '+result.status());
+    assert.equal(result.request().postDataJSON().description,tag);
+    assert.equal(total(await api('wallet/home')),total(before)+4321);
+    console.log('Income posted and reconciled');
+    await show('track');
+    await press(new RegExp(tag));
+    await press('Reverse');
+    const reversed=p.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/reverse')&&r.request().method()==='POST');
+    await press('Confirm reversal');
+    assert.ok((await reversed).ok(),'Reversal failed');
+    assert.equal(total(await api('wallet/home')),total(before));
+    console.log('Reversal restored the original total');
+    await press('Next page');
+    await press('Previous page');
+    await press('Reports & analytics');
+    await select(['Week','Quarter','Year','Month']);
+    await press('Forecast accuracy');
+    await press('Back');
+    await press('Back');
+    await show('plan');
+    await select(['Budgets','Bills','Goals','Insurance','What if']);
+    for(const name of ['Loan planner','Net worth']){
+      await press(name);
+      await press('Back');
+    }
+    await press('Virtual gold');
+    await control('heading',/Gold market/).waitFor();
+    await press('Back');
+    await show('pay');
+    await press('Hide balances');
+    await press('Show balances');
+    await show('coach');
+    await press('Analyse spending');
+  }else{
+    await show('pay');
+    await select({
+      merchant:['Overview','People','Products','Stock','Sales','Closing','Insights'],
+      business:['Overview','People','Invoices','Statements','Journal'],
+      freelancer:['Overview','Clients','Projects','Time','Invoices','Insights']
+    }[profile]);
+    await show('track');
+    await control('button','Refresh').waitFor();
+    await show('plan');
+    await select([/^Reserve ·/,/^Main ·/]);
+    for(const name of ['New account','Transfer','Reconcile','Income','Expense']){
+      await press(name);
+      await press('Cancel');
+    }
+    console.log(profile,'account forms opened and cancelled');
+    await show('coach');
+    await press('Ask Coach & explore scenarios');
+    await press('Income','checkbox');
+    await press('Back');
+  }
+  await show('home');
+  if(profile==='personal'){
+    await press(/^Receipts & review/);
+    await control('button','Choose receipt image').waitFor();
+    await press('Back');
+    await press(/^Personal planning/);
+    for(const name of ['Subscriptions','Reserve','Debts'])await press(name,'tab');
+    await press('Back');
+  }
+  if(profile==='business'||profile==='freelancer'){
+    await press(profile==='business'?'Payroll & operations':'Proposals & retainers');
+    console.log(profile,'operations opened');
+    await press('Back');
+  }
+  await press(/^Money centre · Calendar/);
+  await select(['Alerts','Search','Reports','Coach','Vault','Calendar']);
+  await press('Back');
+  await press('Account settings');
+  await press('Back');
+  await press('Log out');
+  await control('button','Log in').waitFor();
+  console.log(profile,'signed out');
+};

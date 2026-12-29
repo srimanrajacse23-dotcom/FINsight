@@ -62,11 +62,15 @@ class BudgetProgressCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Spent this month', style: AppTypography.caption),
@@ -84,20 +88,21 @@ class BudgetProgressCard extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                'of ${formatRupees(budget.monthlyBudget)}',
-                style: AppTypography.caption.copyWith(
-                  color: AppColors.textSecondary,
+                Text(
+                  'of ${formatRupees(budget.monthlyBudget)}',
+                  style: AppTypography.caption.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.pill),
             child: FinMeter(
+              semanticsLabel: 'Monthly budget',
+              semanticsValue: budget.percentUsed,
               value: progress,
               minHeight: 9,
               backgroundColor: AppColors.mint,
@@ -105,31 +110,35 @@ class BudgetProgressCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                Text(
                   '${budget.percentUsed} used',
                   style: AppTypography.caption.copyWith(
                     color: AppColors.textSecondary,
                   ),
                 ),
-              ),
-              Text(
-                isOverBudget
-                    ? '${formatRupees(remaining.abs())} over'
-                    : '${formatRupees(remaining)} left',
-                style: AppTypography.subtitle.copyWith(
-                  color: isOverBudget
-                      ? AppColors.expense
-                      : budget.nearLimit
-                      ? AppColors.warningText
-                      : AppColors.positive,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                Text(
+                  isOverBudget
+                      ? '${formatRupees(remaining.abs())} over'
+                      : '${formatRupees(remaining)} left',
+                  style: AppTypography.subtitle.copyWith(
+                    color: isOverBudget
+                        ? AppColors.expense
+                        : budget.nearLimit
+                        ? AppColors.warningText
+                        : AppColors.positive,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

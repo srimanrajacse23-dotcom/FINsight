@@ -3,7 +3,7 @@ const {chromium}=require('playwright-core');
 const {readFileSync}=require('node:fs');
 const {X509Certificate,createHash,randomUUID}=require('node:crypto');
 const assert=require('node:assert/strict');
-const origin='https://127.0.0.1:8460';
+const origin=process.argv.includes('--isolated') ? 'https://127.0.0.1:8461' : 'https://127.0.0.1:8460';
 const cert=new X509Certificate(readFileSync(process.argv[2]));
 const pin=createHash('sha256').update(cert.publicKey.export({type:'spki',format:'der'})).digest('base64');
 const users=JSON.parse(readFileSync(process.argv[3],'utf8'));
@@ -11,8 +11,8 @@ const browsers=[],errors=[];
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const listen=(page,path)=>page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/'+path&&r.ok(),{timeout:30000});
 async function phone(user,index){
-  const profile=['personal','merchant','business'][index];
-  assert.equal(user.email,profile+'@example.com');
+  const profile=['personal','merchant','business','freelancer'][index];
+  assert.equal(user.email,(index===3?'business':profile)+'@example.com');
   const browser=await chromium.launch({channel:'chrome',headless:false,args:['--new-window','--ignore-certificate-errors-spki-list='+pin,'--disable-background-timer-throttling','--disable-renderer-backgrounding','--window-position='+(index*280)+',30']});
   browsers.push(browser);
   const p=await browser.newPage({viewport:{width:1200,height:820}});
@@ -69,6 +69,18 @@ async function transfer(payer,receiver,invoice){
 }
 (async()=>{
   try{
+    if(process.argv.includes('--profiles')){
+      const exercise=require('./profile_journeys.cjs');
+      for (const index of [0,1,2,3]) {
+        const session=await phone(users[Math.min(index,2)],index);
+        await exercise(session,origin);
+        await browsers.at(-1).close();
+        browsers.pop();
+      }
+      assert.deepEqual(errors,[]);
+      console.log('Four isolated Chrome journeys passed');
+      return;
+    }
     const phones=[];
     for(let i=0;i<3;i++)phones.push(await phone(users[i],i));
     const [payer,shop,studio]=phones;

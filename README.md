@@ -99,6 +99,16 @@ In Plan, preview a purchase, monthly charge, savings reserve or income change. C
 
 See [methods and assumptions](ARCHITECTURE.md#personal-intelligence-engine) and [the endpoint guide](backend/README.md#milestone-03-intelligence-api).
 
+## Repeat the four-profile Chrome checks
+
+Start a fresh disposable server with `tool/phones.sh` on loopback. With Chrome installed and `playwright-core` resolvable, run the following from a second terminal using the temporary paths printed by the server.
+
+```sh
+node tool/three_phones.cjs CERT_PATH ACCOUNT_FILE --profiles
+```
+
+Each profile gets a separate Chrome window and session. Freelancer uses the seeded Business identity in its Freelancer workspace. The test posts and reverses a fictional income entry, so use disposable records only. The test also checks for leftover password fields after login. For simultaneous settlement and reconnect checks, use a fresh demo and run the same command without `--profiles`. The optional `--isolated` flag selects a separately launched loopback test instance on port 8461 instead of 8460.
+
 ## Run the independent demo locally
 
 Use Flutter 3.47.9 stable with Dart 3.13.7, the verified SDK pair. From this directory run

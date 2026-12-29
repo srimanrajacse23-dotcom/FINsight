@@ -92,6 +92,7 @@ class PlanningSections extends StatelessWidget {
                   '${e.key} · ${formatRupees(e.value.spent)} of ${formatRupees(e.value.monthlyBudget)}',
                 ),
                 FinMeter(
+                  semanticsValue: e.value.percentUsed,
                   value: e.value.usedFraction,
                   minHeight: 8,
                   borderRadius: BorderRadius.circular(8),
