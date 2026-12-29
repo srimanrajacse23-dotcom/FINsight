@@ -1,0 +1,14 @@
+[Unit]
+Description=Verify FINsight HTTPS readiness and private API boundaries
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=true
+EnvironmentFile=/etc/finsight/probe.env
+ExecStart=/opt/finsight/tool/verify_staging.sh ${WEB_ORIGIN}
+TimeoutStartSec=140
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict

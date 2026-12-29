@@ -107,3 +107,67 @@ def test_invalid_body_size(length):
     )
     assert response.status_code == 413
     assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_shared_window_concurrent_and_expiry():
+    from concurrent.futures import ThreadPoolExecutor
+    from uuid import uuid4
+
+    from app.database import engine
+    from app.shared_limits import allow, windows
+
+    token = uuid4().hex
+    identity = ("test", "auth/login")
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(lambda _: allow(engine, token, identity, 4), range(24)))
+    assert sum(results) == 4
+    assert allow(engine, token, ("other", "auth/login"), 4)
+    with engine.begin() as db:
+        import hmac
+
+        key = hmac.digest(
+            token.encode(), ("limit:" + repr(identity)).encode(), "sha256"
+        ).hex()
+        db.execute(windows.update().where(windows.c.bucket == key).values(hits=[0.0]))
+    assert allow(engine, token, identity, 1)
+
+
+def test_closed_beta_and_request_ids(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app import main
+
+    monkeypatch.setattr(main, "hosted", True)
+    monkeypatch.setenv("WEB_ORIGIN", "https://testserver")
+    monkeypatch.delenv("FINSIGHT_REGISTRATION", raising=False)
+    client = TestClient(main.app, base_url="https://testserver")
+    closed = client.post("/api/v1/auth/register", json={})
+    assert closed.status_code == 403
+    monkeypatch.setenv("FINSIGHT_REGISTRATION", "open")
+    opened = client.post("/api/v1/auth/register", json={})
+    assert opened.status_code == 422
+    assert opened.headers["x-request-id"] != closed.headers["x-request-id"]
+
+
+def test_pilot_provisioning(monkeypatch):
+    from fastapi.testclient import TestClient
+    from sqlalchemy.orm import Session
+
+    from app import main
+    from beta_account import provision
+
+    monkeypatch.setenv("FINSIGHT_DEPLOYMENT", "hosted")
+    monkeypatch.setenv("FINSIGHT_REGISTRATION", "open")
+    with Session(main.engine) as db:
+        with pytest.raises(RuntimeError):
+            provision(db)
+        monkeypatch.setenv("FINSIGHT_REGISTRATION", "closed")
+        pilot = provision(db)
+    monkeypatch.setattr(main, "hosted", True)
+    monkeypatch.setenv("WEB_ORIGIN", "https://testserver")
+    client = TestClient(main.app, base_url="https://testserver")
+    result = client.post(
+        "/api/v1/auth/login", json={"email": pilot.email, "password": pilot.password}
+    )
+    assert result.status_code == 200
+    assert result.json()["user"]["name"] == "Pilot tester"

@@ -9,7 +9,7 @@ if (( $# )); then
     echo "Usage: $0 [--connected https://host]" >&2
     exit 2
   fi
-  flags=(--dart-define=BACKEND=true "--dart-define=API_URL=$2")
+  flags=(--dart-define=BACKEND=true --dart-define=CLOSED_BETA=true "--dart-define=API_URL=$2")
   output=build/FINsight-connected-preview-arm64.apk
 fi
 umask 077

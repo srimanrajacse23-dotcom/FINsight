@@ -35,4 +35,5 @@ grep -q 'Uvicorn running' "$dir/server.log"
 login=$(sed -n 's/.*Temporary sign-in file //p' "$dir/server.log")
 test -s "$login"
 tool/verify_staging.sh https://127.0.0.1:8458 "$dir/cert.pem"
+python3 tool/check_beta.py "$dir/cert.pem"
 node tool/profile_chrome.cjs "$dir/cert.pem" "$login" --release

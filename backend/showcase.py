@@ -36,7 +36,11 @@ def seed(app, extra, history=False, reviews=False):
         response.raise_for_status()
         return response.json()
 
-    uid = post("auth/register", **creds, name="Demo")["id"]
+    # Seed the disposable beta before any network listener exists.
+    from unittest.mock import patch
+
+    with patch.dict(os.environ, FINSIGHT_REGISTRATION="open"):
+        uid = post("auth/register", **creds, name="Demo")["id"]
     os.environ["FINSIGHT_DEMO_ADMINS"] = uid
     c.headers["authorization"] = "Bearer " + post("auth/login", **creds)["access"]
     a = post("accounts", name="Daily account", opening=0)["id"]
@@ -213,6 +217,7 @@ def main():
             WEB_ORIGIN=origin,
             COOKIE_SECURE="true" if secure else "false",
             ERASURE_DIR=tmp,
+            FINSIGHT_REGISTRATION="closed",
             FINSIGHT_DEPLOYMENT="hosted" if secure else "showcase",
             OLLAMA_MODEL="finsight-unavailable:qa",
         )

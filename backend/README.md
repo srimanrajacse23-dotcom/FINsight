@@ -4,7 +4,7 @@ Use synthetic data. This is a local development service. All payment confirmatio
 
 ## Planning and statement upgrade
 
-Back up the previous database, stop writes, run `alembic upgrade head` in the activated backend environment and check `alembic check`. Readiness requires revision 1219. The planning and wallet migrations add owner-scoped planning and simulation records and lookup indexes. Downgrading the wallet discards receiving addresses, requests and audit events. Downgrading would discard the planning register. Keep the backup private and follow the documented restore and erasure procedure before serving a recovered database.
+Back up the previous database, stop writes, run `alembic upgrade head` in the activated backend environment and check `alembic check`. Readiness requires revision 1220. The planning and wallet migrations add owner-scoped planning and simulation records and lookup indexes. Downgrading the wallet discards receiving addresses, requests and audit events. Downgrading would discard the planning register. Keep the backup private and follow the documented restore and erasure procedure before serving a recovered database.
 
 All routes below are under `/api/v1` and require the authenticated owner. The [engineering notes](../ARCHITECTURE.md#planning-records-and-statement-integrity) explain what changes cash.
 
@@ -186,7 +186,7 @@ Authenticated `POST /api/v1/analytics/history/remove` requires day (ISO calendar
 
 ## Milestone 07 work API
 
-Use `alembic upgrade head` (revision 1219). The authenticated prefix is `/api/v1/work/{profile}` where profile is business, freelancer or merchant. All writes derive the owner from the active session. A GET returns entries, daily net, six monthly aggregates, recurring target and applicable viewer information.
+Use `alembic upgrade head` (revision 1220). The authenticated prefix is `/api/v1/work/{profile}` where profile is business, freelancer or merchant. All writes derive the owner from the active session. A GET returns entries, daily net, six monthly aggregates, recurring target and applicable viewer information.
 
 - POST `/entries` accepts id, label, kind, day (India calendar date), positive amount in integer paise and optional sale ID. Business supports receipt/payment, Freelancer receipt/expense and Merchant sale/refund. Use the original sale ID for a refund. Retry an unchanged request with the same id.
 - POST `/target` accepts a positive amount in paise.
@@ -202,7 +202,7 @@ Use `alembic upgrade head` (revision 1219). The authenticated prefix is `/api/v1
 - POST `/api/v1/history/search` reads a page under the authenticated owner. Supply the snapshot version and optional term, kind, category, account ID (account), start, end, oldest and offset. Pagination returns up to 20 transactions, a more flag and the exact filtered total. Offsets beyond the last match return an empty page with the same total. A changed version returns 409. Refresh the dashboard and restart at offset zero.
 - GET `/api/v1/snapshot/history?offset=200` continues the initial snapshot. Require the same version across all pages. GET `/api/v1/insurance/{id}/document` streams the selected owner's policy image.
 - POST `/api/v1/auth/erase` requires the active session, current password and confirmation field equal to DELETE. This transaction removes all active account records, sessions and viewer references. Restoring an old backup can reintroduce erased rows unless the operator separately tracks and reapplies erasures.
-- Each server process limits requests by client IP in rolling 60-second windows. Login, registration and Coach each allow 30. Business viewer changes allow 15. Erasure and password changes each allow five. A 429 response includes Retry-After. Process restarts reset counters. Review proxy configuration and shared rate storage before public deployment.
+- Hosted workers share PostgreSQL limits. Local processes independently limit requests by client IP in rolling 60-second windows. Login, registration and Coach each allow 30. Business viewer changes allow 15. Erasure and password changes each allow five. A 429 response includes Retry-After. Only local windows reset on restart. Verify trusted proxy configuration before deployment. Hosted registration defaults to closed. Set FINSIGHT_REGISTRATION=open only for an approved open signup deployment.
 
 Run from the activated backend folder with PostgreSQL client tools on PATH and PGHOST, PGPORT and PGUSER set for a local disposable cluster with database creation privileges. The recovery drill creates two unique databases, migrates an empty one, inserts fixtures, dumps and restores them, replays a simulated erasure, checks the retained total and tests fresh versus 31-day archive expiry. It cleans up its own databases. Never point this drill at production.
 
@@ -233,7 +233,7 @@ The authenticated prefix is `/api/v1/wallet`. Use `GET /home` for selectable acc
 
 ## Personal planning and Money centre upgrade
 
-Install the updated pinned dependencies with `python -m pip install -r requirements.lock` inside the service environment. Back up the database and preserve its secrets separately. Upgrade to 1219 before restarting. Dropping the new vault table discards stored documents. A restore needs the original policy secret.
+Install the updated pinned dependencies with `python -m pip install -r requirements.lock` inside the service environment. Back up the database and preserve its secrets separately. Upgrade to 1220 before restarting. Dropping the new vault table discards stored documents. A restore needs the original policy secret.
 
 For English receipt images install Tesseract with English language data on the service host, or use macOS Vision through the Swift toolchain when Tesseract is absent. Warm Swift with a synthetic sample before first use. Image processing times out after 12 seconds. Pasted receipt text works without either engine.
 

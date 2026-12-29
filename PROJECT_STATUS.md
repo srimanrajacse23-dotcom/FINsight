@@ -2,6 +2,19 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Phase 15A–15H release preparation
+
+See [release gates](DEVELOPMENT_ROADMAP.md#phase-15-release-gates) and the [rehearsal procedure](deploy/README.md#phase-15-production-rehearsal). The application remains a simulation for fictional information. Hosted approval and public launch are outstanding.
+
+Revision 1220 adds rolling PostgreSQL rate windows for hosted workers. Public signup defaults to closed in hosted mode. The operator can provision individual synthetic testers. The connected release qualification build now uses the private beta sign-in screen. The local development build retains signup.
+
+- A private backup preceded the local schema upgrade. Alembic check reported no drift. All 85 backend tests passed with the existing TestClient deprecation warning. Four out of 24 competing calls were admitted against a four-request quota.
+- 170 Flutter tests passed, 16 connected tests repeated with CLOSED_BETA=true, analysis clean, both web releases built. The recovery drill restored 12,500 paise, replayed erasure and expired the aged archive.
+- Loopback Caddy 2.11.9 passed HTTPS readiness, headers, origin and authentication probes. Public signup returned 403 while closed. Three isolated filesystem tests passed for promotion, rollback and mismatched identity using a simulated restart. Actionlint passed on the qualification template.
+- 16 Flutter tests repeated in Chrome. Separate HTTPS Chrome window opened 20 destinations, reconciled four reviews, returned 40 unique archive records and passed refresh rotation and logout. The bounded loopback test issued 80 requests across eight threads with distinct response IDs. Median 50.8 ms and p95 71.0 ms cover readiness, health, denied profile access and closed signup only.
+- The ARM64 preview passed apksigner and installed on a read-only Android API 37 emulator. After a Pixel Launcher timeout was dismissed, FINsight responded to an empty login with inline validation. The preview uses disposable signing and an inactive endpoint. No native authenticated flow was verified.
+- The monitoring units, actual Linux service restart, external alert delivery, managed backup retention, proxy trust across multiple hosts, production load, hosted CI, Apple builds, physical devices, independent review, tester approval and signed distribution require external verification. No public deployment or tag.
+
 ## Phase 14 local release qualification
 
 Local qualification ran against revision 1219 on 28 December 2026. The checks ran individually, with the same release settings documented in [the runner](README.md#phase-14-release-qualification).

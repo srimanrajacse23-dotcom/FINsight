@@ -690,6 +690,24 @@ void main() {
       response.complete(http.Response('', 204));
       await tester.pumpAndSettle();
       expect(find.text('Log in'), findsOneWidget);
+      const beta = bool.fromEnvironment('CLOSED_BETA');
+      expect(
+        find.text('Create an account'),
+        beta ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.textContaining('Private beta'),
+        beta ? findsOneWidget : findsNothing,
+      );
+      await tester.tap(find.text('Log in'));
+      await tester.pump();
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics && widget.properties.liveRegion == true,
+        ),
+        findsWidgets,
+      );
       expect(find.text('Track'), findsNothing);
     },
   );

@@ -4,6 +4,7 @@ permissions:
   contents: read
 jobs:
   backend:
+    needs: flutter
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -41,6 +42,17 @@ jobs:
           python -m pytest -q
           python recovery_drill.py
           python showcase.py --measure
+      - uses: actions/download-artifact@v4
+        with:
+          name: beta-${{ github.sha }}
+          path: build/qualified
+      - name: Exercise disposable HTTPS deployment
+        working-directory: .
+        run: |
+          python -m unittest tool.test_promote
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts playwright-core@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          xvfb-run -a tool/release_chrome.sh
   flutter:
     runs-on: ubuntu-24.04
     steps:
@@ -53,8 +65,16 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter analyze
           flutter test
-          flutter build web --release --dart-define=BACKEND=true --no-web-resources-cdn --output=build/connected
+          flutter test --dart-define=CLOSED_BETA=true test/connected_test.dart
+          flutter build web --release --dart-define=BACKEND=true --dart-define=CLOSED_BETA=true --no-web-resources-cdn --output=build/qualified
+          echo "$GITHUB_SHA" > build/qualified/release.txt
           flutter build web --release --dart-define=BACKEND=false --no-web-resources-cdn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta-${{ github.sha }}
+          path: build/qualified
+          if-no-files-found: error
+          retention-days: 7
   connected-android:
     runs-on: ubuntu-24.04
     steps:

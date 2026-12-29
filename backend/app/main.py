@@ -1,7 +1,9 @@
 import json
 import logging
 import os
+from time import perf_counter
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -9,6 +11,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
 
 from . import (
     api,
@@ -20,6 +23,7 @@ from . import (
     personal_plan,
     planner,
     receipts,
+    shared_limits,
     studio,
     treasury,
     vault,
@@ -100,17 +104,33 @@ async def security(request: Request, call_next):
         else:
             limited = request.method == "POST"
         if (
-            key in limits
-            and limited
-            and not windows.allow(
-                (request.client.host if request.client else "unknown", key), limits[key]
-            )
+            hosted
+            and key == "auth/register"
+            and request.method == "POST"
+            and os.getenv("FINSIGHT_REGISTRATION") != "open"
         ):
             return JSONResponse(
-                {"detail": "Retry in one minute"},
-                429,
-                headers={"Retry-After": "60", "Cache-Control": "no-store"},
+                {"detail": "Registration is closed for this beta."}, 403
             )
+        if key in limits and limited:
+            identity = (request.client.host if request.client else "unknown", key)
+            if hosted:
+                try:
+                    allowed = await run_in_threadpool(
+                        shared_limits.allow, engine, auth.secret, identity, limits[key]
+                    )
+                except SQLAlchemyError:
+                    return JSONResponse(
+                        {"detail": "Service temporarily unavailable"}, 503
+                    )
+            else:
+                allowed = windows.allow(identity, limits[key])
+            if not allowed:
+                return JSONResponse(
+                    {"detail": "Retry in one minute"},
+                    429,
+                    headers={"Retry-After": "60", "Cache-Control": "no-store"},
+                )
         size = request.headers.get("content-length")
         if request.method in ("POST", "PUT") and (
             not size
@@ -127,6 +147,8 @@ async def security(request: Request, call_next):
 
 @app.middleware("http")
 async def response_policy(request: Request, call_next):
+    start = perf_counter()
+    request_id = uuid4().hex
     if (
         hosted
         and request.headers.get("host", "").lower()
@@ -154,6 +176,7 @@ async def response_policy(request: Request, call_next):
         )
     if hosted:
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    response.headers["X-Request-ID"] = request_id
     route = request.scope.get("route")
     logging.getLogger("uvicorn.error").info(
         json.dumps(
@@ -161,6 +184,8 @@ async def response_policy(request: Request, call_next):
                 route=getattr(route, "path", "static"),
                 method=request.method,
                 status=response.status_code,
+                request_id=request_id,
+                elapsed_ms=round((perf_counter() - start) * 1000, 2),
             )
         )
     )
@@ -188,7 +213,7 @@ def ready():
                 .scalars()
                 .all()
             )
-        if revisions == ["1219"] and (
+        if revisions == ["1220"] and (
             not hosted or os.access(journal_root(), os.W_OK | os.X_OK)
         ):
             return {"status": "ready"}

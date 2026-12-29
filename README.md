@@ -46,7 +46,7 @@ All operations are simulated. There is no real carrier, bank or UPI connection. 
 
 ## Planning and reporting update
 
-Upgrade to Alembic head 1219 and rebuild before using the connected app. The [demonstration and verification guide](IMPROVEMENTS.md) covers the tested paths and the remaining roadmap.
+Upgrade to Alembic head 1220 and rebuild before using the connected app. The [demonstration and verification guide](IMPROVEMENTS.md) covers the tested paths and the remaining roadmap.
 
 - **Personal Home** opens the Safe to spend calculation and review list. From an account, use **Check statement** to compare a daily closing balance.
 - **Track** imports a statement from the upload icon. Use **Reports & analytics** to select a period, inspect a category and export CSV or print in the browser. **Coach** opens supporting records for simple ledger questions.
@@ -188,3 +188,7 @@ Run `tool/qualify.sh --release` from a configured development checkout. This che
 The release run needs Flutter, the Android SDK with ANDROID_HOME, JDK 21, Node with playwright-core resolvable, Chrome, curl and OpenSSL with -addext support. It writes build/qualified and build/qualified-standalone separately from the connected preview. The Android preview has a disposable signing identity and an intentionally inactive API host.
 
 To repeat only the interactive checks after building, run `tool/release_chrome.sh`. It binds HTTPS to 127.0.0.1 on port 8458, creates its own synthetic account and opens a separate Chrome window. Leave the window at its automated size. The test certificate is scoped to this run. Neither system trust settings nor existing browser profiles need changes. A normal exit stops the server and removes the temporary database and key. The [qualification record](PROJECT_STATUS.md#phase-14-local-release-qualification) lists the remaining deployment requirements.
+
+## Phase 15 private beta
+
+The release runner builds the connected web and Android previews with CLOSED_BETA=true and tests both forms of the sign-in screen. Hosted signup is closed by default. See [pilot provisioning, rollout and rollback](deploy/README.md#phase-15-production-rehearsal) and [remaining external gates](DEVELOPMENT_ROADMAP.md#phase-15-release-gates). Use synthetic data only.

@@ -148,11 +148,14 @@ class _SignInState extends ConsumerState<_SignIn> {
                 if (register)
                   TextField(
                     controller: name,
+                    autofillHints: const [AutofillHints.name],
                     decoration: const InputDecoration(labelText: 'Full name'),
                     textInputAction: TextInputAction.next,
                   ),
                 TextField(
                   controller: email,
+                  autofillHints: const [AutofillHints.username],
+                  autocorrect: false,
                   decoration: const InputDecoration(
                     labelText: 'Email address',
                     prefixIcon: Icon(Icons.mail_outline),
@@ -162,6 +165,11 @@ class _SignInState extends ConsumerState<_SignIn> {
                 ),
                 TextField(
                   controller: password,
+                  autofillHints: [
+                    register
+                        ? AutofillHints.newPassword
+                        : AutofillHints.password,
+                  ],
                   decoration: InputDecoration(
                     labelText: 'Password',
                     helperText: '12–128 characters',
@@ -182,10 +190,13 @@ class _SignInState extends ConsumerState<_SignIn> {
                   onSubmitted: (_) => submit(),
                 ),
                 if (error != null)
-                  Text(
-                    error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                   ),
                 if (busy) const LinearProgressIndicator(),
@@ -193,19 +204,25 @@ class _SignInState extends ConsumerState<_SignIn> {
                   onPressed: busy ? null : submit,
                   child: Text(register ? 'Register' : 'Log in'),
                 ),
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => setState(() {
-                          register = !register;
-                          error = null;
-                        }),
-                  child: Text(
-                    register
-                        ? 'Already registered? Log in'
-                        : 'Create an account',
+                if (const bool.fromEnvironment('CLOSED_BETA'))
+                  const Text(
+                    'Private beta · Use the account provided by your coordinator.',
+                    textAlign: TextAlign.center,
+                  )
+                else
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => setState(() {
+                            register = !register;
+                            error = null;
+                          }),
+                    child: Text(
+                      register
+                          ? 'Already registered? Log in'
+                          : 'Create an account',
+                    ),
                   ),
-                ),
               ],
             ),
           ),

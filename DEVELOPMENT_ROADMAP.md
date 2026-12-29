@@ -75,3 +75,18 @@ No live banking, UPI or telecom provider is connected. A future provider must us
 13. [Conversational work Coach and local evaluation](README.md#work-coach) delivered with opt-in routing and a synthetic benchmark.
    - **Phase 13.5** · [Financial review, Coach, simulation and usability](README.md#financial-review) across the four profiles in one delivery.
 14. [Integrated release and security qualification](PROJECT_STATUS.md#phase-14-local-release-qualification) completed locally. Hosted and physical-device sign-off remain open.
+
+## Phase 15 release gates
+
+See the [deployment rehearsal](deploy/README.md#phase-15-production-rehearsal) and [qualification record](PROJECT_STATUS.md). All external sign-offs remain open.
+
+| Gate | Repository preparation | Required external evidence |
+| --- | --- | --- |
+| 15A | HTTPS staging probes and service configuration | Managed environment, DNS, TLS, secrets and database |
+| 15B | Shared hosted request limits and closed registration | Independent review, retention approval and proxy validation |
+| 15C | Sign-in autofill, screen reader errors and beta guidance | Accessibility and connectivity acceptance |
+| 15D | Connected preview and simulator checks | Physical devices, Apple builds and release identities |
+| 15E | Request timing, timer, bounded concurrency and recovery drills | Alert delivery, concurrency targets and managed restore |
+| 15F | Versioned beta build and compatible release switch | Hosted CI success and actual staging rollback |
+| 15G | Closed pilot and four acceptance journeys | Tester feedback and sign-off |
+| 15H | Deployment, verification and rollback procedures | Approved launch, monitoring and release tag |

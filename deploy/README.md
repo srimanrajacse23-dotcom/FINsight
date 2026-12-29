@@ -80,6 +80,33 @@ From the activated backend, run `python showcase.py --large --reviews --port 804
 
 Install finsight.service alongside the backup units on Linux. Supply the hosted settings above in a root-only /etc/finsight/web.env and set ERASURE_DIR=/var/lib/finsight/erasure. Create that directory owned by finsight with mode 0700 on storage independent of the database. Publish only Caddy. Preserve the public Host header and use a canonical origin without an explicit default port. The service binds loopback on port 8018.
 
-After migration and startup run `tool/verify_staging.sh https://your-staging-host`. For the local proxy pass https://127.0.0.1:8443 and the printed temporary certificate path as the second argument. The probe checks readiness, security headers and rejection of a foreign origin. Readiness requires schema head 1219 and hosted journal access. Update the expected revision with the next migration. Keep traffic off a failed candidate and restore the previous compatible release.
+After migration and startup run `tool/verify_staging.sh https://your-staging-host`. For the local proxy pass https://127.0.0.1:8443 and the printed temporary certificate path as the second argument. The probe checks readiness, security headers and rejection of a foreign origin. Readiness requires schema head 1220 and hosted journal access. Update the expected revision with the next migration. Keep traffic off a failed candidate and restore the previous compatible release.
 
 Use `tool/android_preview.sh --connected https://your-staging-host` with a publicly trusted test endpoint for the disposable arm64 preview. The workflow template uses example.invalid only for compilation and signature verification. Do not distribute this build as a store release.
+
+## Phase 15 production rehearsal
+
+Keep the first rollout closed and use synthetic records. Registration defaults to closed under hosted mode. Issue synthetic test accounts privately, one per tester, and revoke them after the pilot. Build with BACKEND=true and CLOSED_BETA=true as in tool/qualify.sh --release. The matching connected Android preview also hides registration. The browser uses its own origin. Only an approved signup rollout should set FINSIGHT_REGISTRATION=open and rebuild without CLOSED_BETA.
+
+### Prepare staging and monitoring
+
+1. Create separate staging and production infrastructure. Use separate managed databases, keys and journals. Verify TLS to the database, least privilege, restricted inbound access, off-host encrypted backups and expiry. Test restore and erasure replay before admitting any users. Drain writes and take a backup before Alembic upgrades. Revision 1220 creates the rate window table. Check migration drift.
+2. Configure the service and proxy as above. Confirm that separate workers see the same client address through the proxy, that credentials persist across restarts, and that client-supplied forwarding headers cannot override that address. Check limits from two workers and simulate a database outage on staging. Verify 503 handling and recovery.
+3. Install finsight-probe.service and finsight-probe.timer on the Linux host. Set only WEB_ORIGIN in /etc/finsight/probe.env. Enable the timer and route failed units to the on-call system. Test a failed probe and recovery. Check response logs by request ID. Alert on failed backups, sustained 5xx, elevated latency and disk or connection pool exhaustion. Keep secrets and user records out of monitoring.
+4. Run tool/verify_staging.sh against staging. Confirm access to the private pilot, blocked public registration, session expiry and sign-out in a separate browser. Repeat with a mobile device and screen reader. Test large text, keyboard navigation, camera denial, biometric fallback, poor connectivity and receipt printing. Record OS, browser, candidate SHA, result and owner.
+
+### Deploy a compatible release
+
+Use a trusted, drained Linux host. Prepare root-owned immutable directories /opt/finsight-releases/<full-commit-sha> containing that revision's backend, installed backend/.venv, tool directory and the verified beta artifact under build/qualified. Validate artifact provenance against the approved successful workflow run. The release.txt marker confirms identity only. Set WEB_DIR=/opt/finsight/build/qualified. Bootstrap /opt/finsight as a symlink to a known good release of the same schema, with its own release.txt. The earlier 1219 readiness check cannot serve as a fallback for 1220.
+
+From a trusted checkout run `python3 tool/promote.py FULL_SHA https://staging.example.org` with the target origin. The tool locks promotion, validates both trees, atomically switches the symlink, restarts the service and checks the served identity and HTTPS probe. Failure restores the old link and rechecks it. A failed fallback requires manual intervention with traffic still drained. This tool never migrates or rolls back databases. Rehearse a failed candidate on staging. Run the same command with the prior SHA for a planned rollback. Verify the actual active link and readiness after host interruption.
+
+### Pilot and go-live decisions
+
+Have testers reconcile a Personal transfer, settle a Business invoice, bill Freelancer time and return a Merchant sale with fictional funds. Confirm unchanged balances on cancellation. Collect feedback without raw financial data. Record defects, accessibility findings, consent and explicit acceptance per platform. Block release for mismatched balances, privacy failures, crashes, failed recovery or missing sign-offs.
+
+Before promotion record security, privacy, infrastructure and product approvals, CI URL, verified SHA, signed artifact identity, staging results, recovery evidence and rollback owner. Release only approved platforms. Keep real payments disabled. After rollout repeat HTTPS and session checks, monitor error and latency changes, and restore the previous compatible release if acceptance fails. Tag only the verified deployed revision.
+
+### Provision a synthetic tester
+
+Use an isolated pilot database with FINSIGHT_DEPLOYMENT=hosted and explicitly set FINSIGHT_REGISTRATION=closed. In a private operator terminal with recording disabled, run `python beta_account.py` from backend after applying the migrations. Verify the target before typing CREATE. This inserts one fictional user through the normal registration function and prints the random credentials once. Store them securely and ask the assigned tester to change the password before entering synthetic records. Rotation is manual. Never send credentials in issues, logs or screenshots. Erase each disposable account through Settings at pilot close.
