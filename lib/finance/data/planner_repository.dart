@@ -5,6 +5,16 @@ import '../domain/profile.dart';
 
 class PlannerRepository {
   PlannerRepository(this.api);
+  Future<GoldQuote?> market() async {
+    final q = await api.call('market/gold');
+    if (q['status'] == 'unavailable') return null;
+    return (
+      price: q['price'] as int,
+      asOf: DateTime.parse(q['asOf']),
+      stale: q['status'] != 'recent',
+    );
+  }
+
   final ApiClient api;
   Future<PlanBook> load(ProfileType profile) async {
     final result = await api.call('planner/${profile.name}');
@@ -45,16 +55,19 @@ class PlannerRepository {
       ],
       activity: [
         for (final r in result['activity'])
-          [
-            r['day'],
-            r['kind'],
-            if (r['name'] != null) r['name'],
-            if (r['mg'] != null) grams(r['mg']),
-            if (r['units'] != null) "${r['units']} units",
-            if (r['amount'] != null) workMoney(r['amount']),
-            if (r['price'] != null)
-              "${workMoney(r['price'])} / ${profile == ProfileType.personal ? 'g' : 'unit'}",
-          ].join(' · '),
+          (
+            kind: r['kind'] as String,
+            label: [
+              r['day'],
+              r['kind'],
+              if (r['name'] != null) r['name'],
+              if (r['mg'] != null) grams(r['mg']),
+              if (r['units'] != null) "${r['units']} units",
+              if (r['amount'] != null) workMoney(r['amount']),
+              if (r['price'] != null)
+                "${workMoney(r['price'])} / ${profile == ProfileType.personal ? 'g' : 'unit'}",
+            ].join(' · '),
+          ),
       ],
     );
   }

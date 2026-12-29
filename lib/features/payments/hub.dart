@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qr_flutter/qr_flutter.dart';
+
+import '../payments/request_view.dart';
 
 import '../../finance/data/wallet_repository.dart';
 import '../../finance/domain/repositories.dart';
@@ -88,19 +89,10 @@ Future<void> receiveCode(
                 style: Theme.of(ctx).textTheme.titleLarge,
               ),
               Text(note),
-              QrImageView(
-                data: result.code,
-                size: 226,
-                backgroundColor: Colors.white,
-                semanticsLabel: 'FINsight payment request',
-              ),
+              RequestView(result.code),
               SelectableText(result.handle),
               Text('Expires ${result.expires}'),
               const Text('FINsight simulation only · No UPI'),
-              ExpansionTile(
-                title: const Text('Copy request code'),
-                children: [SelectableText(result.code)],
-              ),
             ],
           ),
         ),
@@ -658,76 +650,85 @@ class _IncomingState extends ConsumerState<_Incoming> {
     rows = ref.read(walletProvider).incoming(widget.merchant, page);
   });
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Received payments'),
-      actions: [
-        IconButton(
-          tooltip: 'Refresh',
-          onPressed: () {
-            ref.invalidate(snapshotProvider);
-            load(0);
-          },
-          icon: const Icon(Icons.refresh),
-        ),
-      ],
-    ),
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: FutureBuilder<IncomingPage>(
-            future: rows,
-            builder: (context, s) {
-              if (s.connectionState != ConnectionState.done) {
-                return const CircularProgressIndicator();
-              }
-              if (!s.hasData) {
-                return TextButton(
-                  onPressed: () => load(page),
-                  child: const Text('Retry receipts'),
-                );
-              }
-              final data = s.requireData;
-              return ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Text(
-                    '${widget.merchant ? "Merchant" : "Personal"} · Simulated receipts',
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      IconButton(
-                        tooltip: 'Previous',
-                        onPressed: page == 0 ? null : () => load(page - 1),
-                        icon: const Icon(Icons.chevron_left),
-                      ),
-                      Text('Page ${page + 1}'),
-                      IconButton(
-                        tooltip: 'Next',
-                        onPressed: data.more ? () => load(page + 1) : null,
-                        icon: const Icon(Icons.chevron_right),
-                      ),
-                    ],
-                  ),
-                  if (data.rows.isEmpty)
-                    const Text('No payments received yet.'),
-                  for (final r in data.rows)
-                    Card(
-                      child: ListTile(
-                        title: Text('+ ${workMoney(r.amount)}'),
-                        subtitle: SelectableText(
-                          '${r.date}\nReference · ${r.reference}\nEntry · ${r.entry}',
+  Widget build(BuildContext context) {
+    if (phoneDemo) {
+      ref.listen(pulseProvider, (before, after) {
+        if (before?.value?.count != after.value?.count && after.value != null) {
+          load(0);
+        }
+      });
+    }
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Received payments'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: () {
+              ref.invalidate(snapshotProvider);
+              load(0);
+            },
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: FutureBuilder<IncomingPage>(
+              future: rows,
+              builder: (context, s) {
+                if (s.connectionState != ConnectionState.done) {
+                  return const CircularProgressIndicator();
+                }
+                if (!s.hasData) {
+                  return TextButton(
+                    onPressed: () => load(page),
+                    child: const Text('Retry receipts'),
+                  );
+                }
+                final data = s.requireData;
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(
+                      '${widget.merchant ? "Merchant" : "Personal"} · Simulated receipts',
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        IconButton(
+                          tooltip: 'Previous',
+                          onPressed: page == 0 ? null : () => load(page - 1),
+                          icon: const Icon(Icons.chevron_left),
+                        ),
+                        Text('Page ${page + 1}'),
+                        IconButton(
+                          tooltip: 'Next',
+                          onPressed: data.more ? () => load(page + 1) : null,
+                          icon: const Icon(Icons.chevron_right),
+                        ),
+                      ],
+                    ),
+                    if (data.rows.isEmpty)
+                      const Text('No payments received yet.'),
+                    for (final r in data.rows)
+                      Card(
+                        child: ListTile(
+                          title: Text('+ ${workMoney(r.amount)}'),
+                          subtitle: SelectableText(
+                            '${r.date}\nReference · ${r.reference}\nEntry · ${r.entry}',
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

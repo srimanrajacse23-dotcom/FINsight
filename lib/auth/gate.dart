@@ -1,3 +1,5 @@
+import '../app/routes.dart';
+import '../finance/state/wallet.dart';
 import "../finance/state/planner.dart";
 import "../finance/data/planner_repository.dart";
 
@@ -25,6 +27,14 @@ class AuthGate extends ConsumerWidget {
       return ProviderScope(
         key: ValueKey(session.value!['id']),
         overrides: [
+          if (phoneDemo)
+            initialLocationProvider.overrideWithValue(
+              AppRoutes.profileTab(switch (session.value?['email']) {
+                'merchant@example.com' => 'merchant',
+                'business@example.com' => 'business',
+                _ => 'personal',
+              }, AppRoutes.tabHome),
+            ),
           goRouterProvider.overrideWith(buildRouter),
           plannerProvider.overrideWith(
             (ref) => PlannerRepository(ref.watch(apiProvider)),

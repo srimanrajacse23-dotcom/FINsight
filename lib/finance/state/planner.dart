@@ -25,3 +25,15 @@ final calendarProvider = FutureProvider.autoDispose<List<CalendarEntry>>(
   dependencies: [plannerProvider, snapshotProvider],
   retry: (_, _) => null,
 );
+
+final marketProvider = StreamProvider.autoDispose<GoldQuote?>((ref) async* {
+  final repo = ref.watch(plannerProvider);
+  while (ref.mounted) {
+    try {
+      yield await repo.market();
+    } catch (_) {
+      yield null;
+    }
+    await Future<void>.delayed(const Duration(minutes: 1));
+  }
+}, dependencies: [plannerProvider]);

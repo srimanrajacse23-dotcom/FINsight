@@ -113,7 +113,7 @@ typedef PlanBook = ({
   Holding gold,
   List<({String day, int cash, int assets, int debts})> worth,
   List<PlanItem> items,
-  List<String> activity,
+  List<({String kind, String label})> activity,
 });
 typedef CalendarEntry = ({
   String id,
@@ -123,3 +123,19 @@ typedef CalendarEntry = ({
   String frequency,
   bool paused,
 });
+
+typedef GoldQuote = ({int price, DateTime asOf, bool stale});
+
+int goldValue(int price, int mg, {int karat = 24}) {
+  if (price <= 0 || mg < 0 || karat < 1 || karat > 24) {
+    throw ArgumentError('Invalid gold input');
+  }
+  final paise =
+      (BigInt.from(price) * BigInt.from(mg) * BigInt.from(karat) +
+          BigInt.from(12000)) ~/
+      BigInt.from(24000);
+  if (paise > BigInt.from(9007199254740991)) {
+    throw RangeError('Unsafe valuation');
+  }
+  return paise.toInt();
+}

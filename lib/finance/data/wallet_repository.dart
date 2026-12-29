@@ -72,6 +72,20 @@ class WalletRepository {
   }
 
   WalletRepository(this.api);
+  Future<({int count, String? profile, String build})> pulse() async {
+    final d = await api.call('pulse');
+    return (
+      count: d['count'] as int,
+      profile: d['profile'] as String?,
+      build: d['build'] as String,
+    );
+  }
+
+  Future<String> requestState(String code) async {
+    final d = await api.call('wallet/request/${code.split(':').last}');
+    return d['state'] as String;
+  }
+
   final ApiClient api;
   Future<Json> post(String path, Json body) =>
       api.call('wallet/$path', method: 'POST', body: body);

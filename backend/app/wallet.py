@@ -541,3 +541,13 @@ def incoming(
         items=[dict(**r.details, date=r.created) for r in rows[:20]],
         more=len(rows) > 20,
     )
+
+
+@router.get("/request/{key}")
+def request_state(key: Key, s: Store = Depends()):
+    row = s.one(wallet, key)
+    require(row.kind == "request")
+    if row.details.get("used"):
+        return {"state": "paid"}
+    expired = datetime.fromisoformat(row.details["expires"]) <= now()
+    return {"state": "expired" if expired else "pending"}

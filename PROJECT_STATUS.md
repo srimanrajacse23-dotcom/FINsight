@@ -2,6 +2,14 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Phase 15I · Shared mobile demo
+
+Local qualification covered 177 Flutter tests, 87 backend tests, Flutter analysis, Ruff and Alembic drift checks. The existing Starlette TestClient deprecation warning remains. Gold tests cover unit conversion, rounding, price validation, stale and unavailable states, review controls and the separation of claims from gold activity. QR tests cover pending, offline, expired and settled states.
+
+The disposable HTTPS demonstration uses three independent Chrome windows at mobile viewport sizes. Sign-in and navigation use the UI. The harness submits simulated orders through authenticated requests from each browser, checks the payer balance and receiver ledger, and waits for the receiver's automatic refresh. It checks merchant sales, Business invoice balances, Freelancer settlements, foreign request access, duplicate confirmation, a live INR quote, reconnection and web publication. All three windows saw the new release marker. Merchant reloaded and resumed its authenticated session. Actual phone cameras, device trust, LAN connectivity and background behavior still need a physical rehearsal. No production deployment.
+
+To repeat, start tool/phones.sh in a private terminal on loopback. In a second terminal with playwright-core resolvable run `node tool/three_phones.cjs CERT_PATH ACCOUNT_FILE --publish` using the two paths printed by the launcher. The test requires a reachable quote feed, creates simulated payments and publishes a local build. Use fresh accounts for each run.
+
 ## Phase 15A–15H release preparation
 
 See [release gates](DEVELOPMENT_ROADMAP.md#phase-15-release-gates) and the [rehearsal procedure](deploy/README.md#phase-15-production-rehearsal). The application remains a simulation for fictional information. Hosted approval and public launch are outstanding.

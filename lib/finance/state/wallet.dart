@@ -17,3 +17,34 @@ final walletHomeProvider = FutureProvider.autoDispose(
   dependencies: [snapshotProvider],
   retry: (_, _) => null,
 );
+
+const phoneDemo = bool.fromEnvironment('LIVE_DEMO');
+
+final pulseProvider = StreamProvider.autoDispose((ref) async* {
+  final client = ref.watch(walletProvider);
+  while (ref.mounted) {
+    try {
+      yield await client.pulse();
+    } catch (_) {
+      yield null;
+    }
+    await Future<void>.delayed(const Duration(seconds: 3));
+  }
+});
+
+final requestStatus = StreamProvider.autoDispose.family<String, String>((
+  ref,
+  code,
+) async* {
+  final repo = ref.watch(walletProvider);
+  while (ref.mounted) {
+    try {
+      final status = await repo.requestState(code);
+      yield status;
+      if (status != 'pending') return;
+    } catch (_) {
+      yield 'offline';
+    }
+    await Future<void>.delayed(const Duration(seconds: 3));
+  }
+});

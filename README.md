@@ -192,3 +192,20 @@ To repeat only the interactive checks after building, run `tool/release_chrome.s
 ## Phase 15 private beta
 
 The release runner builds the connected web and Android previews with CLOSED_BETA=true and tests both forms of the sign-in screen. Hosted signup is closed by default. See [pilot provisioning, rollout and rollback](deploy/README.md#phase-15-production-rehearsal) and [remaining external gates](DEVELOPMENT_ROADMAP.md#phase-15-release-gates). Use synthetic data only.
+
+## Phase 15I · Three-phone demo
+
+Use the connected development setup, OpenSSL 3 or later, a running local PostgreSQL cluster with disposable database creation rights and the installed backend environment. From the repository root run `tool/phones.sh` for local testing. The default listener binds only to 127.0.0.1 with a temporary certificate. For actual phones on a private Wi-Fi network use the Mac's LAN IP and absolute paths to an existing matching certificate and key. The certificate must be trusted on all three phones and cover the IP address. Keep keys outside the project and web directory.
+
+```sh
+PHONE_HOST=192.168.1.20 PHONE_CERT=/private/path/chain.pem PHONE_KEY=/private/path/key.pem tool/phones.sh
+```
+
+1. Open the address printed by the launcher on the first phone. Allow inbound TCP 8460 on the private network only. Do not expose the server publicly. If clients cannot see each other, check Wi-Fi client isolation. The default loopback address only works on the Mac.
+2. Read the temporary JSON file privately on the host. Give each tester their own generated email and password. Use separate browsers or devices. The top demo strip opens a join QR with the server origin only.
+3. The first user opens Personal, the second Merchant and the third Business. The third can switch to Freelancer. Each account has six rolling months of fictional history. The users are saved Personal beneficiaries. Use a Merchant or invoice QR to credit that workspace. A beneficiary transfer credits the recipient's Personal account.
+4. Create a Merchant payment request. In Personal → Pay scan or paste the request, review and confirm. Check the receiver and the resulting sale. Repeat using Business and Freelancer invoice QRs. Active receivers check for changes every three seconds. Connection loss retries reads. Check receipt history before manually retrying a payment.
+5. Run `tool/phones.sh publish` in another terminal after web changes. A successful web build switches the shared release link. Each active tester can save edits and tap the update prompt to reload. The running database stays in place. A backend restart creates a new disposable session. This command never updates installed APKs.
+6. In the original interactive terminal type RESET for new accounts and history or STOP to finish. Both remove the current temporary database and credentials. No recovery is provided for a discarded demo. Graceful shutdown is required. After a machine crash inspect orphaned fsphones databases and temporary files privately.
+
+Use Personal → Plan → Virtual gold for the [Gold API](https://gold-api.com/assets/gold) XAU/INR reference. The screen shows quote time, indicative 24K holding value, change from cost and a 24K, 22K or 18K weight calculator. Review and save to change the recorded valuation. The feed requires internet access from the backend. It checks once per minute while the screen is open, with a shared per-process cache. Old quotes and fetch failures disable price adoption. The quote excludes retail charges. Trades remain simulated.

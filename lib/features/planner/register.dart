@@ -1,3 +1,6 @@
+import 'market.dart';
+import '../../finance/domain/money.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -53,7 +56,12 @@ class _Register extends ConsumerWidget {
     final provider = bookProvider(profile);
     final personal = profile == ProfileType.personal;
     final gold = personal && !claims;
-    Future<void> edit(String kind, String label, [PlanItem? item]) async {
+    Future<void> edit(
+      String kind,
+      String label, [
+      PlanItem? item,
+      int? marketPrice,
+    ]) async {
       final key = 'plan${newId()}';
       final sale = kind == 'sale',
           product = kind == 'product',
@@ -82,7 +90,7 @@ class _Register extends ConsumerWidget {
           if (personal)
             Text(
               gold
-                  ? 'Simulation only. Enter a manual price. Cash balances stay unchanged.'
+                  ? 'Review the price before saving. Simulated trades leave cash unchanged.'
                   : 'Updates the claim only. No cash entry is created.',
             ),
           if (named)
@@ -96,7 +104,11 @@ class _Register extends ConsumerWidget {
                   : 'Supplier and reference',
             ),
           if (trade) f.text('Grams'),
-          if (priced) f.amount(sale ? 'Unit sale price' : 'Price per gram'),
+          if (priced)
+            f.amount(
+              sale ? 'Unit sale price' : 'Price per gram',
+              marketPrice == null ? null : MonetaryAmount(marketPrice),
+            ),
           if (units) f.text('Units'),
           if (product) f.amount('Unit cost'),
           if (amount) f.amount('Amount'),
@@ -165,7 +177,27 @@ class _Register extends ConsumerWidget {
                   ),
                   data: (book) {
                     final g = book.gold;
-                    final items = book.items;
+                    final items = book.items
+                        .where(
+                          (item) =>
+                              !personal || (claims && item.kind == 'claim'),
+                        )
+                        .toList();
+                    final activity = book.activity.where(
+                      (entry) =>
+                          !personal ||
+                          (gold
+                              ? const {
+                                  'price',
+                                  'buy',
+                                  'sell',
+                                }.contains(entry.kind)
+                              : const {
+                                  'claim',
+                                  'declined',
+                                  'reimbursed',
+                                }.contains(entry.kind)),
+                    );
                     final open = items.fold<int>(
                       0,
                       (n, r) =>
@@ -182,7 +214,7 @@ class _Register extends ConsumerWidget {
                         if (gold) ...[
                           DashboardBanner(
                             grams(g.mg),
-                            'Estimated value · ${workMoney(g.value)}\nUnrealised change · ${workMoney(g.value - g.cost)}',
+                            'Saved valuation · ${workMoney(g.value)}\nUnrealised change · ${workMoney(g.value - g.cost)}',
                             art: const Padding(
                               padding: EdgeInsets.all(12),
                               child: Icon(
@@ -190,6 +222,16 @@ class _Register extends ConsumerWidget {
                                 color: Color(0xffffdb87),
                                 size: 62,
                               ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          GoldMarket(
+                            g,
+                            (price) => edit(
+                              'price',
+                              'Review market price',
+                              null,
+                              price,
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -203,7 +245,7 @@ class _Register extends ConsumerWidget {
                                 ),
                                 if (g.updated != null)
                                   Text(
-                                    'Manual price · ${workMoney(g.price)} / g\nUpdated ${localDate(g.updated!)}',
+                                    'Saved price · ${workMoney(g.price)} / g\nUpdated ${localDate(g.updated!)}',
                                   ),
                                 const Text(
                                   'Simulated trades only. Values use the last entered price.',
@@ -318,13 +360,19 @@ class _Register extends ConsumerWidget {
                             ),
                           ),
                         ],
-                        if (book.activity.isNotEmpty) ...[
+                        if (activity.isNotEmpty) ...[
                           const SizedBox(height: 18),
                           ExpansionTile(
-                            title: const Text('Recent profile activity'),
+                            title: Text(
+                              gold
+                                  ? 'Gold history'
+                                  : claims
+                                  ? 'Claim history'
+                                  : 'Recent profile activity',
+                            ),
                             children: [
-                              for (final a in book.activity)
-                                ListTile(title: Text(a)),
+                              for (final a in activity)
+                                ListTile(title: Text(a.label)),
                             ],
                           ),
                         ],

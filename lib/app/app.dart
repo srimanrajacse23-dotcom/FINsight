@@ -1,3 +1,6 @@
+import 'live_demo.dart';
+import '../finance/state/wallet.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,7 +21,9 @@ class FinSightApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       builder: (context, child) => PrivacyCover(
-        child: demo
+        child: backendMode && phoneDemo
+            ? LiveDemo(child: child!)
+            : demo
             ? Column(
                 children: [
                   Material(

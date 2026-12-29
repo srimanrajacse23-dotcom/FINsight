@@ -6,7 +6,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qr_flutter/qr_flutter.dart';
+
+import '../payments/request_view.dart';
 
 import '../../finance/domain/business.dart';
 import '../../finance/domain/money.dart';
@@ -478,13 +479,8 @@ class _Workspace extends ConsumerState<BusinessWorkspace> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                QrImageView(
-                  data: code,
-                  size: 210,
-                  backgroundColor: Colors.white,
-                ),
+                RequestView(code),
                 const Text('Simulated · Single use · Valid for 24 hours'),
-                SelectableText(code),
               ],
             ),
           ),

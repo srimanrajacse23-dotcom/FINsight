@@ -1417,6 +1417,9 @@ def test_qr_wallet(user):
         return ok(receiver.post("wallet/receive", json=dict(note="Test", **kw)))
 
     code = generate(account=b, profile="personal", amount=3000)
+    status = "wallet/request/" + code["reference"]
+    assert ok(receiver.get(status))["state"] == "pending"
+    assert c.get(status).status_code == 404
     for invalid in [
         "upi://pay",
         "http://example.org",
@@ -1444,6 +1447,7 @@ def test_qr_wallet(user):
         results = list(pool.map(lambda x: x.post("payments/qr1/confirm"), [c, second]))
     assert all(ok(r)["status"] == "successful" for r in results)
     assert c.post("payments/qr2/confirm").status_code == 409
+    assert ok(receiver.get(status))["state"] == "paid"
     assert balance(c, a) == 47000 and balance(receiver, b) == 3000
     receipt = ok(c.get("wallet/receipt/qr1"))
     assert [r["status"] for r in receipt["timeline"]] == ["pending", "successful"]
@@ -1517,6 +1521,7 @@ def test_wallet_expiry_contact_and_competing_payers(user, monkeypatch):
     with monkeypatch.context() as patch:
         later = datetime.now(UTC) + timedelta(hours=2)
         patch.setattr(wallet, "now", lambda: later)
+        assert ok(payee.get("wallet/request/" + request["reference"]))["state"] == "expired"
         assert payer.post("payments/expired/confirm").status_code == 409
     assert balance(payer, a) == 501
     ok(payer.post("payments/expired/cancel"))

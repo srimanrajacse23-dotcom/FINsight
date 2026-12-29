@@ -90,3 +90,7 @@ See the [deployment rehearsal](deploy/README.md#phase-15-production-rehearsal) a
 | 15F | Versioned beta build and compatible release switch | Hosted CI success and actual staging rollback |
 | 15G | Closed pilot and four acceptance journeys | Tester feedback and sign-off |
 | 15H | Deployment, verification and rollback procedures | Approved launch, monitoring and release tag |
+
+## Phase 15I · Shared mobile demonstrations
+
+The [three-phone launcher](README.md#phase-15i--three-phone-demo) links three synthetic accounts in a disposable local PostgreSQL database. Connected browsers follow incoming payments, report connectivity loss and offer a reload when a new Flutter web build is published. QR dialogs stop displaying paid or expired requests. Personal includes timestamped indicative INR gold pricing and purity estimates. Physical LAN, certificate trust and camera verification remain open.

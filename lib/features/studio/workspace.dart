@@ -8,7 +8,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qr_flutter/qr_flutter.dart';
+
+import '../payments/request_view.dart';
 
 import '../../finance/domain/freelance.dart';
 import '../../finance/domain/money.dart';
@@ -361,9 +362,8 @@ class _StudioState extends ConsumerState<StudioWorkspace> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              QrImageView(data: code, size: 208, backgroundColor: Colors.white),
+              RequestView(code),
               const Text('Simulated FINsight payment · Single use · 24 hours'),
-              SelectableText(code),
             ],
           ),
           actions: [
