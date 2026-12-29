@@ -16,7 +16,9 @@ class FinsightBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        const Positioned.fill(child: ColoredBox(color: AppColors.ivory)),
+        Positioned.fill(
+          child: ColoredBox(color: Theme.of(context).scaffoldBackgroundColor),
+        ),
         if (showBottomWaves)
           Positioned(
             left: 0,

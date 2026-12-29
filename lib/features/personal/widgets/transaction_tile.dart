@@ -102,7 +102,9 @@ class TransactionTile extends StatelessWidget {
                       transaction.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.subtitle.copyWith(fontSize: 14),
+                      style: AppTypography.subtitle
+                          .onSurface(context)
+                          .copyWith(fontSize: 14),
                     ),
                     const SizedBox(height: 3),
                     Text(
@@ -111,7 +113,7 @@ class TransactionTile extends StatelessWidget {
                           : '${transaction.status.name.toUpperCase()} · $date',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.caption,
+                      style: AppTypography.caption.onSurface(context),
                     ),
                   ],
                 ),
@@ -124,15 +126,17 @@ class TransactionTile extends StatelessWidget {
                   child: Text(
                     '$sign${formatRupees(transaction.amount)}',
                     maxLines: 1,
-                    style: AppTypography.subtitle.copyWith(
-                      decoration:
-                          transaction.status == TransactionStatus.reversed
-                          ? TextDecoration.lineThrough
-                          : null,
-                      color: color,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppTypography.subtitle
+                        .onSurface(context)
+                        .copyWith(
+                          decoration:
+                              transaction.status == TransactionStatus.reversed
+                              ? TextDecoration.lineThrough
+                              : null,
+                          color: color,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
                 ),
               ),

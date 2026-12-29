@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_shadows.dart';
-import '../../app/theme/app_typography.dart';
+
 import '../../core/constants/app_spacing.dart';
 
 /// Rounded white card with an optional title row.
@@ -28,9 +28,17 @@ class FinsightSectionCard extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: color,
+        color: color == AppColors.surface
+            ? Theme.of(context).colorScheme.surface
+            : Theme.of(context).brightness == Brightness.dark &&
+                  color == AppColors.mint
+            ? Theme.of(context).colorScheme.secondaryContainer
+            : color,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.82)),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outlineVariant
+              .withValues(alpha: 0.82),
+        ),
         boxShadow: AppShadows.card,
       ),
       child: Column(
@@ -42,7 +50,10 @@ class FinsightSectionCard extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text(title!, style: AppTypography.title),
+                    child: Text(
+                      title!,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                   ),
                 ),
                 ?trailing,

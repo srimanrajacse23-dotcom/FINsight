@@ -494,6 +494,9 @@ def test_evaluation_and_local_coach(user, monkeypatch):
     reply = ok(ask(local_ai=True, previous="forecast"))
     assert len(calls) == 1 and reply["topic"] == "forecast" and reply["follow_up"]
 
+    projected = ok(ask(local_ai=True, question="What is my likely spending next month?"))
+    assert projected["topic"] == "forecast"
+
     def offline(*args):
         raise httpx.ReadTimeout("timeout")
 
@@ -1114,6 +1117,11 @@ def test_private_planning_ledgers(user):
     ok(post("personal", "g1", "buy", mg=1000, price=50001))
     assert post("personal", "g2", "sell", mg=1001, price=80000).status_code == 409
     ok(post("personal", "g2", "sell", mg=500, price=80000))
+    prices = ok(c.get("continuity/gold"))["prices"]
+    assert [(r["kind"], r["price"]) for r in prices] == [
+        ("sell", 80000),
+        ("buy", 50001),
+    ]
     gold = ok(c.get("planner/personal"))["gold"]
     assert (gold["cost"], gold["value"], gold["realised"]) == (25000, 40000, 14999)
     ok(post("business", "b1", "invoice", amount=200, name="Demo", due=date()[:10]))

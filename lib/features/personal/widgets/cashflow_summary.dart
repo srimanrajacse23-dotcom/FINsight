@@ -51,18 +51,24 @@ class CashflowSummary extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Net cashflow',
-                  style: AppTypography.body.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTypography.body
+                      .onSurface(context)
+                      .copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                 ),
               ),
               Text(
                 '${isPositive ? '+' : '−'}'
                 '${formatRupees(cashflow.net.abs())}',
-                style: AppTypography.subtitle.copyWith(
-                  color: isPositive ? AppColors.positive : AppColors.expense,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: AppTypography.subtitle
+                    .onSurface(context)
+                    .copyWith(
+                      color: isPositive
+                          ? AppColors.positive
+                          : AppColors.expense,
+                      fontWeight: FontWeight.w700,
+                    ),
               ),
             ],
           ),
@@ -105,7 +111,7 @@ class _CashflowItem extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: AppTypography.caption),
+              Text(label, style: AppTypography.caption.onSurface(context)),
               const SizedBox(height: AppSpacing.xs),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -113,10 +119,9 @@ class _CashflowItem extends StatelessWidget {
                 child: Text(
                   formatRupees(amount),
                   maxLines: 1,
-                  style: AppTypography.subtitle.copyWith(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: AppTypography.subtitle
+                      .onSurface(context)
+                      .copyWith(fontSize: 14, fontWeight: FontWeight.w700),
                 ),
               ),
             ],

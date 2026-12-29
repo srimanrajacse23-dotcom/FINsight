@@ -1,3 +1,4 @@
+import '../continuity.dart';
 import '../../../shared/widgets/fin_feedback.dart';
 import '../../planner/register.dart';
 import '../../planner/policies.dart';
@@ -79,6 +80,7 @@ class PlanningSections extends StatelessWidget {
       spacing: 16,
       children: [
         if (active) BudgetProgressCard(budget: data.budget),
+        if (backendMode) const RenewBudget(),
         FinsightSectionCard(
           title: 'Category allocations',
           child: Column(

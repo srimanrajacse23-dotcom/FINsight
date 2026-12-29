@@ -71,14 +71,18 @@ class FinancialHealthCard extends StatelessWidget {
                   children: [
                     Text(
                       '$score',
-                      style: AppTypography.headline.copyWith(
-                        fontSize: 27,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: AppTypography.headline
+                          .onSurface(context)
+                          .copyWith(
+                            fontSize: 27,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                     ),
                     Text(
                       'out of 100',
-                      style: AppTypography.caption.copyWith(fontSize: 9),
+                      style: AppTypography.caption
+                          .onSurface(context)
+                          .copyWith(fontSize: 9),
                     ),
                   ],
                 ),
@@ -101,20 +105,24 @@ class FinancialHealthCard extends StatelessWidget {
                   ),
                   child: Text(
                     health.status,
-                    style: AppTypography.caption.copyWith(
-                      color: scoreColor,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppTypography.caption
+                        .onSurface(context)
+                        .copyWith(
+                          color: scoreColor,
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   health.explanation,
-                  style: AppTypography.body.copyWith(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                    height: 1.5,
-                  ),
+                  style: AppTypography.body
+                      .onSurface(context)
+                      .copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                        height: 1.5,
+                      ),
                 ),
               ],
             ),

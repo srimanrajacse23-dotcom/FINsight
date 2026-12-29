@@ -77,17 +77,21 @@ class DashboardHeader extends StatelessWidget {
                 name == null || name!.trim().isEmpty
                     ? _greeting(currentTime)
                     : '${_greeting(currentTime)}, ${name!.trim().split(" ").first}',
-                style: AppTypography.headline.copyWith(
-                  fontSize: 23,
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTypography.headline
+                    .onSurface(context)
+                    .copyWith(
+                      fontSize: 23,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 _formattedDate(currentTime),
-                style: AppTypography.caption.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTypography.caption
+                    .onSurface(context)
+                    .copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
               ),
             ],
           ),

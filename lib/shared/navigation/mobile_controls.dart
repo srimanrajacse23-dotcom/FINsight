@@ -29,8 +29,10 @@ class MobileDock extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(32),
-          color: AppColors.surface,
-          border: Border.all(color: AppColors.border),
+          color: Theme.of(context).colorScheme.surface,
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
           boxShadow: const [
             BoxShadow(
               color: Color(0x1605372C),
@@ -60,7 +62,9 @@ class MobileDock extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: AppColors.mint,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .secondaryContainer,
                             borderRadius: BorderRadius.circular(26),
                           ),
                         ),
@@ -119,7 +123,9 @@ Future<ProfileType?> chooseWorkspace(
           for (final item in MockProfiles.all)
             ListTile(
               selected: item.type == active,
-              selectedTileColor: AppColors.mint,
+              selectedTileColor: Theme.of(context)
+                  .colorScheme
+                  .secondaryContainer,
               leading: CircleAvatar(
                 backgroundColor: item.type == active
                     ? AppColors.forest

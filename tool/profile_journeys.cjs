@@ -36,10 +36,26 @@ module.exports = async function exercise({p, profile, api}, origin) {
     await p.keyboard.insertText('43.21');
     await p.keyboard.press('Tab');
     await p.keyboard.insertText(tag);
+    await p.context().setOffline(true);
+    try {
+      await press('Save draft');
+    } finally {
+      await p.context().setOffline(false);
+    }
+    await show('track');
+    await press(/^Drafts · 1/);
+    await press('Sync drafts');
+    const drafts=(await api('continuity')).drafts;
+    assert.equal(drafts.length,1);
+    assert.equal(drafts[0].description,tag);
+    assert.equal(total(await api('wallet/home')),total(before));
+    console.log('Offline draft synced without posting');
+    await press(new RegExp(tag));
     const saved=p.waitForResponse(r=>r.url().endsWith('/transactions')&&r.request().method()==='POST');
     await press('Save transaction');
     const result=await saved;
     assert.ok(result.ok(),'Posting failed '+result.status());
+    assert.equal((await api('continuity')).drafts.length,0);
     assert.equal(result.request().postDataJSON().description,tag);
     assert.equal(total(await api('wallet/home')),total(before)+4321);
     console.log('Income posted and reconciled');
@@ -111,6 +127,14 @@ module.exports = async function exercise({p, profile, api}, origin) {
   await select(['Alerts','Search','Reports','Coach','Vault','Calendar']);
   await press('Back');
   await press('Account settings');
+  await press(/^Personalise/);
+  await press('Move down');
+  await press('Dark appearance','switch');
+  await press(/^Bahasa Melayu/,'switch');
+  await control('switch','Paparan gelap').waitFor();
+  await p.screenshot({path:'build/night-'+profile+'.png'});
+  await press(/^Bahasa Melayu/,'switch');
+  await press('Back');
   await press('Back');
   await press('Log out');
   await control('button','Log in').waitFor();

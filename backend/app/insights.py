@@ -578,7 +578,21 @@ def sources(s, profile, audit):
         )
     w, pay = m.wallet.c, m.payments.c
     if audit:
-        # Payment transitions are append-only, unlike the latest revision on editable records.
+        yield projection(
+            m.wallet,
+            w.created,
+            "correction",
+            w.details["title"].astext,
+            func.concat_ws(
+                " · ",
+                w.details["action"].astext,
+                func.concat("Previous revision ", w.details["revision"].astext),
+                w.details["category"].astext,
+                w.details["entry"].astext,
+            ),
+            w.details["amount"].astext,
+            w.kind == "correction",
+        )
         yield projection(
             m.wallet,
             w.created,

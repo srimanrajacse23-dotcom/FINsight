@@ -48,15 +48,17 @@ class BudgetProgressCard extends StatelessWidget {
               : budget.nearLimit
               ? 'Near limit'
               : 'On track',
-          style: AppTypography.caption.copyWith(
-            color: isOverBudget
-                ? AppColors.expense
-                : budget.nearLimit
-                ? AppColors.warningText
-                : AppColors.positive,
-            fontWeight: FontWeight.w700,
-            fontSize: 10,
-          ),
+          style: AppTypography.caption
+              .onSurface(context)
+              .copyWith(
+                color: isOverBudget
+                    ? AppColors.expense
+                    : budget.nearLimit
+                    ? AppColors.warningText
+                    : AppColors.positive,
+                fontWeight: FontWeight.w700,
+                fontSize: 10,
+              ),
         ),
       ),
       child: Column(
@@ -73,26 +75,33 @@ class BudgetProgressCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Spent this month', style: AppTypography.caption),
+                    Text(
+                      'Spent this month',
+                      style: AppTypography.caption.onSurface(context),
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
                         formatRupees(budget.spent),
-                        style: AppTypography.headline.copyWith(
-                          fontSize: 23,
-                          color: AppColors.textPrimary,
-                        ),
+                        style: AppTypography.headline
+                            .onSurface(context)
+                            .copyWith(
+                              fontSize: 23,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
                       ),
                     ),
                   ],
                 ),
                 Text(
                   'of ${formatRupees(budget.monthlyBudget)}',
-                  style: AppTypography.caption.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTypography.caption
+                      .onSurface(context)
+                      .copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                 ),
               ],
             ),
@@ -119,23 +128,27 @@ class BudgetProgressCard extends StatelessWidget {
               children: [
                 Text(
                   '${budget.percentUsed} used',
-                  style: AppTypography.caption.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTypography.caption
+                      .onSurface(context)
+                      .copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                 ),
                 Text(
                   isOverBudget
                       ? '${formatRupees(remaining.abs())} over'
                       : '${formatRupees(remaining)} left',
-                  style: AppTypography.subtitle.copyWith(
-                    color: isOverBudget
-                        ? AppColors.expense
-                        : budget.nearLimit
-                        ? AppColors.warningText
-                        : AppColors.positive,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: AppTypography.subtitle
+                      .onSurface(context)
+                      .copyWith(
+                        color: isOverBudget
+                            ? AppColors.expense
+                            : budget.nearLimit
+                            ? AppColors.warningText
+                            : AppColors.positive,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                 ),
               ],
             ),

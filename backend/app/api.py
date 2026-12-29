@@ -6,6 +6,7 @@ from fastapi import APIRouter, Body, Depends, Query, UploadFile
 from pydantic import AwareDatetime
 from sqlalchemy import case, func, or_, select
 
+from . import continuity
 from . import history as pages
 from . import ledger as l
 from . import models as m
@@ -17,6 +18,7 @@ from .repository import Store, require
 
 router = APIRouter()
 router.include_router(pages.router)
+router.include_router(continuity.router)
 
 
 def budget_rows(s):
@@ -317,7 +319,14 @@ def transaction(key: str, s: Store = Depends()):
 
 @router.post("/transactions")
 def post(body: f.NewEntry, s: Store = Depends()):
-    return s.save(l.post(s, body))
+    row = l.post(s, body)
+    if body.id:
+        owner = s.one(m.profiles, s.uid, True)
+        if owner and body.id in owner.preferences.get("drafts", {}):
+            drafts = dict(owner.preferences["drafts"])
+            drafts.pop(body.id)
+            s.update(m.profiles,s.uid,preferences=owner.preferences|{"drafts":drafts})
+    return s.save(row)
 
 
 @router.put("/transactions/{key}")

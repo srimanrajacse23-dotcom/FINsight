@@ -94,3 +94,9 @@ See the [deployment rehearsal](deploy/README.md#phase-15-production-rehearsal) a
 ## Phase 15I · Shared mobile demonstrations
 
 The [three-phone launcher](README.md#phase-15i--three-phone-demo) links three synthetic accounts in a disposable local PostgreSQL database. Connected browsers follow incoming payments, report connectivity loss and offer a reload when a new Flutter web build is published. QR dialogs stop displaying paid or expired requests. Personal includes timestamped indicative INR gold pricing and purity estimates. Physical LAN, certificate trust and camera verification remain open.
+
+## Phase 16 — connected release candidate
+
+Four-workspace presentation, tours and session reminders, Personal draft sync, correction search, budget renewal and indicative gold alerts are available for simulated use. Existing receipt extraction, recurring expense review, local Coach and biometric privacy cover remain part of the app.
+
+Before a public release, verify on real devices and networks, complete accessibility, security, privacy and user reviews, qualify production infrastructure and sign distribution builds. Background push delivery, durable offline storage, complete translation and biometric account authentication remain separate work.

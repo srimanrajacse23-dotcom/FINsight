@@ -1,3 +1,4 @@
+import '../../finance/state/continuity.dart';
 import '../../shared/widgets/fin_feedback.dart';
 
 import 'package:flutter/material.dart';
@@ -22,12 +23,15 @@ Future<bool> openTransaction(
   TransactionType type, {
   Transaction? record,
   ReceiptDraft? receipt,
+  TransactionDraft? draft,
+  String? draftId,
 }) async {
   final message = await showDialog<String>(
     context: context,
     animationStyle: finModalMotion(context),
     barrierDismissible: false,
-    builder: (_) => _TransactionDialog(type, record, snapshot, receipt),
+    builder: (_) =>
+        _TransactionDialog(type, record, snapshot, receipt, draft, draftId),
   );
   if (context.mounted && message != null) {
     ScaffoldMessenger.of(context)
@@ -44,7 +48,16 @@ Future<bool> openTransaction(
 }
 
 class _TransactionDialog extends ConsumerStatefulWidget {
-  const _TransactionDialog(this.type, this.record, this.snapshot, this.receipt);
+  const _TransactionDialog(
+    this.type,
+    this.record,
+    this.snapshot,
+    this.receipt,
+    this.draft,
+    this.draftId,
+  );
+  final TransactionDraft? draft;
+  final String? draftId;
   final ReceiptDraft? receipt;
   final TransactionType type;
   final Transaction? record;
@@ -56,7 +69,9 @@ class _TransactionDialog extends ConsumerStatefulWidget {
 
 class _DialogState extends ConsumerState<_TransactionDialog> {
   final form = GlobalKey<FormState>();
-  final requestId = '${DateTime.now().microsecondsSinceEpoch}-${_sequence++}';
+  late final requestId =
+      widget.draftId ??
+      '${DateTime.now().microsecondsSinceEpoch}-${_sequence++}';
   bool copying = false, custom = false, split = false;
   String customCategory = '', secondCategory = 'Other', secondAmount = '';
   Transaction? get row => copying ? null : widget.record;
@@ -64,13 +79,18 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
   late bool editing = row == null;
   bool busy = false;
   String? error;
-  late String account = row?.accountId ?? widget.accounts.first;
+  late String account =
+      row?.accountId ?? widget.draft?.accountId ?? widget.accounts.first;
   late String category =
       row?.category ??
+      widget.draft?.category ??
       widget.receipt?.category ??
       transactionCategories[widget.type]!.first;
   late DateTime date =
-      row?.date.toLocal() ?? widget.receipt?.day ?? DateTime.now();
+      row?.date.toLocal() ??
+      widget.draft?.date ??
+      widget.receipt?.day ??
+      DateTime.now();
   String amount = '', description = '', merchant = '';
 
   bool get connectedExpense =>
@@ -294,7 +314,9 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
         ],
         TextFormField(
           autofocus: row == null && widget.receipt == null,
-          initialValue: switch (template?.amount ?? widget.receipt?.amount) {
+          initialValue: switch (template?.amount ??
+              widget.draft?.amount ??
+              widget.receipt?.amount) {
             final value? => formatRupees(value).replaceAll(RegExp('[₹,]'), ''),
             null => '',
           },
@@ -312,7 +334,10 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
           onSaved: (v) => amount = v!,
         ),
         TextFormField(
-          initialValue: template?.title ?? widget.receipt?.merchant,
+          initialValue:
+              template?.title ??
+              widget.draft?.description ??
+              widget.receipt?.merchant,
           textInputAction: TextInputAction.next,
           maxLength: 100,
           decoration: const InputDecoration(
@@ -324,7 +349,10 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
           onSaved: (v) => description = v!,
         ),
         TextFormField(
-          initialValue: template?.merchant ?? widget.receipt?.merchant,
+          initialValue:
+              template?.merchant ??
+              widget.draft?.merchant ??
+              widget.receipt?.merchant,
           maxLength: 80,
           decoration: const InputDecoration(
             labelText: 'Merchant or payer (optional)',
@@ -468,6 +496,39 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
           onPressed: busy ? null : () => Navigator.pop(context),
           child: Text(editing ? 'Cancel' : 'Close'),
         ),
+        if (backendMode &&
+            row == null &&
+            !split &&
+            !copying &&
+            widget.draft == null &&
+            widget.receipt == null)
+          TextButton(
+            onPressed: busy
+                ? null
+                : () {
+                    if (!form.currentState!.validate()) return;
+                    form.currentState!.save();
+                    final state = ref.read(continuityProvider);
+                    if (state == null) return;
+                    state.enqueue(
+                      requestId,
+                      TransactionDraft(
+                        type: widget.type,
+                        amount: parseAmount(amount)!,
+                        accountId: account,
+                        category: custom ? customCategory : category,
+                        date: date,
+                        description: description,
+                        merchant: merchant,
+                      ),
+                    );
+                    Navigator.pop(
+                      context,
+                      'Draft queued · Keep this session open until synced',
+                    );
+                  },
+            child: const Text('Save draft'),
+          ),
         if (editing)
           FilledButton(
             onPressed: busy ? null : () => save(),

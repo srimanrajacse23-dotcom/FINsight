@@ -1,3 +1,6 @@
+import 'continuity.dart';
+import '../../auth/session.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_typography.dart';
@@ -104,25 +107,32 @@ class _TrackState extends State<TrackScreen> {
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Transactions',
-                        style: AppTypography.headline,
+                        style: AppTypography.headline.onSurface(context),
                       ),
                     ),
                     if (!demo) ImportButton(data),
                   ],
                 ),
-                if (demo) const Text(demoNote, style: AppTypography.caption),
+                if (demo)
+                  Text(
+                    demoNote,
+                    style: AppTypography.caption.onSurface(context),
+                  ),
                 if (!demo) const ReportLink(),
+                if (backendMode) DraftShelf(data),
                 ExpansionTile(
                   leading: const Icon(Icons.donut_large_rounded),
                   title: const Text('Monthly spending'),
                   subtitle: Text(
                     dates.formatMonthYear(data.period.start.toLocal()),
                   ),
-                  backgroundColor: Colors.white,
-                  collapsedBackgroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+                  collapsedBackgroundColor: Theme.of(context)
+                      .colorScheme
+                      .surface,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),

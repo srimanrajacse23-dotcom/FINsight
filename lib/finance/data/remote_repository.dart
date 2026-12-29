@@ -377,6 +377,9 @@ class RemoteRepository
   Future<Budget> budget() async => (await snapshot()).period;
   @override
   Future<List<BillOccurrence>> bills() async => (await _load(false)).bills;
+  String? localAccount(String id) =>
+      _ids.entries.where((e) => e.value == id).firstOrNull?.key;
+  Json encodeDraft(TransactionDraft d) => _draft(d);
   Json _draft(TransactionDraft d) => {
     'account': _ids[d.accountId],
     'amount': d.amount.minor,

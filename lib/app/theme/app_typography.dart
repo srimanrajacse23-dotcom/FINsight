@@ -87,3 +87,15 @@ class AppTypography {
     labelLarge: button,
   );
 }
+
+extension AccessibleInk on TextStyle {
+  TextStyle onSurface(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    if (scheme.brightness != Brightness.dark) return this;
+    return copyWith(
+      color: color == AppColors.textSecondary
+          ? scheme.onSurfaceVariant
+          : scheme.onSurface,
+    );
+  }
+}

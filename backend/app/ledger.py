@@ -102,6 +102,16 @@ def change(s, key, revision, body=None):
     if row.destination:
         target = s.active(accounts, row.destination)
         require(target.balance >= row.amount, "Insufficient balance to undo transfer")
+    events(
+        s,
+        "correction",
+        entry=key,
+        revision=row.revision,
+        title=row.description or row.merchant or row.kind,
+        category=row.category,
+        amount=row.amount,
+        action="Edited" if body else "Reversed",
+    )
     adjust(s, row, -1)
     if body:
         require(

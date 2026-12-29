@@ -129,6 +129,18 @@ def issue(db, user, response, native, session=None):
     from .demo_scope import state
 
     demo = state(db, user.id)
+    from .continuity import renew
+    from .repository import Store
+
+    if demo:
+        from types import SimpleNamespace
+
+        from .demo_scope import select_demo
+
+        select_demo(db, user.id)
+        renew(Store(SimpleNamespace(id=demo["generation"]), db))
+    else:
+        renew(Store(user, db))
     db.commit()
     if not native:
         response.set_cookie(

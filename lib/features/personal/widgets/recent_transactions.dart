@@ -90,15 +90,19 @@ class _EmptyTransactions extends StatelessWidget {
           Icon(
             Icons.receipt_long_outlined,
             size: 32,
-            color: AppColors.textSecondary.withValues(alpha: 0.65),
+            color: Theme.of(context).colorScheme.onSurfaceVariant
+                .withValues(alpha: 0.65),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Text('No transactions yet', style: AppTypography.subtitle),
+          Text(
+            'No transactions yet',
+            style: AppTypography.subtitle.onSurface(context),
+          ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Your recent activity will appear here.',
             textAlign: TextAlign.center,
-            style: AppTypography.caption,
+            style: AppTypography.caption.onSurface(context),
           ),
         ],
       ),

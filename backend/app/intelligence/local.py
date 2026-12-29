@@ -114,7 +114,7 @@ def respond(data, question, consent=False, previous=None, provider=None):
     topic = plan.topic
     if re.search(r"afford|purchase|₹", question, re.I):
         topic = "affordability"
-    elif re.search(r"forecast|month.end", question, re.I):
+    elif re.search(r"forecast|month.end|spend.*next month", question, re.I):
         topic = "forecast"
     elif re.search(r"what changed|last month", question, re.I):
         topic = "comparison"

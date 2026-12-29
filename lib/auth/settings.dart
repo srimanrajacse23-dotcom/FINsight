@@ -1,3 +1,6 @@
+import '../app/preferences.dart';
+import '../features/dashboard/personalise.dart';
+import '../finance/domain/profile.dart';
 import '../shared/widgets/fin_feedback.dart';
 
 import 'dart:convert';
@@ -16,7 +19,8 @@ import '../app/privacy.dart';
 import 'erase_dialog.dart';
 
 class AccountSettings extends ConsumerStatefulWidget {
-  const AccountSettings({super.key});
+  const AccountSettings({super.key, this.profile = ProfileType.personal});
+  final ProfileType profile;
   @override
   ConsumerState<AccountSettings> createState() => _AccountSettingsState();
 }
@@ -308,6 +312,18 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                     session?['email'] ?? '',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
+                  if (PrefScope.of(context) != null)
+                    ListTile(
+                      leading: const Icon(Icons.tune_rounded),
+                      title: Text(labelFor(context, 'Personalise')),
+                      subtitle: Text(
+                        PrefScope.of(context)!.bahasa
+                            ? 'Tema, bahasa, pintasan dan peringatan'
+                            : 'Theme, language, Home and reminders',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Personalise.open(context, widget.profile),
+                    ),
                   Guide(demo),
                   if (canDownload)
                     TextButton.icon(

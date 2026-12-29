@@ -221,3 +221,13 @@ PHONE_HOST=192.168.1.20 PHONE_CERT=/private/path/chain.pem PHONE_KEY=/private/pa
 6. In the original interactive terminal type RESET for new accounts and history or STOP to finish. Both remove the current temporary database and credentials. No recovery is provided for a discarded demo. Graceful shutdown is required. After a machine crash inspect orphaned fsphones databases and temporary files privately.
 
 Use Personal → Plan → Virtual gold for the [Gold API](https://gold-api.com/assets/gold) XAU/INR reference. The screen shows quote time, indicative 24K holding value, change from cost and a 24K, 22K or 18K weight calculator. Review and save to change the recorded valuation. The feed requires internet access from the backend. It checks once per minute while the screen is open, with a shared per-process cache. Old quotes and fetch failures disable price adoption. The quote excludes retail charges. Trades remain simulated.
+
+## Phase 16 connected workflows
+
+Open **Account settings → Personalise** in any workspace. Choose dark appearance, switch navigation, shortcuts and tours to Bahasa Melayu, reorder the four Home shortcuts, or schedule a review. Other content remains in English. The tour links into the selected workspace. Preferences, scheduled notices and gold thresholds last for the current session. Changing accounts or demo datasets clears them.
+
+Review reminders work while the app is running. Optional browser notifications require permission and browser support. Background tabs may delay them. Personal gold alerts watch fresh indicative quotes while Personal is active. The history lists recorded buy, sell and price entries, so it can differ from a continuous market series. No alert initiates a trade.
+
+In Personal, **Save draft** on a new, unsplit manual income or expense keeps the entry out of the ledger. When offline, keep the page open and signed in until Track → Drafts shows Synced. Pending drafts retry every 30 seconds or on Sync drafts. Closing or reloading before sync loses unsynced edits. Review and explicitly post or delete each draft. Each account can store up to 20 synced drafts.
+
+Enabling budget renewal copies the most recent active budget and category limits into an empty month on login or session refresh. An archived latest plan stops renewal. Existing months, balances and transactions stay unchanged. Money centre search includes previous revisions from edits and reversals made after this upgrade.

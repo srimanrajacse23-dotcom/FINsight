@@ -1,3 +1,5 @@
+import '../../app/preferences.dart';
+import '../../features/dashboard/personalise.dart';
 import 'mobile_controls.dart';
 import '../widgets/fin_motion.dart';
 import '../../app/theme/app_colors.dart';
@@ -161,7 +163,7 @@ class DashboardShell extends StatelessWidget {
                                 Flexible(
                                   child: Text(
                                     isMobile || name == null
-                                        ? profile.title
+                                        ? labelFor(context, profile.title)
                                         : '${profile.title}  ·  $name',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -246,11 +248,11 @@ class DashboardShell extends StatelessWidget {
                           style: IconButton.styleFrom(
                             minimumSize: const Size.square(52),
                           ),
-                          tooltip: 'Account settings',
+                          tooltip: labelFor(context, 'Account settings'),
                           icon: const Icon(Icons.manage_accounts_outlined),
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) => const AccountSettings(),
+                              builder: (_) => AccountSettings(profile: profile),
                             ),
                           ),
                         ),
@@ -289,22 +291,29 @@ class DashboardShell extends StatelessWidget {
                 showBottomWaves: false,
                 child: SafeArea(
                   bottom: !isMobile,
-                  child: switch (formFactor) {
-                    FinFormFactor.mobile => SizedBox.expand(
-                      child: FinReveal(
-                        destination: (profile, _selectedIndex),
-                        child: navigationShell,
+                  child: Column(
+                    children: [
+                      SessionAlerts(profile),
+                      Expanded(
+                        child: switch (formFactor) {
+                          FinFormFactor.mobile => SizedBox.expand(
+                            child: FinReveal(
+                              destination: (profile, _selectedIndex),
+                              child: navigationShell,
+                            ),
+                          ),
+                          FinFormFactor.tablet => _buildRailLayout(
+                            context,
+                            extended: false,
+                          ),
+                          FinFormFactor.desktop => _buildRailLayout(
+                            context,
+                            extended: true,
+                          ),
+                        },
                       ),
-                    ),
-                    FinFormFactor.tablet => _buildRailLayout(
-                      context,
-                      extended: false,
-                    ),
-                    FinFormFactor.desktop => _buildRailLayout(
-                      context,
-                      extended: true,
-                    ),
-                  },
+                    ],
+                  ),
                 ),
               ),
               bottomNavigationBar: isMobile
@@ -320,7 +329,7 @@ class DashboardShell extends StatelessWidget {
                                   ? destination(tab).$2
                                   : tab.selectedIcon,
                             ),
-                            label: destination(tab).$1,
+                            label: labelFor(context, destination(tab).$1),
                           ),
                       ],
                     )
@@ -372,7 +381,7 @@ class DashboardShell extends StatelessWidget {
                                 ? destination(tab).$2
                                 : tab.selectedIcon,
                           ),
-                          label: Text(destination(tab).$1),
+                          label: Text(labelFor(context, destination(tab).$1)),
                         ),
                     ],
                   ),

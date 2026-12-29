@@ -37,3 +37,12 @@ final marketProvider = StreamProvider.autoDispose<GoldQuote?>((ref) async* {
     await Future<void>.delayed(const Duration(minutes: 1));
   }
 }, dependencies: [plannerProvider]);
+
+final priceHistoryProvider = FutureProvider.autoDispose(
+  (ref) async {
+    ref.watch(bookProvider(ProfileType.personal));
+    return ref.watch(plannerProvider).prices();
+  },
+  dependencies: [bookProvider, plannerProvider],
+  retry: (_, _) => null,
+);

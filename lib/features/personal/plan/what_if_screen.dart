@@ -65,14 +65,14 @@ class _WhatIfScreenState extends State<WhatIfScreen> {
                       ].indexed)
                         ChoiceChip(
                           showCheckmark: false,
-                          selectedColor: AppColors.forest,
+                          selectedColor: Theme.of(context).colorScheme.primary,
                           shape: const StadiumBorder(),
                           label: Text(
                             label,
                             style: TextStyle(
                               color: section == i
                                   ? Colors.white
-                                  : AppColors.forest,
+                                  : Theme.of(context).colorScheme.primary,
                             ),
                           ),
                           selected: section == i,
@@ -130,13 +130,16 @@ class _WhatIfScreenState extends State<WhatIfScreen> {
                   else if (!demo)
                     Scenarios(key: ObjectKey(data))
                   else ...[
-                    const Text(
+                    Text(
                       'What if I buy it?',
-                      style: AppTypography.headline,
+                      style: AppTypography.headline.onSurface(context),
                     ),
                     const SizedBox(height: 8),
                     if (demo)
-                      const Text(demoNote, style: AppTypography.caption),
+                      Text(
+                        demoNote,
+                        style: AppTypography.caption.onSurface(context),
+                      ),
                     const SizedBox(height: 20),
                     FinsightSectionCard(
                       child: Column(
@@ -179,7 +182,9 @@ class _WhatIfScreenState extends State<WhatIfScreen> {
                               liveRegion: true,
                               child: Text(
                                 '${result.verdict} · ${result.reason}',
-                                style: AppTypography.subtitle,
+                                style: AppTypography.subtitle.onSurface(
+                                  context,
+                                ),
                               ),
                             ),
                           _metric(
@@ -233,7 +238,7 @@ class _WhatIfScreenState extends State<WhatIfScreen> {
             shortfall
                 ? '${formatRupees((remaining ?? initial).abs())} short'
                 : formatRupees(remaining ?? initial),
-            style: AppTypography.subtitle,
+            style: AppTypography.subtitle.onSurface(context),
           ),
         ],
       ),

@@ -46,6 +46,13 @@ class RegisterLink extends StatelessWidget {
   }
 }
 
+void openGold(BuildContext context) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) =>
+        const _Register(ProfileType.personal, 'Virtual gold', false),
+  ),
+);
+
 class _Register extends ConsumerWidget {
   const _Register(this.profile, this.title, this.claims);
   final ProfileType profile;

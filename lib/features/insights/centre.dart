@@ -1,3 +1,4 @@
+import '../../app/preferences.dart';
 import '../../shared/widgets/fin_motion.dart';
 import 'work_coach.dart';
 
@@ -72,7 +73,7 @@ class _CentreState extends ConsumerState<MoneyCentre> {
       appBar: AppBar(
         title: Text(
           '${profile.title} · Money centre',
-          style: AppTypography.title,
+          style: AppTypography.title.onSurface(context),
         ),
         actions: [
           IconButton(
@@ -107,7 +108,9 @@ class _CentreState extends ConsumerState<MoneyCentre> {
                         for (final item in CentrePage.values)
                           ChoiceChip(
                             showCheckmark: false,
-                            selectedColor: AppColors.forest,
+                            selectedColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
                             avatar: Badge(
                               isLabelVisible:
                                   item == CentrePage.alerts && unread > 0,
@@ -116,15 +119,15 @@ class _CentreState extends ConsumerState<MoneyCentre> {
                                 size: 18,
                                 color: item == section
                                     ? Colors.white
-                                    : AppColors.forest,
+                                    : Theme.of(context).colorScheme.primary,
                               ),
                             ),
                             label: Text(
-                              item.label,
+                              labelFor(context, item.label),
                               style: TextStyle(
                                 color: item == section
                                     ? Colors.white
-                                    : AppColors.forest,
+                                    : Theme.of(context).colorScheme.primary,
                               ),
                             ),
                             selected: section == item,
@@ -178,7 +181,7 @@ class _Coach extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 12,
     children: [
-      const Text('Financial Coach', style: AppTypography.headline),
+      Text('Financial Coach', style: AppTypography.headline.onSurface(context)),
       if (profile != ProfileType.personal)
         FilledButton.icon(
           icon: const Icon(Icons.forum_outlined),
@@ -196,7 +199,7 @@ class _Coach extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(a.answer, style: AppTypography.subtitle),
+              Text(a.answer, style: AppTypography.subtitle.onSurface(context)),
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 childrenPadding: EdgeInsets.zero,
@@ -237,11 +240,13 @@ class _Entry extends StatelessWidget {
           spacing: 12,
           runSpacing: 4,
           children: [
-            Text(item.title, style: AppTypography.subtitle),
+            Text(item.title, style: AppTypography.subtitle.onSurface(context)),
             if (item.amount case final amount?)
               Text(
                 workMoney(amount),
-                style: AppTypography.subtitle.copyWith(color: AppColors.forest),
+                style: AppTypography.subtitle
+                    .onSurface(context)
+                    .copyWith(color: AppColors.forest),
               ),
           ],
         ),
@@ -303,11 +308,13 @@ class _AgendaState extends State<_Agenda> {
                     visible[i].day == today
                         ? 'Today'
                         : '${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(visible[i].day))} · ${visible[i].day.substring(0, 4)}',
-                    style: AppTypography.title.copyWith(
-                      color: visible[i].day.compareTo(today) < 0
-                          ? AppColors.warningText
-                          : AppColors.forest,
-                    ),
+                    style: AppTypography.title
+                        .onSurface(context)
+                        .copyWith(
+                          color: visible[i].day.compareTo(today) < 0
+                              ? AppColors.warningText
+                              : Theme.of(context).colorScheme.primary,
+                        ),
                   ),
                 ),
               _Entry(visible[i], showDay: false),

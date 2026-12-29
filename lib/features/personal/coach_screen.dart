@@ -130,10 +130,10 @@ class _CoachState extends ConsumerState<CoachScreen> {
                 ),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Financial Coach',
-                        style: AppTypography.headline,
+                        style: AppTypography.headline.onSurface(context),
                       ),
                     ),
                     if (history.isNotEmpty)
@@ -296,7 +296,7 @@ class _CoachState extends ConsumerState<CoachScreen> {
                             : local
                             ? 'Ollama interprets questions. Your ledger supplies the figures.'
                             : 'Rule-based answers from your ledger.',
-                        style: AppTypography.caption,
+                        style: AppTypography.caption.onSurface(context),
                       ),
                       Wrap(
                         spacing: 8,
@@ -365,9 +365,9 @@ class _CoachState extends ConsumerState<CoachScreen> {
                     }),
                   ),
                 if (history.length > 1) ...[
-                  const Text(
+                  Text(
                     'Earlier answers · newest first, as of each question',
-                    style: AppTypography.caption,
+                    style: AppTypography.caption.onSurface(context),
                   ),
                   for (final (question, answer) in history.skip(1))
                     Semantics(

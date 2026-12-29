@@ -1,3 +1,4 @@
+import 'personalise.dart';
 import '../../shared/widgets/fin_feedback.dart';
 import '../../finance/state/business.dart';
 import '../../finance/state/studio.dart';
@@ -104,7 +105,7 @@ class _WorkState extends ConsumerState<WorkScreen> {
                             tab == DashboardTab.home
                                 ? profile.focus
                                 : '${profile.title} · ${tab.label}',
-                            style: AppTypography.headline,
+                            style: AppTypography.headline.onSurface(context),
                           ),
                         ),
                         IconButton(
@@ -148,6 +149,7 @@ class _WorkState extends ConsumerState<WorkScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
+                    if (tab == DashboardTab.home) HomeShelf(profile),
                     WorkBalance(book),
                     const SizedBox(height: 14),
                     ...<Widget>[
@@ -199,18 +201,24 @@ class _WorkState extends ConsumerState<WorkScreen> {
                         if (profile == ProfileType.merchant)
                           Text(
                             'Today’s net sales · ${workMoney(book.daily)}',
-                            style: AppTypography.title,
+                            style: AppTypography.title.onSurface(context),
                           ),
                         if (tab == DashboardTab.home) ...[
                           FinsightSectionCard(
                             title: 'Monthly target',
                             child: Text(book.goalStatus),
                           ),
-                          Text('Latest activity', style: AppTypography.title),
+                          Text(
+                            'Latest activity',
+                            style: AppTypography.title.onSurface(context),
+                          ),
                           if (book.entries.isEmpty) Text(book.evidence),
                           for (final e in book.entries.take(3)) activity(e),
                         ] else if (profile == ProfileType.merchant) ...[
-                          Text('Refund a sale', style: AppTypography.title),
+                          Text(
+                            'Refund a sale',
+                            style: AppTypography.title.onSurface(context),
+                          ),
                           OutlinedButton.icon(
                             icon: const Icon(Icons.search),
                             label: const Text('Search all sales'),
@@ -250,7 +258,10 @@ class _WorkState extends ConsumerState<WorkScreen> {
                             ],
                           ),
                         ),
-                        Text('All activity', style: AppTypography.title),
+                        Text(
+                          'All activity',
+                          style: AppTypography.title.onSurface(context),
+                        ),
                         if (book.entries.isEmpty)
                           const Text('No activity recorded.'),
                         for (final e in book.entries) activity(e),
@@ -306,7 +317,10 @@ class _WorkState extends ConsumerState<WorkScreen> {
                             () =>
                                 open(book.viewer == null ? 'viewer' : 'revoke'),
                           ),
-                          Text('Shared with me', style: AppTypography.title),
+                          Text(
+                            'Shared with me',
+                            style: AppTypography.title.onSurface(context),
+                          ),
                           if (book.shared.isEmpty)
                             const Text('No shared totals.'),
                           for (final (name, net) in book.shared)

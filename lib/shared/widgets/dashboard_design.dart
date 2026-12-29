@@ -28,11 +28,13 @@ class BrandHeader extends StatelessWidget {
       Expanded(
         child: Text(
           'FINsight',
-          style: AppTypography.headline.copyWith(
-            color: AppColors.forest,
-            fontSize: 26,
-            letterSpacing: -1,
-          ),
+          style: AppTypography.headline
+              .onSurface(context)
+              .copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                fontSize: 26,
+                letterSpacing: -1,
+              ),
         ),
       ),
       IconButton(
@@ -52,7 +54,10 @@ class BrandHeader extends StatelessWidget {
                 shrinkWrap: true,
                 padding: const EdgeInsets.all(20),
                 children: [
-                  const Text('Things to review', style: AppTypography.title),
+                  Text(
+                    'Things to review',
+                    style: AppTypography.title.onSurface(context),
+                  ),
                   if (alerts.isEmpty) const Text('All caught up.'),
                   for (final alert in alerts)
                     ListTile(
@@ -95,11 +100,13 @@ class DashboardBanner extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: AppTypography.title.copyWith(
-                    fontSize: 21,
-                    color: Colors.white,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                  style: AppTypography.title
+                      .onSurface(context)
+                      .copyWith(
+                        fontSize: 21,
+                        color: Colors.white,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                 ),
                 Text(
                   detail,
@@ -147,7 +154,9 @@ class ActionTiles extends StatelessWidget {
                 width: (box.maxWidth - 8 * (columns - 1)) / columns,
                 decoration: BoxDecoration(boxShadow: AppShadows.card),
                 child: Material(
-                  color: mint ? AppColors.mint : Colors.white,
+                  color: mint
+                      ? Theme.of(context).colorScheme.secondaryContainer
+                      : Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
@@ -178,10 +187,10 @@ class ActionTiles extends StatelessWidget {
                           Text(
                             label,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               height: 1.25,
-                              color: AppColors.forestDeep,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontWeight: FontWeight.w600,
                             ),
                           ),

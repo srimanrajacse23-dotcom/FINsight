@@ -44,7 +44,7 @@ class _ReportsState extends ConsumerState<ReportsPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        const Text('Cash flow', style: AppTypography.headline),
+        Text('Cash flow', style: AppTypography.headline.onSurface(context)),
         const Text(
           'Track money in and out by calendar month. Amounts are in INR.',
         ),
@@ -109,9 +109,11 @@ class _ReportCard extends StatelessWidget {
           const Text('Net so far'),
           Text(
             workMoney(m.net),
-            style: AppTypography.headline.copyWith(
-              color: m.net < 0 ? AppColors.expense : AppColors.forest,
-            ),
+            style: AppTypography.headline
+                .onSurface(context)
+                .copyWith(
+                  color: m.net < 0 ? AppColors.expense : AppColors.forest,
+                ),
           ),
           Wrap(
             spacing: 16,

@@ -1,3 +1,6 @@
+import '../../app/preferences.dart';
+import '../../finance/domain/money.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -90,6 +93,7 @@ class _MarketState extends ConsumerState<GoldMarket> {
                 child: const Text('Review 24K price for portfolio'),
               ),
           ],
+          if (PrefScope.of(context) != null) _PriceTools(quote),
           TextButton.icon(
             onPressed: () => ref.invalidate(marketProvider),
             icon: const Icon(Icons.refresh),
@@ -97,6 +101,106 @@ class _MarketState extends ConsumerState<GoldMarket> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PriceTools extends ConsumerStatefulWidget {
+  const _PriceTools(this.quote);
+  final GoldQuote? quote;
+  @override
+  ConsumerState<_PriceTools> createState() => _PriceToolsState();
+}
+
+class _PriceToolsState extends ConsumerState<_PriceTools> {
+  bool above = true;
+  String input = '';
+  bool expanded = false;
+  @override
+  Widget build(BuildContext context) {
+    final prefs = PrefScope.of(context)!;
+    final amount = parseAmount(input);
+    final quote = widget.quote;
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: const Text('Alerts & price history'),
+      subtitle: Text(
+        prefs.hit != null
+            ? 'Target reached · ${workMoney(prefs.hit!)} / g'
+            : prefs.target == null
+            ? 'Compare saved prices and set a target'
+            : 'Watching ${prefs.above ? "≥" : "≤"} ${workMoney(prefs.target!)} / g',
+      ),
+      onExpansionChanged: (v) => setState(() => expanded = v),
+      children: [
+        const Text(
+          'Alerts use recent 24K quotes while Personal is open. Delayed quotes do not trigger alerts.',
+        ),
+        SwitchListTile(
+          value: above,
+          title: Text(above ? 'At or above' : 'At or below'),
+          onChanged: (v) => setState(() => above = v),
+        ),
+        TextField(
+          decoration: const InputDecoration(labelText: 'Target ₹ per gram'),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (v) => setState(() => input = v),
+        ),
+        Wrap(
+          children: [
+            FilledButton(
+              onPressed: amount == null
+                  ? null
+                  : () {
+                      prefs.setTarget(amount.minor, above);
+                      prefs.observe(quote);
+                    },
+              child: const Text('Set price alert'),
+            ),
+            if (prefs.target != null)
+              TextButton(
+                onPressed: () => prefs.setTarget(null, true),
+                child: const Text('Clear alert'),
+              ),
+          ],
+        ),
+        if (expanded)
+          ref
+              .watch(priceHistoryProvider)
+              .when(
+                loading: () => const LinearProgressIndicator(),
+                error: (_, _) => TextButton(
+                  onPressed: () => ref.invalidate(priceHistoryProvider),
+                  child: const Text('Reload history'),
+                ),
+                data: (list) => Column(
+                  children: [
+                    const Text(
+                      'Recorded transactions and valuations · not market history',
+                    ),
+                    if (list.isEmpty)
+                      const Text('No recorded gold prices yet.'),
+                    for (final row in list.take(12))
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          '${row.time.toString().split(" ").first} · ${row.kind}',
+                        ),
+                        subtitle: Text('${workMoney(row.price)} / g'),
+                        trailing: quote == null || quote.stale
+                            ? null
+                            : Text(
+                                '${quote.price > row.price ? "+" : ""}${workMoney(quote.price - row.price)}',
+                              ),
+                      ),
+                    if (quote != null && !quote.stale)
+                      const Text(
+                        'Change per gram from each recorded price to the latest quote.',
+                      ),
+                  ],
+                ),
+              ),
+      ],
     );
   }
 }

@@ -151,3 +151,17 @@ class PlannerRepository {
     await api.call('insurance/$id/premium', method: 'POST');
   }
 }
+
+extension SavedGoldPrices on PlannerRepository {
+  Future<List<({DateTime time, int price, String kind})>> prices() async {
+    final raw = await api.call('continuity/gold');
+    return [
+      for (final e in raw['prices'] as List)
+        (
+          time: DateTime.parse(e['time']).toLocal(),
+          price: e['price'] as int,
+          kind: e['kind'] as String,
+        ),
+    ];
+  }
+}

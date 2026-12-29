@@ -51,9 +51,9 @@ class WorkBalance extends StatelessWidget {
                 Expanded(
                   child: Text(
                     p == ProfileType.merchant ? 'Sales after refunds' : p.goal,
-                    style: AppTypography.subtitle.copyWith(
-                      color: AppColors.textOnDarkMuted,
-                    ),
+                    style: AppTypography.subtitle
+                        .onSurface(context)
+                        .copyWith(color: AppColors.textOnDarkMuted),
                   ),
                 ),
                 DecoratedBox(
@@ -128,9 +128,9 @@ class WorkBalance extends StatelessWidget {
                       ),
                       Text(
                         workMoney(value),
-                        style: AppTypography.subtitle.copyWith(
-                          color: Colors.white,
-                        ),
+                        style: AppTypography.subtitle
+                            .onSurface(context)
+                            .copyWith(color: Colors.white),
                       ),
                     ],
                   ),
@@ -175,7 +175,7 @@ class _WorkTrendState extends State<WorkTrend> {
             Expanded(
               child: Text(
                 '${p.credit}s · Six months',
-                style: AppTypography.subtitle,
+                style: AppTypography.subtitle.onSurface(context),
               ),
             ),
             IconButton(
@@ -187,7 +187,7 @@ class _WorkTrendState extends State<WorkTrend> {
         ),
         Text(
           '${_month(active.month, year: true)}   ·   Net ${workMoney(active.net)}',
-          style: AppTypography.title,
+          style: AppTypography.title.onSurface(context),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -195,7 +195,11 @@ class _WorkTrendState extends State<WorkTrend> {
           runSpacing: 4,
           children: [
             for (final (name, value, tone) in [
-              ('${p.credit}s', active.incoming, AppColors.forest),
+              (
+                '${p.credit}s',
+                active.incoming,
+                Theme.of(context).colorScheme.primary,
+              ),
               ('${p.debit}s', active.outgoing, const Color(0xffab6516)),
             ])
               Row(
@@ -206,7 +210,7 @@ class _WorkTrendState extends State<WorkTrend> {
                   Flexible(
                     child: Text(
                       '$name  ${workMoney(value)}',
-                      style: AppTypography.caption,
+                      style: AppTypography.caption.onSurface(context),
                     ),
                   ),
                 ],
@@ -236,7 +240,7 @@ class _WorkTrendState extends State<WorkTrend> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
                           color: active == m
-                              ? AppColors.mint
+                              ? Theme.of(context).colorScheme.secondaryContainer
                               : Colors.transparent,
                         ),
                         child: Column(
@@ -248,7 +252,10 @@ class _WorkTrendState extends State<WorkTrend> {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   for (final (amount, tone) in [
-                                    (m.incoming, AppColors.forest),
+                                    (
+                                      m.incoming,
+                                      Theme.of(context).colorScheme.primary,
+                                    ),
                                     (m.outgoing, const Color(0xffca8a37)),
                                   ])
                                     Flexible(
@@ -288,11 +295,13 @@ class _WorkTrendState extends State<WorkTrend> {
                               fit: BoxFit.scaleDown,
                               child: Text(
                                 _month(m.month),
-                                style: AppTypography.caption.copyWith(
-                                  fontWeight: active == m
-                                      ? FontWeight.w800
-                                      : FontWeight.w500,
-                                ),
+                                style: AppTypography.caption
+                                    .onSurface(context)
+                                    .copyWith(
+                                      fontWeight: active == m
+                                          ? FontWeight.w800
+                                          : FontWeight.w500,
+                                    ),
                               ),
                             ),
                           ],

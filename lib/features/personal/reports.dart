@@ -64,7 +64,10 @@ class Health extends StatelessWidget {
   Widget build(BuildContext context) => FinsightSectionCard(
     child: ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      title: const Text('Financial health', style: AppTypography.title),
+      title: Text(
+        'Financial health',
+        style: AppTypography.title.onSurface(context),
+      ),
       subtitle: const Text('Illustrative · See factors'),
       leading: SizedBox.square(
         dimension: 48,
@@ -78,7 +81,10 @@ class Health extends StatelessWidget {
                 strokeCap: StrokeCap.round,
               ),
             ),
-            Text('${report.score ?? '—'}', style: AppTypography.title),
+            Text(
+              '${report.score ?? '—'}',
+              style: AppTypography.title.onSurface(context),
+            ),
           ],
         ),
       ),
@@ -88,7 +94,7 @@ class Health extends StatelessWidget {
         for (final text in report.factors)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(text, style: AppTypography.caption),
+            title: Text(text, style: AppTypography.caption.onSurface(context)),
           ),
       ],
     ),
@@ -268,7 +274,10 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
                             ),
                           ),
                         if (!r.empty) ExportButton(r),
-                        Text(r.prior, style: AppTypography.caption),
+                        Text(
+                          r.prior,
+                          style: AppTypography.caption.onSurface(context),
+                        ),
                         Bars(
                           'Income vs expenses',
                           r.series['Income vs expenses']!,
@@ -315,9 +324,9 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
                             r.forecast,
                             note: r.method,
                           ),
-                          const Text(
+                          Text(
                             'Insights & next steps',
-                            style: AppTypography.title,
+                            style: AppTypography.title.onSurface(context),
                           ),
                           if (r.findings.isEmpty)
                             const Text(
@@ -332,10 +341,17 @@ class _ReportsState extends ConsumerState<ReportsScreen> {
                                 children: [
                                   Text(
                                     '${i.level.toUpperCase()} · ${i.context}',
-                                    style: AppTypography.caption,
+                                    style: AppTypography.caption.onSurface(
+                                      context,
+                                    ),
                                   ),
                                   Text(i.text),
-                                  Text(i.action, style: AppTypography.subtitle),
+                                  Text(
+                                    i.action,
+                                    style: AppTypography.subtitle.onSurface(
+                                      context,
+                                    ),
+                                  ),
                                   Wrap(
                                     children: [
                                       TextButton(
@@ -385,7 +401,7 @@ class Metrics extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(e.key, style: AppTypography.subtitle),
+              Text(e.key, style: AppTypography.subtitle.onSurface(context)),
               Text(e.value),
             ],
           ),
@@ -425,8 +441,14 @@ class _BarsState extends State<Bars> {
                   alignment: WrapAlignment.spaceBetween,
                   spacing: 10,
                   children: [
-                    Text(row.label, style: AppTypography.subtitle),
-                    Text(rupees(row.amount), style: AppTypography.subtitle),
+                    Text(
+                      row.label,
+                      style: AppTypography.subtitle.onSurface(context),
+                    ),
+                    Text(
+                      rupees(row.amount),
+                      style: AppTypography.subtitle.onSurface(context),
+                    ),
                   ],
                 ),
                 FinMeter(
@@ -440,7 +462,10 @@ class _BarsState extends State<Bars> {
                   backgroundColor: AppColors.mint,
                 ),
                 if (row.detail.isNotEmpty)
-                  Text(row.detail, style: AppTypography.caption),
+                  Text(
+                    row.detail,
+                    style: AppTypography.caption.onSurface(context),
+                  ),
               ],
             ),
           if (count < widget.rows.length)
@@ -499,7 +524,7 @@ class AccuracyScreen extends ConsumerWidget {
                       if (r.models.isNotEmpty) ...[
                         Text(
                           '${r.paired > 0 ? r.paired : r.months.length} scored months · ${r.paired} with ML',
-                          style: AppTypography.title,
+                          style: AppTypography.title.onSurface(context),
                         ),
                         const Text(
                           'Lower mean absolute error (MAE) is better. When ML is available, all models are scored on the same test months.',
@@ -510,10 +535,15 @@ class AccuracyScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               spacing: 6,
                               children: [
-                                Text(name, style: AppTypography.title),
+                                Text(
+                                  name,
+                                  style: AppTypography.title.onSurface(context),
+                                ),
                                 Text(
                                   'MAE   $mae',
-                                  style: AppTypography.headline,
+                                  style: AppTypography.headline.onSurface(
+                                    context,
+                                  ),
                                 ),
                                 Text(detail),
                               ],
@@ -558,7 +588,10 @@ class AccuracyScreen extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        Text('Monthly results', style: AppTypography.title),
+                        Text(
+                          'Monthly results',
+                          style: AppTypography.title.onSurface(context),
+                        ),
                         for (final (month, detail) in r.months)
                           ExpansionTile(
                             title: Text(month),
@@ -609,7 +642,7 @@ class ForecastComparison extends StatelessWidget {
         children: [
           const Text('Latest closed months · Bar length shows magnitude.'),
           for (final (month, actual, predicted) in visible) ...[
-            Text(month, style: AppTypography.subtitle),
+            Text(month, style: AppTypography.subtitle.onSurface(context)),
             bar('Actual', actual, AppColors.forest),
             bar('Day 15 estimate', predicted, AppColors.gold),
             Text('Absolute error · ${rupees((predicted - actual).abs())}'),

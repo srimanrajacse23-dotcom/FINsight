@@ -135,7 +135,10 @@ class PayScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 16,
               children: [
-                const Text('Simulated payments', style: AppTypography.headline),
+                Text(
+                  'Simulated payments',
+                  style: AppTypography.headline.onSurface(context),
+                ),
                 const Text("Simulation only · No real money moves"),
                 if (!demo) ...[
                   PaymentHub((payment) async {
@@ -146,7 +149,10 @@ class PayScreen extends ConsumerWidget {
                   }),
                   TransferBar(data),
                 ],
-                const Text('Send money to', style: AppTypography.title),
+                Text(
+                  'Send money to',
+                  style: AppTypography.title.onSurface(context),
+                ),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -176,7 +182,7 @@ class PayScreen extends ConsumerWidget {
                         for (final a in data.balances.entries)
                           Text(
                             '${accountName(a.key)} · ${formatRupees(a.value)}',
-                            style: AppTypography.subtitle,
+                            style: AppTypography.subtitle.onSurface(context),
                           ),
                       FilledButton.icon(
                         onPressed: () => paymentFlow(context, data),

@@ -1,3 +1,4 @@
+import '../dashboard/personalise.dart';
 import '../../finance/domain/profile.dart';
 import '../../shared/widgets/finsight_section_card.dart';
 import '../insights/centre.dart';
@@ -53,6 +54,7 @@ class PersonalHomeScreen extends StatelessWidget {
         final primary = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const HomeShelf(ProfileType.personal),
             BalanceCard(
               demo: demo,
               totalBalance: dashboard.totalBalance,
@@ -195,7 +197,10 @@ class PersonalHomeScreen extends StatelessWidget {
                         ),
                     const SizedBox(height: AppSpacing.lg),
 
-                    const Text('Quick access', style: AppTypography.title),
+                    Text(
+                      'Quick access',
+                      style: AppTypography.title.onSurface(context),
+                    ),
                     const SizedBox(height: AppSpacing.sm),
                     ActionTiles([
                       for (final (icon, label, section) in const [

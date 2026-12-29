@@ -74,7 +74,7 @@ async function transfer(payer,receiver,invoice){
       for (const index of [0,1,2,3]) {
         const session=await phone(users[Math.min(index,2)],index);
         await exercise(session,origin);
-        await browsers.at(-1).close();
+        await Promise.race([browsers.at(-1).close(), wait(5000)]);
         browsers.pop();
       }
       assert.deepEqual(errors,[]);
@@ -146,5 +146,5 @@ async function transfer(payer,receiver,invoice){
     }
     assert.deepEqual(errors,[]);
     console.log('All three sessions verified');
-  }finally{for(const b of browsers)await b.close();}
+  }finally{for(const b of browsers)await Promise.race([b.close(), wait(5000)]);}
 })().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});
