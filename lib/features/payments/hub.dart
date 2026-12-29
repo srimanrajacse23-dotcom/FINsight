@@ -1,3 +1,6 @@
+import '../../shared/widgets/fin_motion.dart';
+import '../../app/theme/app_colors.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -175,25 +178,42 @@ class PaymentHub extends ConsumerWidget {
                 ])
               SizedBox(
                 width: (box.maxWidth - (count - 1) * 8) / count,
-                child: FilledButton.tonal(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 82),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 3,
-                      vertical: 12,
+                child: FinPress(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: icon == Icons.qr_code_scanner
+                          ? AppColors.forest
+                          : Colors.white,
+                      foregroundColor: icon == Icons.qr_code_scanner
+                          ? Colors.white
+                          : AppColors.forestDeep,
+                      side: icon == Icons.qr_code_scanner
+                          ? null
+                          : const BorderSide(color: AppColors.border),
+                      minimumSize: const Size(0, 82),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                    onPressed: action,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 6,
+                      children: [
+                        Icon(
+                          icon,
+                          size: 24,
+                          color: icon == Icons.qr_code_scanner
+                              ? AppColors.goldSoft
+                              : AppColors.forest,
+                        ),
+                        Text(label, textAlign: TextAlign.center),
+                      ],
                     ),
-                  ),
-                  onPressed: action,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 6,
-                    children: [
-                      Icon(icon, size: 22),
-                      Text(label, textAlign: TextAlign.center),
-                    ],
                   ),
                 ),
               ),

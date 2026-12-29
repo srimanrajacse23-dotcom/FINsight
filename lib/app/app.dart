@@ -18,6 +18,7 @@ class FinSightApp extends ConsumerWidget {
         backendMode && ref.watch(sessionProvider).value?['simulation'] == true;
     return MaterialApp.router(
       title: 'FINsight',
+      scrollBehavior: const _FinScrollBehavior(),
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       builder: (context, child) => PrivacyCover(
@@ -61,4 +62,15 @@ class FinSightApp extends ConsumerWidget {
       routerConfig: ref.watch(goRouterProvider),
     );
   }
+}
+
+class _FinScrollBehavior extends MaterialScrollBehavior {
+  const _FinScrollBehavior();
+
+  @override
+  ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(
+    BuildContext context,
+  ) => getPlatform(context) == TargetPlatform.iOS
+      ? ScrollViewKeyboardDismissBehavior.onDrag
+      : super.getKeyboardDismissBehavior(context);
 }

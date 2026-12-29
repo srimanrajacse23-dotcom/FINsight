@@ -140,7 +140,7 @@ class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontSize: 12,
+            fontSize: 11,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected ? AppColors.forest : AppColors.textSecondary,
           );
@@ -148,7 +148,7 @@ class AppTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? Colors.white : AppColors.textSecondary,
+            color: selected ? AppColors.forest : AppColors.textSecondary,
           );
         }),
       ),

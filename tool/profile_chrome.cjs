@@ -20,7 +20,7 @@ async function qualifyProfiles(page, origin) {
     await wait(900);
     await page.waitForURL(route(profile,'home'),{timeout:6000});
     const review = read('insights/' + profile + '/review');
-    await tap(234,28);
+    await tap(214,28);
     const summary = await (await overview).json();
     const data = await (await review).json();
     assert.equal(summary.profile, profile);

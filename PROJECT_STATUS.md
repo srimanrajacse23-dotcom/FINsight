@@ -2,6 +2,12 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Mobile interaction refinement
+
+The mobile dashboard uses a safe-area-aware dock with a moving selection highlight. Profile switching on connected phones opens a dismissible sheet with an active checkmark. Desktop keeps the popup. Tab and profile changes request selection haptics on supported devices. Payments give the QR scanner visual priority. On iOS scroll views default to keyboard dismissal on drag. No changes to payment logic or stored records.
+
+Analysis and all 181 Flutter tests passed. Connected and shared demo web releases built. Chrome checks covered responsive layouts, all four profiles, 20 destinations, paged search and logout. Both runners completed assertions but stalled on shutdown and were stopped manually. Flutter widget tests cover profile selection, cancellation and an iOS platform variant with bottom and top insets. Xcode and an iPhone were unavailable, so physical haptics, native rendering and frame pacing remain unverified.
+
 ## Interface and motion refresh
 
 Shared typography, tabular amounts, navigation, profile menus, action feedback and illustrated sign-in now use the same forest, ivory and gold palette. The Personal balance and work summaries use a painted surface. Business, Freelancer and Merchant have selectable monthly inflows and outflows with a report shortcut. Entry motion respects reduced motion and preserves the active route and input state. No schema, account or transaction logic changed.
