@@ -1,3 +1,5 @@
+import '../../../shared/widgets/engraved_surface.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
@@ -40,146 +42,136 @@ class _BalanceCardState extends State<BalanceCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        gradient: AppColors.heroGradient,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.forestDeep.withValues(alpha: 0.18),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.account_balance_wallet_outlined,
-                color: AppColors.textOnDarkMuted,
-                size: 18,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  'Total balance',
-                  style: AppTypography.body.copyWith(
-                    color: AppColors.textOnDarkMuted,
-                    fontSize: 13,
+    return EngravedSurface(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.account_balance_wallet_outlined,
+                  color: AppColors.textOnDarkMuted,
+                  size: 18,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    'Total balance',
+                    style: AppTypography.body.copyWith(
+                      color: AppColors.textOnDarkMuted,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
-              ),
-              IconButton(
-                onPressed: () {
-                  setState(() {
-                    _isBalanceVisible = !_isBalanceVisible;
-                  });
-                },
-                tooltip: _isBalanceVisible ? 'Hide balance' : 'Show balance',
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  _isBalanceVisible
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+                IconButton(
+                  onPressed: () {
+                    setState(() {
+                      _isBalanceVisible = !_isBalanceVisible;
+                    });
+                  },
+                  tooltip: _isBalanceVisible ? 'Hide balance' : 'Show balance',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    _isBalanceVisible
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    color: AppColors.textOnDark,
+                    size: 20,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                _displayAmount(widget.totalBalance),
+                maxLines: 1,
+                style: AppTypography.display.copyWith(
                   color: AppColors.textOnDark,
-                  size: 20,
+                  fontSize: 36,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              _displayAmount(widget.totalBalance),
-              maxLines: 1,
-              style: AppTypography.display.copyWith(
-                color: AppColors.textOnDark,
-                fontSize: 34,
-                fontWeight: FontWeight.w700,
-              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Container(
-            height: 1,
-            color: AppColors.textOnDark.withValues(alpha: 0.16),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _isBalanceVisible && widget.safeToSpend.minor < 0
-                          ? 'Spending shortfall'
-                          : 'Safe to spend',
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.textOnDarkMuted,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        _displayAmount(widget.safeToSpend),
-                        maxLines: 1,
-                        style: AppTypography.title.copyWith(
-                          color: AppColors.textOnDark,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
+            const SizedBox(height: AppSpacing.xl),
+            Container(
+              height: 1,
+              color: AppColors.textOnDark.withValues(alpha: 0.16),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _isBalanceVisible && widget.safeToSpend.minor < 0
+                            ? 'Spending shortfall'
+                            : 'Safe to spend',
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.textOnDarkMuted,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.textOnDark.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: Text(
-                  widget.demo ? 'DEMO' : 'INR',
-                  style: AppTypography.overline.copyWith(
-                    color: AppColors.textOnDark,
-                    letterSpacing: 1.2,
+                      const SizedBox(height: AppSpacing.xs),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          _displayAmount(widget.safeToSpend),
+                          maxLines: 1,
+                          style: AppTypography.title.copyWith(
+                            color: AppColors.textOnDark,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (widget.explain != null && _isBalanceVisible)
-            TextButton.icon(
-              onPressed: widget.explain,
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
-              icon: const Icon(Icons.info_outline, size: 18),
-              label: const Text('See calculation'),
+                const SizedBox(width: AppSpacing.md),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.textOnDark.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(
+                    widget.demo ? 'DEMO' : 'INR',
+                    style: AppTypography.overline.copyWith(
+                      color: AppColors.textOnDark,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          if (widget.demo || widget.explain == null)
-            Text(
-              widget.demo ? demoNote : 'Available after reserved bills',
-              style: AppTypography.caption.copyWith(
-                color: AppColors.textOnDarkMuted,
-                fontSize: 10,
+            const SizedBox(height: AppSpacing.md),
+            if (widget.explain != null && _isBalanceVisible)
+              TextButton.icon(
+                onPressed: widget.explain,
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                icon: const Icon(Icons.info_outline, size: 18),
+                label: const Text('See calculation'),
               ),
-            ),
-        ],
+            if (widget.demo || widget.explain == null)
+              Text(
+                widget.demo ? demoNote : 'Available after reserved bills',
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textOnDarkMuted,
+                  fontSize: 10,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

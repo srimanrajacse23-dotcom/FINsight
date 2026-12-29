@@ -2,6 +2,8 @@
 
 FINsight is a Flutter engineering project for understanding spending, commitments and affordability. Choose a local demo or the authenticated four-profile app backed by FastAPI and PostgreSQL. Both modes simulate payments. Use fictional data only.
 
+In the connected app, use the profile menu to switch workspaces. Open search from the desktop sidebar or press Ctrl+K (⌘K on Mac). On Business, Freelancer and Merchant home screens, select a month in the six-month chart to compare incoming and outgoing amounts. Open the chart’s report button for the full breakdown. The new dashboard transitions follow your device’s reduced-motion preference.
+
 [Run the Milestone 09 showcase, review the architecture and rehearse deployment](deploy/README.md)
 
 ## Connected mode

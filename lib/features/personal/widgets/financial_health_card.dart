@@ -46,12 +46,24 @@ class FinancialHealthCard extends StatelessWidget {
                   ),
                 ),
                 SizedBox.expand(
-                  child: CircularProgressIndicator(
-                    value: score / 100,
-                    strokeWidth: 9,
-                    strokeCap: StrokeCap.round,
-                    color: scoreColor,
-                    backgroundColor: Colors.transparent,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(
+                      begin: MediaQuery.disableAnimationsOf(context)
+                          ? score / 100
+                          : 0,
+                      end: score / 100,
+                    ),
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 820),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, value, _) => CircularProgressIndicator(
+                      value: value,
+                      strokeWidth: 9,
+                      strokeCap: StrokeCap.round,
+                      color: scoreColor,
+                      backgroundColor: Colors.transparent,
+                    ),
                   ),
                 ),
                 Column(

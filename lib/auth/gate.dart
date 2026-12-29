@@ -13,7 +13,8 @@ import '../app/router.dart';
 import '../finance/data/remote_repository.dart';
 import '../finance/state/finance.dart';
 import '../app/theme/app_theme.dart';
-import '../shared/components/finsight_backdrop.dart';
+import '../shared/widgets/engraved_surface.dart';
+import '../shared/widgets/fin_motion.dart';
 import '../shared/widgets/dashboard_design.dart';
 import '../shared/widgets/finsight_section_card.dart';
 import 'session.dart';
@@ -57,20 +58,31 @@ class AuthGate extends ConsumerWidget {
       theme: AppTheme.light,
       debugShowCheckedModeBanner: false,
       home: Scaffold(
-        body: FinsightBackdrop(
-          showBottomWaves: true,
-          child: SafeArea(
-            child: Center(
-              child: session.when(
-                loading: () => const CircularProgressIndicator(),
-                error: (_, _) => FilledButton(
-                  onPressed: () => ref.invalidate(sessionProvider),
-                  child: const Text('Could not restore session · Retry'),
+        body: Builder(
+          builder: (context) {
+            final reduced = MediaQuery.disableAnimationsOf(context);
+            return TweenAnimationBuilder<double>(
+              tween: Tween(begin: reduced ? 1 : 0, end: 1),
+              duration: reduced
+                  ? Duration.zero
+                  : const Duration(milliseconds: 1100),
+              curve: Curves.easeOutQuart,
+              builder: (_, t, child) =>
+                  CustomPaint(painter: Horizon(reduced ? 1 : t), child: child),
+              child: SafeArea(
+                child: Center(
+                  child: session.when(
+                    loading: () => const CircularProgressIndicator(),
+                    error: (_, _) => FilledButton(
+                      onPressed: () => ref.invalidate(sessionProvider),
+                      child: const Text('Could not restore session · Retry'),
+                    ),
+                    data: (_) => const FinReveal(child: _SignIn()),
+                  ),
                 ),
-                data: (_) => const _SignIn(),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
@@ -139,14 +151,10 @@ class _SignInState extends ConsumerState<_SignIn> {
         children: [
           const DashboardBanner(
             'FINsight',
-            'Your personal finance dashboard',
+            'Your financial companion',
             art: Padding(
               padding: EdgeInsets.only(right: 20),
-              child: Icon(
-                Icons.stacked_line_chart_rounded,
-                size: 52,
-                color: Colors.white,
-              ),
+              child: FinMark(size: 54),
             ),
           ),
           FinsightSectionCard(
@@ -238,6 +246,11 @@ class _SignInState extends ConsumerState<_SignIn> {
           ),
           const Text(
             'Connected mode · Use fictional data only',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              shadows: [Shadow(blurRadius: 6, color: Colors.black)],
+            ),
             textAlign: TextAlign.center,
           ),
         ],

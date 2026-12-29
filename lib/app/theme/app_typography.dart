@@ -10,7 +10,8 @@ class AppTypography {
     fontSize: 36,
     height: 1.15,
     fontWeight: FontWeight.w800,
-    letterSpacing: -0.8,
+    letterSpacing: -1.2,
+    fontFeatures: [FontFeature.tabularFigures()],
     color: AppColors.forestDeep,
   );
 
@@ -18,12 +19,13 @@ class AppTypography {
     fontSize: 26,
     height: 1.2,
     fontWeight: FontWeight.w800,
-    letterSpacing: -0.5,
+    letterSpacing: -0.85,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle title = TextStyle(
     fontSize: 18,
+    letterSpacing: -.35,
     height: 1.3,
     fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
@@ -51,7 +53,7 @@ class AppTypography {
   );
 
   static const TextStyle button = TextStyle(
-    fontSize: 17,
+    fontSize: 15,
     height: 1.2,
     fontWeight: FontWeight.w700,
     letterSpacing: 0.1,
@@ -69,7 +71,8 @@ class AppTypography {
     fontSize: 38,
     height: 1.1,
     fontWeight: FontWeight.w800,
-    letterSpacing: -0.8,
+    letterSpacing: -1.2,
+    fontFeatures: [FontFeature.tabularFigures()],
     color: AppColors.textOnDark,
   );
 

@@ -1,3 +1,6 @@
+import 'engraved_surface.dart';
+import 'fin_motion.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -78,69 +81,41 @@ class DashboardBanner extends StatelessWidget {
   final String title, detail;
   final Widget? art;
   @override
-  Widget build(BuildContext context) => Container(
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      gradient: AppColors.heroGradient,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: CustomPaint(
-      painter: const _Waves(),
-      child: Row(
-        children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 6,
-                children: [
-                  Text(
-                    title,
-                    style: AppTypography.title.copyWith(
-                      fontSize: 20,
-                      color: Colors.white,
-                    ),
+  Widget build(BuildContext context) => EngravedSurface(
+    child: Row(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
+              children: [
+                Text(
+                  title,
+                  style: AppTypography.title.copyWith(
+                    fontSize: 21,
+                    color: Colors.white,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
-                  Text(
-                    detail,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      height: 1.4,
-                      fontSize: 14,
-                    ),
+                ),
+                Text(
+                  detail,
+                  style: const TextStyle(
+                    color: AppColors.textOnDarkMuted,
+                    height: 1.4,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          ?art,
-        ],
-      ),
+        ),
+        ?art,
+      ],
     ),
   );
-}
-
-class _Waves extends CustomPainter {
-  const _Waves();
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width, size.height);
-    for (final y in [.85, 1.05]) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(0, y)
-          ..cubicTo(.42, y + .45, .63, y - .72, 1, y - .4)
-          ..lineTo(1, 1)
-          ..lineTo(0, 1)
-          ..close(),
-        Paint()..color = const Color(0x1379F2BA),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Waves oldDelegate) => false;
 }
 
 typedef DashboardAction = (IconData, String, VoidCallback);
@@ -161,40 +136,55 @@ class ActionTiles extends StatelessWidget {
         runSpacing: 8,
         children: [
           for (final (icon, label, run) in actions)
-            Container(
-              constraints: BoxConstraints(
-                minHeight:
-                    57 + MediaQuery.textScalerOf(context).scale(12) * 2.5,
-              ),
-              width: (box.maxWidth - 8 * (columns - 1)) / columns,
-              decoration: BoxDecoration(boxShadow: AppShadows.card),
-              child: Material(
-                color: mint ? AppColors.mint : Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: run,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 3,
-                      vertical: 12,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      spacing: 7,
-                      children: [
-                        Icon(icon, color: AppColors.forest, size: 26),
-                        Text(
-                          label,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            height: 1.25,
-                            color: AppColors.forestDeep,
-                            fontWeight: FontWeight.w600,
+            FinPress(
+              child: Container(
+                constraints: BoxConstraints(
+                  minHeight:
+                      57 + MediaQuery.textScalerOf(context).scale(12) * 2.5,
+                ),
+                width: (box.maxWidth - 8 * (columns - 1)) / columns,
+                decoration: BoxDecoration(boxShadow: AppShadows.card),
+                child: Material(
+                  color: mint ? AppColors.mint : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: run,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3,
+                        vertical: 12,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        spacing: 7,
+                        children: [
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: mint ? Colors.white : AppColors.mint,
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Icon(
+                                icon,
+                                color: AppColors.forest,
+                                size: 22,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                          Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.25,
+                              color: AppColors.forestDeep,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

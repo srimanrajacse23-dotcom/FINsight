@@ -18,7 +18,7 @@ import '../../finance/domain/profile.dart';
 import '../../finance/domain/work.dart';
 import '../../finance/state/work.dart';
 import '../../shared/navigation/dashboard_tab.dart';
-import '../../shared/widgets/dashboard_design.dart';
+import 'work_trend.dart';
 import '../../shared/widgets/finsight_section_card.dart';
 
 class WorkScreen extends ConsumerStatefulWidget {
@@ -56,7 +56,6 @@ class _WorkState extends ConsumerState<WorkScreen> {
             ),
           ),
           data: (book) {
-            final current = book.current;
             final sales = book.entries.where((e) => (e.remaining ?? 0) > 0);
             void open(String action, {WorkEntry? sale}) {
               showDialog<void>(
@@ -147,10 +146,7 @@ class _WorkState extends ConsumerState<WorkScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
-                    DashboardBanner(
-                      '${profile.goal} · ${workMoney(book.progress)}',
-                      '${current.month}  ·  ${profile.credit}s ${workMoney(current.incoming)}\n${profile.debit}s ${workMoney(current.outgoing)}  ·  Net ${workMoney(current.net)}',
-                    ),
+                    WorkBalance(book),
                     const SizedBox(height: 14),
                     ...<Widget>[
                       ?widget.highlights,

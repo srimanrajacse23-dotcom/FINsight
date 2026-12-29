@@ -1,3 +1,4 @@
+import 'work_trend.dart';
 import 'operations.dart';
 
 import 'package:flutter/material.dart';
@@ -134,10 +135,6 @@ class WorkHighlights extends ConsumerWidget {
         ?.alerts
         .where((e) => !e.read)
         .toList();
-    final max = book.months.fold<int>(
-      1,
-      (m, r) => r.incoming > m ? r.incoming : m,
-    );
     void show(Widget screen) =>
         Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -213,33 +210,10 @@ class WorkHighlights extends ConsumerWidget {
               subtitle: Text('${alerts.length} unread · Review alerts'),
               onTap: () => openCentre(context, p, CentrePage.alerts),
             ),
-          Text('${p.credit}s · Six months'),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (final m in book.months.reversed)
-                Expanded(
-                  child: Tooltip(
-                    message: '${m.month} · ${workMoney(m.incoming)}',
-                    child: InkWell(
-                      onTap: () => openCentre(context, p, CentrePage.reports),
-                      child: Column(
-                        children: [
-                          Container(
-                            height: 3 + 45 * m.incoming / max,
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                          ),
-                          Text(m.month.split('-').last),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          WorkTrend(
+            book.months,
+            p,
+            () => openCentre(context, p, CentrePage.reports),
           ),
         ],
       ),

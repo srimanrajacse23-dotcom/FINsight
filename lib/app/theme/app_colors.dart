@@ -5,15 +5,15 @@ class AppColors {
   AppColors._();
 
   // Backgrounds & surfaces
-  static const Color ivory = Color(0xFFFAF7F0);
+  static const Color ivory = Color(0xFFF7F8F4);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color mint = Color(0xFFE6F3EA);
-  static const Color mintDeep = Color(0xFFCFE8D9);
+  static const Color mint = Color(0xFFE1F3E9);
+  static const Color mintDeep = Color(0xFFC4EAD7);
 
   // Brand greens
-  static const Color forestDeep = Color(0xFF0A3B2A);
-  static const Color forest = Color(0xFF0F4D36);
-  static const Color forestMid = Color(0xFF1B6B4A);
+  static const Color forestDeep = Color(0xFF07372F);
+  static const Color forest = Color(0xFF075640);
+  static const Color forestMid = Color(0xFF127255);
 
   // Indicators
   static const Color positive = Color(0xFF146B37);
@@ -27,18 +27,19 @@ class AppColors {
   static const Color goldSoft = Color(0xFFF6E8C3);
 
   // Text
-  static const Color textPrimary = Color(0xFF10261C);
-  static const Color textSecondary = Color(0xFF5B6B62);
+  static const Color textPrimary = Color(0xFF102C26);
+  static const Color textSecondary = Color(0xFF526761);
   static const Color textOnDark = Color(0xFFFFFFFF);
   static const Color textOnDarkMuted = Color(0xFFCFE3D8);
 
   // Lines
-  static const Color border = Color(0xFFE7E2D6);
+  static const Color border = Color(0xFFDEE6DF);
 
   // Gradients
   static const LinearGradient heroGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [forestMid, forest, forestDeep],
+    colors: [Color(0xff073d34), Color(0xff09634f), Color(0xff03362f)],
+    stops: [0, .65, 1],
   );
 }

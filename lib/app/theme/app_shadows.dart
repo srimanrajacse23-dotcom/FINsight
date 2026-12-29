@@ -8,8 +8,9 @@ class AppShadows {
 
   static final List<BoxShadow> card = [
     BoxShadow(
-      color: AppColors.forestDeep.withValues(alpha: 0.06),
-      blurRadius: 20,
+      color: AppColors.forestDeep.withValues(alpha: 0.065),
+      blurRadius: 18,
+      spreadRadius: -4,
       offset: const Offset(0, 6),
     ),
   ];

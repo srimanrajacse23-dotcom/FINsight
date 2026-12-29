@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../widgets/engraved_surface.dart';
 import '../../app/theme/app_typography.dart';
 
 class FinsightWordmark extends StatelessWidget {
@@ -53,11 +54,7 @@ class FinsightWordmark extends StatelessWidget {
               gradient: AppColors.heroGradient,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(
-              Icons.bar_chart_rounded,
-              color: Colors.white,
-              size: size * 0.65,
-            ),
+            child: Center(child: FinMark(size: size)),
           ),
           const SizedBox(width: 10),
         ],

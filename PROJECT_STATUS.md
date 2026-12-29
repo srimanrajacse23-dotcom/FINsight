@@ -2,6 +2,12 @@
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.
 
+## Interface and motion refresh
+
+Shared typography, tabular amounts, navigation, profile menus, action feedback and illustrated sign-in now use the same forest, ivory and gold palette. The Personal balance and work summaries use a painted surface. Business, Freelancer and Merchant have selectable monthly inflows and outflows with a report shortcut. Entry motion respects reduced motion and preserves the active route and input state. No schema, account or transaction logic changed.
+
+Flutter analysis and 179 Flutter tests passed. Backend qualification passed 87 tests, the standard Ruff scope and Alembic drift detection. The existing Starlette warning remains. A wider Ruff scan found three import-order issues in unchanged migration files. Both connected and shared demo web releases built. Chrome checks used fictional records at 320, 390, 820 and 1200 pixels, including reduced motion. Physical-device frame timing remains unmeasured.
+
 ## Phase 15I · Shared mobile demo
 
 Local qualification covered 177 Flutter tests, 87 backend tests, Flutter analysis, Ruff and Alembic drift checks. The existing Starlette TestClient deprecation warning remains. Gold tests cover unit conversion, rounding, price validation, stale and unavailable states, review controls and the separation of claims from gold activity. QR tests cover pending, offline, expired and settled states.

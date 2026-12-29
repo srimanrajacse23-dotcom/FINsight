@@ -1,3 +1,5 @@
+import '../widgets/fin_motion.dart';
+import '../../app/theme/app_colors.dart';
 import '../../features/insights/review.dart';
 import '../../features/insights/centre.dart';
 
@@ -88,6 +90,8 @@ class DashboardShell extends StatelessWidget {
         if (backendMode) ...{
           const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
               openCentre(context, profile, CentrePage.search),
+          const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+              openCentre(context, profile, CentrePage.search),
           const SingleActivator(LogicalKeyboardKey.keyR, alt: true): () =>
               Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => ReviewBoard(profile)),
@@ -104,6 +108,7 @@ class DashboardShell extends StatelessWidget {
             return Scaffold(
               appBar: backendMode
                   ? AppBar(
+                      titleSpacing: 12,
                       title: Consumer(
                         builder: (context, ref, _) {
                           final notice = ref
@@ -118,11 +123,74 @@ class DashboardShell extends StatelessWidget {
                               }
                             });
                           }
-                          return Text(
-                            '${profile.title} · ${ref.watch(sessionProvider).value?['name'] ?? ''}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 16),
+                          final name =
+                              ref.watch(sessionProvider).value?['name']
+                                  as String?;
+                          return PopupMenuButton<ProfileType>(
+                            tooltip: 'Switch profile',
+                            position: PopupMenuPosition.under,
+                            onSelected: (p) => context.go(
+                              AppRoutes.profileTab(p.name, AppRoutes.tabHome),
+                            ),
+                            itemBuilder: (_) => [
+                              for (final p in ProfileType.values)
+                                CheckedPopupMenuItem(
+                                  value: p,
+                                  checked: p == profile,
+                                  child: Text(p.title),
+                                ),
+                            ],
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 46),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (MediaQuery.sizeOf(context).width >=
+                                      365) ...[
+                                    Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.mint,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        switch (profile) {
+                                          ProfileType.personal =>
+                                            Icons.person_outline_rounded,
+                                          ProfileType.business =>
+                                            Icons.business_rounded,
+                                          ProfileType.freelancer =>
+                                            Icons.work_outline_rounded,
+                                          ProfileType.merchant =>
+                                            Icons.storefront_rounded,
+                                        },
+                                        size: 18,
+                                        color: AppColors.forest,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
+                                  Flexible(
+                                    child: Text(
+                                      isMobile || name == null
+                                          ? profile.title
+                                          : '${profile.title}  ·  $name',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.expand_more_rounded,
+                                    size: 18,
+                                  ),
+                                ],
+                              ),
+                            ),
                           );
                         },
                       ),
@@ -149,21 +217,6 @@ class DashboardShell extends StatelessWidget {
                               builder: (_) => const AccountSettings(),
                             ),
                           ),
-                        ),
-                        PopupMenuButton<ProfileType>(
-                          tooltip: 'Switch profile',
-                          icon: const Icon(Icons.swap_horiz_rounded),
-                          onSelected: (p) => context.go(
-                            AppRoutes.profileTab(p.name, AppRoutes.tabHome),
-                          ),
-                          itemBuilder: (_) => [
-                            for (final p in ProfileType.values)
-                              CheckedPopupMenuItem(
-                                value: p,
-                                checked: p == profile,
-                                child: Text(p.title),
-                              ),
-                          ],
                         ),
                         Consumer(
                           builder: (context, ref, _) => TextButton.icon(
@@ -202,7 +255,10 @@ class DashboardShell extends StatelessWidget {
                   bottom: !isMobile,
                   child: switch (formFactor) {
                     FinFormFactor.mobile => SizedBox.expand(
-                      child: navigationShell,
+                      child: FinReveal(
+                        destination: (profile, _selectedIndex),
+                        child: navigationShell,
+                      ),
                     ),
                     FinFormFactor.tablet => _buildRailLayout(
                       context,
@@ -216,21 +272,36 @@ class DashboardShell extends StatelessWidget {
                 ),
               ),
               bottomNavigationBar: isMobile
-                  ? NavigationBar(
-                      selectedIndex: _selectedIndex,
-                      onDestinationSelected: _onDestinationSelected,
-                      destinations: [
-                        for (final tab in DashboardTab.values)
-                          NavigationDestination(
-                            icon: Icon(destination(tab).$2),
-                            selectedIcon: Icon(
-                              backendMode && profile != ProfileType.personal
-                                  ? destination(tab).$2
-                                  : tab.selectedIcon,
-                            ),
-                            label: destination(tab).$1,
+                  ? DecoratedBox(
+                      decoration: const BoxDecoration(
+                        boxShadow: [
+                          BoxShadow(
+                            blurRadius: 18,
+                            color: Color(0x10072b22),
+                            offset: Offset(0, -4),
                           ),
-                      ],
+                        ],
+                      ),
+                      child: NavigationBar(
+                        animationDuration:
+                            MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 300),
+                        selectedIndex: _selectedIndex,
+                        onDestinationSelected: _onDestinationSelected,
+                        destinations: [
+                          for (final tab in DashboardTab.values)
+                            NavigationDestination(
+                              icon: Icon(destination(tab).$2),
+                              selectedIcon: Icon(
+                                backendMode && profile != ProfileType.personal
+                                    ? destination(tab).$2
+                                    : tab.selectedIcon,
+                              ),
+                              label: destination(tab).$1,
+                            ),
+                        ],
+                      ),
                     )
                   : null,
             );
@@ -285,13 +356,34 @@ class DashboardShell extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (backendMode &&
+                    extended &&
+                    MediaQuery.sizeOf(context).height > 600)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: FilledButton.tonalIcon(
+                      icon: const Icon(Icons.search),
+                      label: Text(
+                        Theme.of(context).platform == TargetPlatform.macOS
+                            ? 'Search   ⌘ K'
+                            : 'Search   Ctrl K',
+                      ),
+                      onPressed: () =>
+                          openCentre(context, profile, CentrePage.search),
+                    ),
+                  ),
                 if (!backendMode) _buildRailFooter(context, extended: extended),
               ],
             ),
           ),
         ),
         const VerticalDivider(width: 1, thickness: 1),
-        Expanded(child: navigationShell),
+        Expanded(
+          child: FinReveal(
+            destination: (profile, _selectedIndex),
+            child: navigationShell,
+          ),
+        ),
       ],
     );
   }

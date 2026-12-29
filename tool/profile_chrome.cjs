@@ -20,7 +20,7 @@ async function qualifyProfiles(page, origin) {
     await wait(900);
     await page.waitForURL(route(profile,'home'),{timeout:6000});
     const review = read('insights/' + profile + '/review');
-    await tap(194,28);
+    await tap(234,28);
     const summary = await (await overview).json();
     const data = await (await review).json();
     assert.equal(summary.profile, profile);
@@ -50,7 +50,7 @@ async function qualifyProfiles(page, origin) {
   assert.equal(results.more,true);
   await wait(600);
   const next = read('insights/personal/search');
-  await tap(143,518);
+  await tap(143,478);
   const second = await (await next).json();
   assert.equal(second.items.length,20);
   assert.equal(new Set([...results.items,...second.items].map(r=>r.id)).size,40);
