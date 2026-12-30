@@ -672,6 +672,56 @@ void main() {
       expect(api.user, isNull);
     }
   });
+  test('Android sign-up registers and signs in using native storage', () async {
+    final vault = MemoryCredentials();
+    final requests = <String>[];
+    final api = ApiClient(
+      'https://example.test',
+      credentials: vault,
+      client: MockClient((r) async {
+        requests.add(r.url.path);
+        expect(r.headers['X-Client'], 'native');
+        final body = jsonDecode(r.body);
+        expect(body['email'], 'new@example.com');
+        if (r.url.path.endsWith('/register')) {
+          expect(body['name'], 'New user');
+          return http.Response('{}', 201);
+        }
+        return tokens('new-session');
+      }),
+    );
+    await api.login(
+      ' new@example.com ',
+      'test-fixture-only',
+      name: ' New user ',
+    );
+    expect(requests, ['/api/v1/auth/register', '/api/v1/auth/login']);
+    expect(vault.value, 'rnew-session');
+  });
+  if (!const bool.fromEnvironment('CLOSED_BETA')) {
+    testWidgets('Sign up rejects mismatched passwords locally', (tester) async {
+      final api = ApiClient(
+        'https://example.test',
+        credentials: MemoryCredentials(),
+        client: MockClient((_) async => fail('Unexpected network call')),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [apiProvider.overrideWithValue(api)],
+          child: const AuthGate(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Create an account'));
+      await tester.tap(find.text('Create an account'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(2), 'test-fixture-only');
+      await tester.ensureVisible(find.text('Sign up'));
+      await tester.tap(find.text('Sign up'));
+      await tester.pumpAndSettle();
+      expect(find.text('Passwords do not match.'), findsOneWidget);
+    });
+  }
   testWidgets(
     'loading and unauthenticated users cannot see financial navigation',
     (tester) async {

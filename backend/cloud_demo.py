@@ -49,7 +49,7 @@ def configure():
         ),
         WEB_ORIGIN=origin,
         COOKIE_SECURE="true",
-        FINSIGHT_REGISTRATION="closed",
+        FINSIGHT_REGISTRATION="native",
         FINSIGHT_DEPLOYMENT="hosted",
         FINSIGHT_PHONES="1",
         FINSIGHT_DEMO_ADMINS="",

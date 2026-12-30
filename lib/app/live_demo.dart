@@ -1,6 +1,7 @@
 import '../shared/widgets/fin_feedback.dart';
 import 'router.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -59,7 +60,7 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
       final changed = previous != null && previous != count;
       if (changed || status.startsWith('Offline')) refresh();
       setState(() {
-        update = pulse.build.isNotEmpty && pulse.build != version;
+        update = kIsWeb && pulse.build.isNotEmpty && pulse.build != version;
         if (changed) {
           status = 'Payment received · ${pulse.profile}';
         } else if (!status.startsWith('Payment')) {
@@ -82,6 +83,9 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                     .currentState
                     ?.overlay;
                 if (nav == null) return;
+                final joinUrl = kIsWeb
+                    ? Uri.base.origin
+                    : const String.fromEnvironment('API_URL');
                 showDialog<void>(
                   context: nav.context,
                   animationStyle: finModalMotion(nav.context),
@@ -96,17 +100,17 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                             'Save any edits before reloading the new version.',
                           ),
                         const Text(
-                          'Scan to open FINsight on the same network. Sign in separately. Only fictional money moves.',
+                          'Scan to open FINsight in a browser. Sign in separately. Only fictional money moves.',
                         ),
                         SizedBox.square(
                           dimension: 185,
                           child: QrImageView(
-                            data: Uri.base.origin,
+                            data: joinUrl,
                             size: 185,
                             backgroundColor: Colors.white,
                           ),
                         ),
-                        SelectableText(Uri.base.origin),
+                        SelectableText(joinUrl),
                       ],
                     ),
                     actions: [

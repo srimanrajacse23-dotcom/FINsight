@@ -97,6 +97,7 @@ class _SignIn extends ConsumerStatefulWidget {
 }
 
 class _SignInState extends ConsumerState<_SignIn> {
+  final confirm = TextEditingController();
   final email = TextEditingController(),
       password = TextEditingController(),
       name = TextEditingController();
@@ -104,6 +105,7 @@ class _SignInState extends ConsumerState<_SignIn> {
   String? error;
   @override
   void dispose() {
+    confirm.dispose();
     email.dispose();
     password.dispose();
     name.dispose();
@@ -112,6 +114,10 @@ class _SignInState extends ConsumerState<_SignIn> {
 
   Future<void> submit() async {
     if (busy) return;
+    if (register && password.text != confirm.text) {
+      setState(() => error = 'Passwords do not match.');
+      return;
+    }
     if (!email.text.contains('@') ||
         password.text.length < 12 ||
         password.text.length > 128 ||
@@ -168,10 +174,16 @@ class _SignInState extends ConsumerState<_SignIn> {
               spacing: 16,
               children: [
                 if (register)
+                  const Text(
+                    'Start with an empty account. Use a unique password and keep it safe. Email verification and password recovery are unavailable.',
+                  ),
+                if (register)
                   TextField(
                     controller: name,
                     autofillHints: const [AutofillHints.name],
-                    decoration: const InputDecoration(labelText: 'Full name'),
+                    decoration: const InputDecoration(
+                      labelText: 'Display name',
+                    ),
                     textInputAction: TextInputAction.next,
                   ),
                 TextField(
@@ -209,8 +221,23 @@ class _SignInState extends ConsumerState<_SignIn> {
                   obscureText: hidden,
                   autocorrect: false,
                   enableSuggestions: false,
-                  onSubmitted: (_) => submit(),
+                  textInputAction: register
+                      ? TextInputAction.next
+                      : TextInputAction.done,
+                  onSubmitted: register ? null : (_) => submit(),
                 ),
+                if (register)
+                  TextField(
+                    controller: confirm,
+                    decoration: const InputDecoration(
+                      labelText: 'Confirm password',
+                      prefixIcon: Icon(Icons.lock_outline),
+                    ),
+                    obscureText: true,
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    onSubmitted: (_) => submit(),
+                  ),
                 if (error != null)
                   Semantics(
                     liveRegion: true,
@@ -224,11 +251,11 @@ class _SignInState extends ConsumerState<_SignIn> {
                 if (busy) const LinearProgressIndicator(),
                 FilledButton(
                   onPressed: busy ? null : submit,
-                  child: Text(register ? 'Register' : 'Log in'),
+                  child: Text(register ? 'Sign up' : 'Log in'),
                 ),
                 if (const bool.fromEnvironment('CLOSED_BETA'))
                   const Text(
-                    'Private beta · Use the account provided by your coordinator.',
+                    'Private beta · Sign up in the Android app or use a demo account.',
                     textAlign: TextAlign.center,
                   )
                 else
@@ -237,6 +264,9 @@ class _SignInState extends ConsumerState<_SignIn> {
                         ? null
                         : () => setState(() {
                             register = !register;
+                            confirm.clear();
+                            password.clear();
+                            hidden = true;
                             error = null;
                           }),
                     child: Text(

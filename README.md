@@ -241,3 +241,17 @@ Use the [closed pilot packaging and rehearsal guide](deploy/README.md#package-an
 The Render Blueprint in `render.yaml` targets the feature/payment-ecosystem branch. Use a fresh dedicated database and only synthetic records. The web service builds Flutter and serves it alongside the API on the provider's HTTPS origin. Check /ready before sharing the URL. Sign in as personal@example.com, merchant@example.com and business@example.com with the corresponding generated PERSONAL_DEMO_PASSWORD, MERCHANT_DEMO_PASSWORD and BUSINESS_DEMO_PASSWORD values from the private service environment. These initialize accounts only once. Changing an environment variable later does not reset a password. Keep the database and generated keys across restarts. The local Wi-Fi login sheet is separate.
 
 Active phones check incoming payments roughly every three seconds. This short-lived demonstration has no durable erasure journal, external Ollama service or production backup guarantee. Review the free database expiry date before scheduling the demo. For a local bootstrap check, build with tool/phones.sh publish and run tool/test_cloud_demo.sh in the activated backend environment with PostgreSQL tools installed.
+
+### Direct Android installation
+
+For the three-account Render demo, run `tool/android_demo.sh 1.0.0 1` with Flutter dependencies installed, Java 21 and ANDROID_HOME set. Share only the APK from the sibling FINsight-APK folder with testers. The direct build uses the hosted API, native refresh storage and incoming payment polling. It requires an internet connection.
+
+Keep the entire private signing directory backed up securely outside source control. It defaults to `~/Developer/.finsight-android-signing`. To use another location, set FINSIGHT_SIGNING_DIR to the restored directory before building. A missing directory creates a new identity, which cannot update previous installations. Never share the signing directory with testers.
+
+For an update, use the original signing identity and an increased build number, for example `tool/android_demo.sh 1.0.1 2`. Install the new APK over the previous copy. The app does not automatically install Android updates. The .preview build has a separate application ID.
+
+### Android sign-up
+
+Android 1.0.1 adds **Create an account** below Log in. Enter a display name, email and matching password (12–128 characters). Registration signs the new user in with an empty Personal workspace. Use simulated financial records only. This demo does not verify email ownership or send reset emails. Never reuse an important password.
+
+The Render phone service enables self-registration for native requests without a browser Origin. The web client stays login-only. This is a public registration endpoint with rate limits. The native header is a client convention, not device attestation. Other hosted pilots retain their existing registration settings. For direct updates keep the original key and increment both version and build number.

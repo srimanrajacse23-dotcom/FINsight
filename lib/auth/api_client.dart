@@ -103,7 +103,17 @@ class ApiClient {
       return await _client
           .send(req)
           .then(http.Response.fromStream)
-          .timeout(Duration(seconds: path == 'demo/start' ? 90 : 20));
+          .timeout(
+            Duration(
+              seconds: switch (path) {
+                'demo/start' ||
+                'auth/register' ||
+                'auth/login' ||
+                'auth/refresh' => 90,
+                _ => 20,
+              },
+            ),
+          );
     } on Exception {
       throw ConnectionFailure(
         'Cannot reach FINsight. Check the connection and reload before retrying a save.',
@@ -112,6 +122,13 @@ class ApiClient {
   }
 
   Json _decode(http.Response response) {
+    if (response.statusCode == 502 ||
+        response.statusCode == 503 ||
+        response.statusCode == 504) {
+      throw ConnectionFailure(
+        'FINsight is waking up or unavailable. Wait a minute and try again.',
+      );
+    }
     if (response.statusCode == 429) {
       throw StateError('Too many attempts. Try again in one minute.');
     }
@@ -142,9 +159,19 @@ class ApiClient {
   Future<void> login(String email, String password, {String? name}) async {
     final body = {'email': email.trim(), 'password': password};
     if (name != null) {
-      _decode(
-        await _send('POST', 'auth/register', {...body, 'name': name.trim()}),
-      );
+      final created = await _send('POST', 'auth/register', {
+        ...body,
+        'name': name.trim(),
+      });
+      if (created.statusCode == 409) {
+        throw StateError('This email is already registered. Log in instead.');
+      }
+      if (created.statusCode == 422) {
+        throw StateError(
+          'Check your email address, display name and password.',
+        );
+      }
+      _decode(created);
     }
     await _accept(_decode(await _send('POST', 'auth/login', body)));
   }

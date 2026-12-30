@@ -35,6 +35,19 @@ prepare(engine,{})
 with TestClient(app,base_url=os.environ["WEB_ORIGIN"]) as c:
     assert c.get("/ready").status_code==200
     assert c.post("/api/v1/auth/register",json={}).status_code==403
+    native={"X-Client":"native"}
+    endpoint="/api/v1/auth/register"
+    login={"email":"fresh@example.com","password":secrets.token_hex(20)}
+    form=dict(login,name="New user")
+    assert c.post(endpoint,json=form).status_code==403
+    assert c.post(endpoint,json=form,headers={**native,"Origin":os.environ["WEB_ORIGIN"]}).status_code==403
+    assert c.post(endpoint,json=form,headers=native).status_code==201
+    assert c.post(endpoint,json=form,headers=native).status_code==409
+    tokens=c.post("/api/v1/auth/login",json=login,headers=native).json()
+    assert tokens["refresh"]
+    private={**native,"Authorization":"Bearer "+tokens["access"]}
+    assert c.get("/api/v1/pulse",headers=private).json()["count"]==0
+    assert not c.get("/api/v1/snapshot",headers=private).json()["transactions"]
     owners=set()
     for role,password in passwords.items():
         auth=c.post("/api/v1/auth/login",json={"email":role+"@example.com","password":password}).json()
@@ -42,6 +55,6 @@ with TestClient(app,base_url=os.environ["WEB_ORIGIN"]) as c:
         headers={"Authorization":"Bearer "+auth["access"]}
         assert c.get("/api/v1/pulse",headers=headers).json()["build"]
         assert c.get("/api/v1/insights/"+role,headers=headers).json()["profile"]==role
-    assert len(owners)==3
+    assert len(owners)==3 and tokens["user"]["id"] not in owners
 print("Existing database refused, three accounts verified after repeat startup")
 PY

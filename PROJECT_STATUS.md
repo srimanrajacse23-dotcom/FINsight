@@ -374,3 +374,11 @@ Physical phones, iOS toolchain, hosted CI, release identities, real staging infr
 ## Cloud phone demo preparation
 
 Added an isolated Render Blueprint, container definition and persistent synthetic bootstrap for three accounts. Local PostgreSQL rehearsal rejected an unrelated database, seeded three owners and verified access and polling after repeated startup. The Docker build and actual hosted rollout still require verification. Local Wi-Fi data stays on the Mac.
+
+## Direct Android distribution
+
+The hosted demo was launched on Render. The universal APK 1.0.0 (1) uses that public HTTPS origin for native calls and join QR, keeps incoming payment polling enabled and limits web reload prompts to browsers. Analysis and 189 tests passed. The APK passed signature and checksum checks, installed and reinstalled on an Android API 37 emulator and reached the login screen. Emulator system apps briefly stalled. Physical device sign-in and a higher-version upgrade remain unverified. Signing materials and binaries stay outside the repository.
+
+## Android self-registration
+
+Version 1.0.1 enables Android signup and automatic sign-in on the phone demo. Cloud rehearsal covers new and duplicate accounts, fresh empty history, native refresh, browser rejection and existing demo identities. The service still stores fictional finances only. No mailbox verification or email recovery service is configured.

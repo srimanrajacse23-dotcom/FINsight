@@ -112,6 +112,11 @@ async def security(request: Request, call_next):
             and key == "auth/register"
             and request.method == "POST"
             and os.getenv("FINSIGHT_REGISTRATION") != "open"
+            and not (
+                os.getenv("FINSIGHT_REGISTRATION") == "native"
+                and request.headers.get("x-client") == "native"
+                and "origin" not in request.headers
+            )
         ):
             return JSONResponse(
                 {"detail": "Registration is closed for this beta."}, 403
