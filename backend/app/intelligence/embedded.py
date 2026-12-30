@@ -49,9 +49,29 @@ def examples(work):
     ]
 
 
+# Explicit phrases keep script-specific vowel marks intact.
+PHRASES = {
+    "forecast": ("bulan depan", "அடுத்த மாதம்", "अगले महीने", "അടുത്ത മാസം"),
+    "balance": ("baki", "இருப்பு", "शेष राशि", "ബാക്കി"),
+    "spending": ("perbelanjaan", "செலவு", "खर्च", "ചെലവ്"),
+    "income": ("pendapatan", "வருமானம்", "आय", "വരുമാനം"),
+    "savings": ("simpanan", "சேமிப்பு", "बचत", "സമ്പാദ്യം"),
+    "budget": ("bajet", "பட்ஜெட்", "बजट", "ബജറ്റ്"),
+    "operations": ("stok", "சரக்கு", "स्टॉक", "സ്റ്റോക്ക്"),
+}
+
+
 def predict(question, work=False):
     if re.search(r"\b(send|delete|transfer|buy|sell|approve|cancel)\b", question, re.I):
         return "unknown"
+    normalized = (
+        " " + " ".join(re.sub(r"[?.,!]", " ", question.casefold()).split()) + " "
+    )
+    for topic, phrases in PHRASES.items():
+        if topic in PERSONAL and work or topic in WORK and not work:
+            continue
+        if any(f" {phrase} " in normalized for phrase in phrases):
+            return topic
     words = features(question)
     score, topic = max(
         (len(words & x) / (len(words) * len(x)) ** 0.5 if words else 0, label)

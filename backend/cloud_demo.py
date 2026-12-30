@@ -54,6 +54,7 @@ def configure():
         FINSIGHT_PHONES="1",
         FINSIGHT_DEMO_ADMINS="",
         FINSIGHT_PHONE_SANDBOX="1",
+        FINSIGHT_ROOMS="1",
         FINSIGHT_COACH="embedded",
     )
     return passwords
@@ -76,6 +77,14 @@ def prepare(engine, passwords):
                         "CREATE TABLE phone_demo.bootstrap (created timestamptz NOT NULL DEFAULT now())"
                     )
                 )
+            conn.execute(
+                text("""CREATE TABLE IF NOT EXISTS phone_demo.invites(
+                host text PRIMARY KEY,token text UNIQUE NOT NULL,expires timestamptz NOT NULL)""")
+            )
+            conn.execute(
+                text("""CREATE TABLE IF NOT EXISTS phone_demo.members(
+                host text NOT NULL,guest text UNIQUE,identity text PRIMARY KEY,label text NOT NULL)""")
+            )
             conn.commit()
             command.upgrade(Config("alembic.ini"), "head")
             with conn.begin():

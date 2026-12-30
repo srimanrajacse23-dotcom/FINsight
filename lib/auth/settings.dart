@@ -10,12 +10,16 @@ import 'package:local_auth/local_auth.dart';
 
 import 'download_stub.dart' if (dart.library.js_interop) 'download_web.dart';
 import 'guide.dart';
+import 'android_profile.dart';
+import '../features/insights/desk.dart';
 import 'device_lock.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'session.dart';
+import '../app/android_tools.dart';
+import '../finance/state/wallet.dart' show phoneDemo;
 import '../app/privacy.dart';
 import 'erase_dialog.dart';
 
@@ -188,7 +192,98 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
     }
   }
 
+  Future<void> group(bool invite) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      String value = '';
+      if (invite) {
+        final data = await ref
+            .read(apiProvider)
+            .call('demo/invite', method: 'POST', body: {});
+        value = data['code'] as String;
+      }
+      if (!mounted) return;
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          scrollable: true,
+          title: Text(invite ? 'Invite a phone' : 'Join a simulation'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                invite
+                    ? 'One use within 10 minutes. A new code cancels the previous one. Each of up to three guests gets a separate fictional ledger. Only share with intended participants.'
+                    : 'Joining gives you a separate six-month ledger for simulated payments with this group. Your original records stay separate. The host can end the group. Use fictional details only.',
+              ),
+              const SizedBox(height: 16),
+              if (invite)
+                SelectableText(
+                  value,
+                  style: Theme.of(context).textTheme.titleMedium,
+                )
+              else
+                TextField(
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  maxLength: 20,
+                  onChanged: (s) => value = s.trim().toLowerCase(),
+                  decoration: const InputDecoration(
+                    labelText: 'Single-use code',
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(invite ? 'Done' : 'Cancel'),
+            ),
+            if (!invite)
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Join'),
+              ),
+            if (invite && androidTools)
+              FilledButton.icon(
+                onPressed: () => deviceAction('share', {
+                  'content':
+                      'FINsight demo invitation · $value · Single use, expires in 10 minutes.',
+                }),
+                icon: const Icon(Icons.share_outlined),
+                label: const Text('Share code'),
+              ),
+          ],
+        ),
+      );
+      if (!mounted || accepted != true) return;
+      if (!RegExp(r'^[a-f0-9]{20}$').hasMatch(value)) {
+        throw StateError('Enter the full 20-character code.');
+      }
+      await ref.read(sessionProvider.notifier).switchDemo(true, {
+        'code': value,
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is StateError
+                  ? e.message
+                  : 'Could not reach the group. Retry shortly.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> toggleDemo(bool active, {bool reset = false}) async {
+    final guest = ref.read(sessionProvider).value?['guest'] == true;
     int months = 6;
     String pace = 'Balanced', trend = 'Seasonal';
     final yes = await showDialog<bool>(
@@ -199,7 +294,9 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
           reset
               ? "Replace simulated activity?"
               : active
-              ? 'Clear simulated activity?'
+              ? guest
+                    ? 'Leave shared simulation?'
+                    : 'Clear simulated activity?'
               : 'Generate simulated activity?',
         ),
         scrollable: true,
@@ -234,9 +331,11 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
             ],
             Text(
               reset
-                  ? 'Replaces all demo edits. Real records stay separate.'
+                  ? 'Replaces all demo edits and ends guest access. Original records stay separate.'
                   : active
-                  ? 'This removes only the isolated simulation, including edits made during the demo. Your original records will reappear.'
+                  ? guest
+                        ? 'Your original account will return. Fictional activity remains in the group until the host clears it.'
+                        : 'All simulated records and guest access will be removed. Original accounts stay unchanged.'
                   : 'All four profiles will show fictional activity until you clear it here. Your original records stay separate. Other open sessions for this account will need to reload. No money moves.',
             ),
           ],
@@ -252,7 +351,9 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
               reset
                   ? 'Reset demo'
                   : active
-                  ? 'Clear demo'
+                  ? guest
+                        ? 'Leave group'
+                        : 'Clear demo'
                   : 'Generate demo',
             ),
           ),
@@ -325,7 +426,10 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Personalise.open(context, widget.profile),
                     ),
+                  if (phoneDemo && androidTools && !demo && session != null)
+                    AndroidProfile(session['id']),
                   Guide(demo),
+                  if (phoneDemo) DeskLink(widget.profile),
                   if (DeviceLock.of(context) case final lock?)
                     SwitchListTile(
                       title: const Text('Require device unlock'),
@@ -551,7 +655,15 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                     ),
                   ],
                   if (session?['demoAdmin'] == true) ...[
-                    if (demo)
+                    if (phoneDemo && session?['guest'] != true)
+                      TextButton.icon(
+                        onPressed: busy ? null : () => group(demo),
+                        icon: const Icon(Icons.group_add_outlined, size: 18),
+                        label: Text(
+                          demo ? 'Invite a phone' : 'Join a simulation',
+                        ),
+                      ),
+                    if (demo && session?['guest'] != true)
                       TextButton(
                         onPressed: busy
                             ? null

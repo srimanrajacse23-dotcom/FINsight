@@ -30,8 +30,8 @@ def pulse(s: Store = Depends()):
         revision=s.db.scalar(
             select(users.c.updated).where(users.c.id == s.uid)
         ).isoformat(),
-        androidBuild=3,
-        androidVersion="1.1.0",
+        androidBuild=4,
+        androidVersion="1.2.0",
         count=row.total if row else 0,
         profile=row.details["profile"] if row else None,
     )

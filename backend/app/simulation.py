@@ -818,6 +818,7 @@ def work_history(s, first, today, rng, stamp, plan, trend):
     if business.books(s)["errors"]:
         raise RuntimeError("Demo journal did not balance")
     studio.validate_stock(planner.records(s, shop))
+    worksheets(s, today)
 
 
 def movement(day, first, today, trend):
@@ -825,3 +826,48 @@ def movement(day, first, today, trend):
         return (0, 1, -2, 3, 1, -3, 0, 1, 4, 6, 3, 8)[day.month - 1]
     progress = 16 * (day - first).days // (today - first).days - 8
     return progress if trend == "Growth" else -progress
+
+
+def worksheets(s, today):
+    from .desk import Edit, edit
+
+    day = str(today)
+    later = str(today + timedelta(days=30))
+    examples = {
+        "personal": {
+            "Subscriptions": ["Music", 14900, later],
+            "Investments": ["Index fund", 750000, 808000],
+            "Compare cover": ["Family cover", 1200000, 50000000],
+            "Savings plan": ["Replacement laptop", 7800000, 3250000, 650000],
+        },
+        "business": {
+            "Attendance": ["Priya", day, 450, 35000],
+            "Leave requests": ["Arun", day, str(today + timedelta(days=2))],
+            "Purchase approvals": ["Packing boxes", 150, 1800, 1200],
+            "Tax worksheet": ["Demo order", 650000, 1800, 23000],
+        },
+        "freelancer": {
+            "Contracts": ["Cedar · Brand identity", day, later, 4500000, 900000],
+            "Retainers": ["Studio", 3600000, 24, 26, 180000],
+            "Foreign receipts": ["North", "USD", 85000, 8400, 500],
+            "Pricing": ["Design sprint", 16, 120000, 260000, 2500],
+            "Pipeline": ["Website refresh", 6450000, 6500, later],
+        },
+        "merchant": {
+            "Loyalty": ["Anil", 220000, 300, 2000],
+            "Promotions": ["Weekend tea", 17500, 1000, 11500, 25],
+            "Store closing": [
+                "Market Road",
+                "Leela",
+                day,
+                250000,
+                690000,
+                62000,
+                878000,
+            ],
+            "Reorder plan": ["Assam tea", 86, 30, 7, 8, 5],
+        },
+    }
+    for p, items in examples.items():
+        for version, (kind, values) in enumerate(items.items()):
+            edit(p, Edit(version=version, kind=kind, action="add", values=values), s)

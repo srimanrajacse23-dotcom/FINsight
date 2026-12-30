@@ -265,3 +265,13 @@ The phone service uses nearest-example topic matching and ledger calculations. I
 Use Android's document picker for ledger JSON and Personal CSV, and system Print for PDF. Dictation requires Android 12 or later and an available on-device recognition service. Review reminders use inexact Android alarms and notification permission. Reopen after a reboot to reschedule. Gold thresholds are checked only with an active quote feed. Preferences and pending drafts use device secure storage per workspace. Reopen Track to resume pending draft sync after restart. Unsynced changes can be lost after uninstall, storage failure or clearing app data. These drafts never post money automatically.
 
 Require device unlock is optional. Android's enrolled credentials protect the local view on launch and after a pause. This is separate from account authentication. Newer APK notices use the backend build number. Distribute signed updates separately. See DEVELOPMENT_ROADMAP.md for remaining work.
+
+### Android 1.2.0 · build 4
+
+Build with `bash tool/android_demo.sh 1.2.0 4` using the existing signing key. Install over 1.1.0. Use the matching cloud_demo.py server. Only use fictional financial details.
+
+For three phones, sign in with separate accounts. On the first phone open Settings → Advanced Demo Tools and start six months of activity. Use Invite a phone. On the second phone, outside a simulation, choose Join a simulation and enter the code. Issue a fresh code for the third phone. Each code lasts ten minutes and replaces the last code. Invite only people you trust.
+
+Each guest gets a distinct fictional account. Use simulated QR payments between members. Leaving disconnects the guest and retains their fictional history in the group until the host clears or resets it. A group allows three guest entries in total. Clearing or resetting disconnects everyone. Sign back in if prompted. These changes leave the original accounts separate.
+
+Open Settings in each profile to use planning worksheets. Saved rows belong to that workspace. Calculations and approval labels are for planning only. They do not issue pay, post sales, settle invoices or change stock. Rates are entered manually. The last saved worksheet view can be read on Android after a connection failure. Photos, default profile and saved Coach answers are device preferences. Sharing sends a copy outside FINsight.

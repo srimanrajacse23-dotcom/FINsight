@@ -33,11 +33,15 @@ class AuthGate extends ConsumerWidget {
         overrides: [
           if (phoneDemo)
             initialLocationProvider.overrideWithValue(
-              AppRoutes.profileTab(switch (session.value?['email']) {
-                'merchant@example.com' => 'merchant',
-                'business@example.com' => 'business',
-                _ => 'personal',
-              }, AppRoutes.tabHome),
+              AppRoutes.profileTab(
+                session.value?['launch'] as String? ??
+                    switch (session.value?['email']) {
+                      'merchant@example.com' => 'merchant',
+                      'business@example.com' => 'business',
+                      _ => 'personal',
+                    },
+                AppRoutes.tabHome,
+              ),
             ),
           goRouterProvider.overrideWith(buildRouter),
           plannerProvider.overrideWith(

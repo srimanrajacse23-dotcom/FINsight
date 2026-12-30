@@ -3,6 +3,10 @@ import '../../shared/widgets/dashboard_design.dart';
 import '../../finance/state/wallet.dart' show phoneDemo;
 
 import 'package:flutter/material.dart';
+
+import '../../app/android_tools.dart';
+import '../insights/notebook.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/widgets/dictation.dart';
@@ -271,6 +275,12 @@ class _CoachState extends ConsumerState<WorkCoach> {
                             ..addAll(v ? history : []);
                         }),
                       ),
+                      if (phoneDemo && androidTools)
+                        CoachNotebook(
+                          widget.profile,
+                          history.firstOrNull?.$1,
+                          history.firstOrNull?.$2.reply,
+                        ),
                       if (history.isNotEmpty)
                         TextButton(
                           onPressed: busy

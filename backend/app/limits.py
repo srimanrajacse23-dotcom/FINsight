@@ -33,6 +33,8 @@ limits = {
     "work-coach/freelancer": 30,
     "work-coach/merchant": 30,
     "demo/start": 6,
+    "demo/invite": 8,
+    "demo/join": 8,
     "demo/clear": 6,
     "receipts/extract": 30,
     "wallet/lookup": 45,

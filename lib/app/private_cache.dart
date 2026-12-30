@@ -39,7 +39,17 @@ class PrivateCache {
 
   static Future<void> purge(String? owner) async {
     if (owner == null) return;
-    for (final s in ['preferences', 'drafts']) {
+    for (final s in [
+      'preferences',
+      'identity',
+      for (final profile in ['personal', 'business', 'merchant', 'freelancer'])
+        'coach.$profile',
+      'drafts',
+      'desk.personal',
+      'desk.business',
+      'desk.merchant',
+      'desk.freelancer',
+    ]) {
       await PrivateCache(owner, s).save(null);
     }
   }

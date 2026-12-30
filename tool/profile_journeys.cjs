@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 
 module.exports = async function exercise({p, profile, api}, origin) {
-  p.setDefaultTimeout(9000);
+  p.setDefaultTimeout(20000);
   const wait = ms => p.waitForTimeout(ms);
   const control = (role, name) => p.getByRole(role, {name, exact: typeof name === 'string'}).first();
   async function press(name, role='button') {
@@ -44,7 +44,9 @@ module.exports = async function exercise({p, profile, api}, origin) {
     }
     await show('track');
     await press(/^Drafts · 1/);
+    const synced=p.waitForResponse(r=>r.url().endsWith('/continuity') && r.ok());
     await press('Sync drafts');
+    await synced;
     const drafts=(await api('continuity')).drafts;
     assert.equal(drafts.length,1);
     assert.equal(drafts[0].description,tag);
@@ -127,6 +129,12 @@ module.exports = async function exercise({p, profile, api}, origin) {
   await select(['Alerts','Search','Reports','Coach','Vault','Calendar']);
   await press('Back');
   await press('Account settings');
+  await press(/worksheets/i);
+  await control('button','Add record').waitFor();
+  const sheet=await api('desk/'+profile);
+  assert.equal(Object.keys(sheet.forms).length,profile==='freelancer'?5:4);
+  await press('Back');
+  console.log(profile,'planning worksheets loaded');
   await press(/^Personalise/);
   await press('Move down');
   await press('Dark appearance','switch');

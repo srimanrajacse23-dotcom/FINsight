@@ -9,6 +9,10 @@ import '../../finance/data/intelligence.dart';
 import '../../finance/state/wallet.dart' show phoneDemo;
 
 import 'package:flutter/material.dart';
+
+import '../../app/android_tools.dart';
+import '../insights/notebook.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
@@ -219,6 +223,12 @@ class _CoachState extends ConsumerState<CoachScreen> {
                   const LinearProgressIndicator(),
                   const Text('Coach is checking your records…'),
                 ],
+                if (phoneDemo && androidTools)
+                  CoachNotebook(
+                    ProfileType.personal,
+                    history.firstOrNull?.$1,
+                    history.firstOrNull?.$2,
+                  ),
                 if (error != null) Text(error!),
                 if (history.isNotEmpty)
                   Semantics(

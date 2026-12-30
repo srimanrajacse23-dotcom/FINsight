@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'api_client.dart';
+import '../finance/domain/profile.dart';
+import '../app/android_tools.dart';
 import '../app/private_cache.dart';
 
 const backendMode = bool.fromEnvironment('BACKEND');
@@ -17,6 +19,24 @@ final sessionProvider = AsyncNotifierProvider<Session, Json?>(
 typedef SessionInfo = ({bool current, String start, String expiry});
 
 class Session extends AsyncNotifier<Json?> {
+  Future<Json?> launch(ApiClient api) async {
+    final user = api.user;
+    if (user == null ||
+        !androidTools ||
+        api.demoActive ||
+        api.credentials == null) {
+      return user;
+    }
+    try {
+      final data = await PrivateCache(user['id'], 'identity').read();
+      final start = ProfileType.tryParse(data?['profile'] ?? '');
+      if (start != null) return {...user, 'launch': start.name};
+    } on Exception {
+      return user;
+    }
+    return user;
+  }
+
   @override
   Future<Json?> build() async {
     final api = ref.watch(apiProvider);
@@ -24,13 +44,14 @@ class Session extends AsyncNotifier<Json?> {
     api.expired = () {
       if (ref.mounted) state = const AsyncData(null);
     };
-    return restored ? api.user : null;
+    return restored ? await launch(api) : null;
   }
 
   Future<void> login(String email, String password, String? name) async {
     final api = ref.read(apiProvider);
     await api.login(email, password, name: name);
-    if (ref.mounted) state = AsyncData(api.user);
+    final identity = await launch(api);
+    if (ref.mounted) state = AsyncData(identity);
   }
 
   String? _notice;

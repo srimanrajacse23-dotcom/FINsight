@@ -21,6 +21,21 @@ def phone_sandbox():
     )
 
 
+def room_enabled():
+    return phone_sandbox() and os.getenv("FINSIGHT_ROOMS") == "1"
+
+
+def membership(db, uid):
+    if room_enabled():
+        return db.execute(
+            text(
+                "SELECT host,identity,label FROM phone_demo.members WHERE guest=:g FOR SHARE"
+            ),
+            {"g": uid},
+        ).first()
+    return None
+
+
 def allowed(uid):
     if phone_sandbox():
         return bool(uid)
@@ -47,6 +62,9 @@ def marker(uid):
 def state(db, uid):
     if not allowed(uid):
         return None
+    guest = membership(db, uid)
+    if guest:
+        return {"generation": guest.identity, "guest": guest.label}
     schema = namespace(uid)
     if not db.scalar(
         text("select to_regnamespace(:schema) is not null"), {"schema": schema}
@@ -59,6 +77,9 @@ def state(db, uid):
 
 
 def select_demo(db, uid):
+    guest = membership(db, uid)
+    if guest:
+        uid = guest.host
     # Never fall through to public objects. SET LOCAL ends even after a rollback.
     db.execute(
         text("select set_config('search_path', :schema, true)"),
@@ -89,8 +110,17 @@ def create(db, uid):
 
 
 def clear(db, uid, generation):
-    if not generation or state(db, uid) != {"generation": generation}:
+    if not generation or (state(db, uid) or {}).get("generation") != generation:
         raise HTTPException(409, "Workspace changed. Reload FINsight.")
+    if room_enabled():
+        if membership(db, uid):
+            db.execute(
+                text("UPDATE phone_demo.members SET guest=NULL WHERE guest=:g"),
+                {"g": uid},
+            )
+            return
+        db.execute(text("DELETE FROM phone_demo.invites WHERE host=:h"), {"h": uid})
+        db.execute(text("DELETE FROM phone_demo.members WHERE host=:h"), {"h": uid})
     # Explicit schema qualification and RESTRICT prevent removal of unrelated objects.
     connection = db.connection()
     from sqlalchemy.schema import DropTable

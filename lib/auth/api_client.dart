@@ -1,3 +1,5 @@
+import '../app/private_cache.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -60,7 +62,8 @@ class ApiClient {
     user = generation != null
         ? {
             'id': generation,
-            'name': 'Ananya',
+            'name': demo?['guest'] ?? 'Ananya',
+            if (demo?['guest'] != null) 'guest': true,
             'email': 'simulation@demo.invalid',
             'demoAdmin': true,
             'simulation': true,
@@ -75,7 +78,11 @@ class ApiClient {
       throw StateError('Check demo access and reload.');
     }
     final result = await call(
-      enable ? 'demo/start' : 'demo/clear',
+      options?['code'] != null
+          ? 'demo/join'
+          : enable
+          ? 'demo/start'
+          : 'demo/clear',
       body: options,
       method: 'POST',
     );
@@ -108,6 +115,7 @@ class ApiClient {
             Duration(
               seconds: switch (path) {
                 'demo/start' ||
+                'demo/join' ||
                 'auth/register' ||
                 'auth/login' ||
                 'auth/refresh' => 90,
@@ -241,6 +249,13 @@ class ApiClient {
     }
     if (owner != user?['id']) {
       throw StateError('Session changed');
+    }
+    if (response.statusCode == 409 &&
+        response.body.contains('Workspace changed. Reload FINsight.')) {
+      if (demoActive) await PrivateCache.purge(owner as String?);
+      await _clear();
+      expired?.call();
+      throw StateError('Simulation changed. Sign in again.');
     }
     return response;
   }

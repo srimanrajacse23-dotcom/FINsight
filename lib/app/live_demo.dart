@@ -102,7 +102,7 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                   builder: (ctx) => AlertDialog(
                     scrollable: true,
                     title: Text(
-                      widget.simulation ? 'Private simulation' : 'Shared demo',
+                      widget.simulation ? 'Simulation group' : 'Shared demo',
                     ),
                     content: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -117,7 +117,7 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                           ),
                         if (widget.simulation)
                           const Text(
-                            'Simulated records are separate. Clear the simulation in Account settings to return to your original account.',
+                            'Invite other phones from Account settings. Only fictional money moves. Leave or clear the group there to restore your original account.',
                           )
                         else ...[
                           const Text(
@@ -160,7 +160,7 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                         : update
                         ? 'Demo · Update available · Tap to reload'
                         : widget.simulation
-                        ? 'Isolated simulation · $status'
+                        ? 'Simulation · $status'
                         : 'Demo · $status  ▦',
                     style: const TextStyle(
                       color: Colors.white,

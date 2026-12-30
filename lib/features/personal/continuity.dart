@@ -18,6 +18,7 @@ class DraftShelf extends ConsumerWidget {
       builder: (context, _) {
         final rows = {...state.saved, ...state.pending};
         return ExpansionTile(
+          key: PageStorageKey(state),
           title: Text('Drafts · ${rows.length}'),
           subtitle: Text(
             state.failed

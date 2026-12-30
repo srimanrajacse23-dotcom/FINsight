@@ -388,3 +388,13 @@ Version 1.0.1 enables Android signup and automatic sign-in on the phone demo. Cl
 The hosted-mode rehearsal generates six months in a private schema, checks all four activity counts and Coach responses, compares revisions after a write, resets the simulation, rejects stale requests and restores a fresh account. The three seeded accounts remain distinct. The cloud launcher opts in explicitly. Other hosted deployments retain closed simulation access. No schema migration is required.
 
 Local Chrome qualification checked all four reviews and 20 destinations, two archive pages, refresh and logout. The synthetic run does not prove mobile hardware compatibility or guarantee every workflow. Android permissions, system printing, device unlock, local speech, alarm delivery and concurrent real handsets still require acceptance. See DEVELOPMENT_ROADMAP.md for the outstanding items in phases 17–25.
+
+## Android 1.2.0 · shared simulation and planning
+
+This is an incremental demo release covering parts of phases 17–25. Use README.md for the three-phone setup and DEVELOPMENT_ROADMAP.md for outstanding work. No new paid providers are required.
+
+The cloud bootstrap adds phone_demo.invites and phone_demo.members. An invite is consumed transactionally. The host owns the isolated schema and guests have separate fictional user IDs within it. Worksheets are stored with profile preferences, with optimistic version checks. Device-only Coach bookmarks keep up to 20 answers per workspace and profile. The embedded model recognizes selected Malay, Tamil, Hindi and Malayalam phrases and answers in English.
+
+Qualification uses synthetic accounts. The hosted launcher regression covers repeat startup, code replay, guest isolation, duplicate payment confirmation, guest exit and host reset. Chrome release checks cover all four reviews, 20 destinations, archive pagination, refresh and logout. Android permissions, speech support and notification delivery require testing on target hardware.
+
+Local 1.2.0 checks passed 200 Flutter tests and 106 backend tests. Flutter analysis, Ruff and the Alembic check passed. Four isolated Chrome journeys opened their respective worksheets and signed out. Three separate sessions verified settlement, replay protection and reconnect. The signed build 4 installed over build 3 on an Android emulator.

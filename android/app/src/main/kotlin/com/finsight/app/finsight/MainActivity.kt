@@ -102,6 +102,12 @@ class MainActivity : FlutterFragmentActivity() {
                             else requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 704)
                         }
                     }
+                    "share" -> {
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, call.argument<String>("content"))
+                        startActivity(Intent.createChooser(send, "Share with"))
+                        result.success(true)
+                    }
                     "save" -> {
                         if (save != null) {
                             result.error("busy", "Finish saving first", null)

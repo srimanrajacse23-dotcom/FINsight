@@ -39,6 +39,8 @@ def start(
     existing = state(db, user.id)
     if existing is None:
         raise HTTPException(403, "Demo administrator required")
+    if existing and existing.get("guest"):
+        raise HTTPException(409, "Only the host can reset a simulation.")
     if options.reset:
         clear(db, user.id, request.headers.get("x-finsight-demo"))
     elif existing:
