@@ -2,6 +2,8 @@ import '../../shared/widgets/fin_feedback.dart';
 
 import 'dart:convert';
 
+import '../../app/android_tools.dart';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -63,7 +65,7 @@ class _ExportState extends ConsumerState<ExportButton> {
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Close'),
             ),
-            if (kIsWeb)
+            if (kIsWeb || androidTools)
               OutlinedButton(
                 onPressed: () {
                   try {
@@ -84,6 +86,17 @@ class _ExportState extends ConsumerState<ExportButton> {
                 try {
                   final name =
                       'FINsight-${report.dates.start}-${report.dates.end}.csv';
+                  if (androidTools) {
+                    if (await saveFile(
+                          name,
+                          'text/csv',
+                          '\ufeff${exportCsv(rows)}',
+                        ) &&
+                        ctx.mounted) {
+                      Navigator.pop(ctx);
+                    }
+                    return;
+                  }
                   final path = kIsWeb
                       ? name
                       : (await getSaveLocation(suggestedName: name))?.path;
@@ -129,7 +142,8 @@ class _ExportState extends ConsumerState<ExportButton> {
 
   @override
   Widget build(BuildContext context) {
-    if (!kIsWeb &&
+    if (!androidTools &&
+        !kIsWeb &&
         [
           TargetPlatform.android,
           TargetPlatform.iOS,

@@ -10,6 +10,7 @@ import 'package:local_auth/local_auth.dart';
 
 import 'download_stub.dart' if (dart.library.js_interop) 'download_web.dart';
 import 'guide.dart';
+import 'device_lock.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -115,7 +116,7 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
           .read(sessionProvider.notifier)
           .exportLedger(demo);
       if (mounted) {
-        downloadLedger(jsonEncode(content), demo);
+        await downloadLedger(jsonEncode(content), demo);
       }
     } catch (_) {
       if (mounted) {
@@ -325,6 +326,28 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                       onTap: () => Personalise.open(context, widget.profile),
                     ),
                   Guide(demo),
+                  if (DeviceLock.of(context) case final lock?)
+                    SwitchListTile(
+                      title: const Text('Require device unlock'),
+                      subtitle: const Text(
+                        'Use your Android screen lock or biometrics when returning to FINsight. Applies to this account on this device.',
+                      ),
+                      value: lock.enabled,
+                      onChanged: (value) async {
+                        final ok = await lock.configure(value);
+                        if (!mounted) return;
+                        setState(() {});
+                        if (!ok && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Could not change device lock. Check Android security settings.',
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                    ),
                   if (canDownload)
                     TextButton.icon(
                       onPressed: busy ? null : () => export(demo),

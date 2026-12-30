@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'private_cache.dart';
+import 'android_tools.dart';
+
 import 'package:flutter/material.dart';
 
 import '../finance/domain/profile.dart';
@@ -48,6 +51,75 @@ const malay = {
 };
 
 class Preferences extends ChangeNotifier {
+  Preferences([String? owner])
+    : cache = owner == null ? null : PrivateCache(owner, 'preferences') {
+    if (androidTools && cache != null) unawaited(restore());
+  }
+  final PrivateCache? cache;
+  bool disposed = false, modified = false;
+  Future<void> restore() async {
+    try {
+      final data = await cache!.read();
+      if (disposed || modified) return;
+      if (data != null) {
+        dark = data['dark'];
+        bahasa = data['bahasa'];
+        notifications = data['notifications'];
+        target = data['target'];
+        above = data['above'];
+        hit = data['hit'];
+        for (final p in ProfileType.values) {
+          if (data['visible'].contains(p.name)) visible.add(p);
+          final order = data['pins'][p.name];
+          if (order != null) pins[p] = List<int>.from(order);
+          final at = data['alarms'][p.name];
+          if (at != null) alarms[p] = DateTime.parse(at);
+        }
+        if (alarms.isNotEmpty) {
+          _ticker = Timer.periodic(
+            const Duration(seconds: 10),
+            (_) => tick(DateTime.now()),
+          );
+        }
+        tick(DateTime.now());
+      }
+      syncAlarms();
+      notifyListeners();
+    } on Exception {
+      return;
+    }
+  }
+
+  void syncAlarms() {
+    if (androidTools) {
+      deviceAction('schedule', {
+        'times': [
+          for (final p in ProfileType.values)
+            notifications ? (alarms[p]?.millisecondsSinceEpoch ?? 0) : 0,
+        ],
+      });
+    }
+  }
+
+  void persist() {
+    modified = true;
+    if (cache == null || !androidTools) return;
+    syncAlarms();
+    cache!.save({
+      'dark': dark,
+      'bahasa': bahasa,
+      'notifications': notifications,
+      'target': target,
+      'above': above,
+      'hit': hit,
+      'visible': [for (final p in visible) p.name],
+      'pins': {for (final p in pins.keys) p.name: pins[p]},
+      'alarms': {
+        for (final p in alarms.keys) p.name: alarms[p]!.toIso8601String(),
+      },
+    });
+  }
+
   bool dark = false, bahasa = false, notifications = false;
   final pins = <ProfileType, List<int>>{};
   final visible = <ProfileType>{};
@@ -61,6 +133,7 @@ class Preferences extends ChangeNotifier {
   List<int> order(ProfileType profile) => pins[profile] ?? const [0, 1, 2, 3];
   void change(VoidCallback apply) {
     apply();
+    persist();
     notifyListeners();
   }
 
@@ -99,7 +172,8 @@ class Preferences extends ChangeNotifier {
       fired.add(p);
     }
     if (alarms.isEmpty) _ticker?.cancel();
-    if (notifications) platform.sendNotice();
+    if (notifications && !androidTools) platform.sendNotice();
+    persist();
     notifyListeners();
   }
 
@@ -113,6 +187,7 @@ class Preferences extends ChangeNotifier {
     if (t == null || hit != null || quote == null || quote.stale) return;
     if (above ? quote.price >= t : quote.price <= t) {
       hit = quote.price;
+      persist();
       if (notifications) platform.sendNotice();
       notifyListeners();
     }
@@ -121,6 +196,12 @@ class Preferences extends ChangeNotifier {
   @override
   void dispose() {
     _ticker?.cancel();
+    disposed = true;
+    if (androidTools && cache != null) {
+      deviceAction('schedule', {
+        'times': List.filled(ProfileType.values.length, 0),
+      });
+    }
     super.dispose();
   }
 }

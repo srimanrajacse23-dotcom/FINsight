@@ -35,7 +35,7 @@ class _AppState extends ConsumerState<FinSightApp> {
     if (identity != owner) {
       owner = identity;
       prefs.dispose();
-      prefs = Preferences();
+      prefs = Preferences(identity as String?);
     }
     final demo =
         backendMode && ref.watch(sessionProvider).value?['simulation'] == true;
@@ -54,7 +54,11 @@ class _AppState extends ConsumerState<FinSightApp> {
           themeAnimationDuration: Duration.zero,
           builder: (context, child) => PrivacyCover(
             child: backendMode && phoneDemo
-                ? LiveDemo(child: child!)
+                ? LiveDemo(
+                    key: ValueKey(identity),
+                    simulation: demo,
+                    child: child!,
+                  )
                 : demo
                 ? Column(
                     children: [

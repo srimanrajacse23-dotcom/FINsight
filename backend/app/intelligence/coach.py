@@ -88,6 +88,15 @@ def answer(data, question):
     q = question.casefold()
     stats = data["summary"]
     top = next((c for c in data["categories"] if c["value"] > 0), None)
+    if "daily allowance" in q or "per day" in q or "daily spending" in q:
+        days = data["days_left"]
+        available = data["available"]
+        if available < 0:
+            return f"Recorded commitments exceed available funds by {money(-available)}. Review outstanding bills before adding spending."
+        return (
+            f"Daily allowance {money(available // days)} for {days} days including today. "
+            f"Divides {money(available)} after earmarks, recorded limits and commitments across the rest of this month. Future income excluded."
+        )
     if "afford" in q or "purchase" in q:
         raw = re.search(
             r"(?<![\d.,+-])(?:\d{1,3}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?(?![\d,]|\.\d)",

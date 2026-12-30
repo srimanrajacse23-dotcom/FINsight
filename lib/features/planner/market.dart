@@ -50,6 +50,10 @@ class _MarketState extends ConsumerState<GoldMarket> {
             Text(
               '24K holding estimate · ${workMoney(goldValue(price, holding.mg))}\nChange from cost · ${workMoney(goldValue(price, holding.mg) - holding.cost)}',
             ),
+            if (holding.mg > 0 && holding.cost > 0)
+              Text(
+                'Average cost per gram · ${workMoney(averageGoldCost(holding.cost, holding.mg))}',
+              ),
             const Divider(),
             const Text('Estimate metal value'),
             SegmentedButton<int>(
@@ -83,6 +87,17 @@ class _MarketState extends ConsumerState<GoldMarket> {
               Text(
                 'Estimate · ${workMoney(goldValue(price, weight!, karat: purity))}',
                 style: Theme.of(context).textTheme.titleMedium,
+              ),
+            if (weight != null)
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  for (final k in [24, 22, 18])
+                    Text(
+                      '${k}K · ${workMoney(goldValue(price, weight!, karat: k))}',
+                    ),
+                ],
               ),
             const Text(
               'Indicative spot value excludes premiums, duties and making charges. Saved holdings use your recorded price.',

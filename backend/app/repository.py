@@ -60,5 +60,10 @@ class Store:
         )
 
     def save(self, result):
+        from .models import users
+
+        self.db.execute(
+            users.update().where(users.c.id == self.uid).values(updated=now())
+        )
         self.db.commit()
         return result

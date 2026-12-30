@@ -52,6 +52,7 @@ class ApiClient {
   String? _access;
   Json? user;
   Json? _administrator;
+  String? get accountId => (_administrator ?? user)?['id'] as String?;
   bool get demoActive => user?['simulation'] == true;
   void _selectUser(Json identity, Json? demo) {
     _administrator = demo == null ? null : identity;

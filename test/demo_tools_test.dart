@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:finsight/auth/api_client.dart';
 import 'package:finsight/auth/session.dart';
@@ -14,6 +15,7 @@ void main() {
     testWidgets(
       'Demo permission, cancellation and scoped requests · admin $admin',
       (t) async {
+        FlutterSecureStorage.setMockInitialValues({});
         int starts = 0;
         bool active = false;
         final api = ApiClient(

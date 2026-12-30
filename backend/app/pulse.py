@@ -4,9 +4,9 @@ import os
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import func
+from sqlalchemy import func, select
 
-from .models import wallet
+from .models import users, wallet
 from .repository import Store
 
 router = APIRouter()
@@ -27,6 +27,11 @@ def pulse(s: Store = Depends()):
     row = s.db.execute(received).mappings().first()
     return dict(
         build=marker.read_text().strip() if marker.exists() else "",
+        revision=s.db.scalar(
+            select(users.c.updated).where(users.c.id == s.uid)
+        ).isoformat(),
+        androidBuild=3,
+        androidVersion="1.1.0",
         count=row.total if row else 0,
         profile=row.details["profile"] if row else None,
     )

@@ -293,7 +293,9 @@ def query(body: Question, s: Store = Depends()):
                 else "Posted expenses less refunds. Transfers excluded.",
                 follow_up="What about last month?" if not last and not labels else None,
             )
+    today = now().astimezone(zone).date()
     data = build(s)
+    data["days_left"] = (shift(today.replace(day=1), 1, 1) - today).days
     s.db.rollback()  # release read locks before local inference
     return respond(data, body.question, body.local_ai, body.previous)
 

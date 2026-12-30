@@ -1,5 +1,7 @@
 import '../../shared/widgets/dashboard_design.dart';
 
+import '../../finance/state/wallet.dart' show phoneDemo;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,7 +24,7 @@ class _CoachState extends ConsumerState<WorkCoach> {
   final incoming = TextEditingController(text: '0');
   final outgoing = TextEditingController(text: '0');
   final history = <(String, WorkAdvice)>[];
-  bool busy = false, local = false, failed = false;
+  bool busy = false, local = phoneDemo, failed = false;
   String? model;
   int latency = 0;
   bool remember = false;
@@ -202,9 +204,15 @@ class _CoachState extends ConsumerState<WorkCoach> {
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Use local Ollama'),
+                        title: const Text(
+                          phoneDemo
+                              ? 'FINsight topic matching'
+                              : 'Use local Ollama',
+                        ),
                         subtitle: const Text(
-                          'For unmatched questions only. Sends your wording with numbers masked and the prior topic to the server’s local model. Omit private details.',
+                          phoneDemo
+                              ? 'Match questions about cash flow, work and forecasts on the FINsight server.'
+                              : 'For unmatched questions only. Sends your wording with numbers masked and the prior topic to the server’s local model. Omit private details.',
                         ),
                         value: local,
                         onChanged: busy
@@ -214,7 +222,7 @@ class _CoachState extends ConsumerState<WorkCoach> {
                                 model = null;
                               }),
                       ),
-                      if (local)
+                      if (local && !phoneDemo)
                         ref
                             .watch(localModelsProvider)
                             .when(

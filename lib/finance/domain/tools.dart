@@ -126,6 +126,15 @@ typedef CalendarEntry = ({
 
 typedef GoldQuote = ({int price, DateTime asOf, bool stale});
 
+int averageGoldCost(int cost, int mg) {
+  if (cost < 0 || mg <= 0) throw ArgumentError('Invalid holding');
+  final gram =
+      (BigInt.from(cost) * BigInt.from(1000) + BigInt.from(mg ~/ 2)) ~/
+      BigInt.from(mg);
+  if (gram > BigInt.from(9007199254740991)) throw RangeError('Unsafe cost');
+  return gram.toInt();
+}
+
 int goldValue(int price, int mg, {int karat = 24}) {
   if (price <= 0 || mg < 0 || karat < 1 || karat > 24) {
     throw ArgumentError('Invalid gold input');

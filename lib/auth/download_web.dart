@@ -3,7 +3,7 @@ import 'dart:js_interop';
 import 'package:web/web.dart' as web;
 
 const canDownload = true;
-void downloadLedger(String content, bool demo) {
+Future<void> downloadLedger(String content, bool demo) async {
   final url = web.URL.createObjectURL(
     web.Blob(
       [content.toJS].toJS,

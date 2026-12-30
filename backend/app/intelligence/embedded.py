@@ -1,0 +1,60 @@
+"""Small nearest-example financial intent model. No network or user training data."""
+
+import os
+import re
+from functools import lru_cache
+
+EXAMPLES = {
+    "balance": "available funds|money left|net cash flow|remaining balance|cash position|liquidity|cash on hand|profit and loss",
+    "income": "income|money coming in|revenue|earnings|turnover|sales|how much did i make|salary|client payments",
+    "health": "health score|financial performance|financial risk|doing financially|financial condition",
+    "forecast": "next month|forecast|projected spending|prediction|future outlook|month end|expected costs",
+    "comparison": "last month|compared to before|change over time|previous period|month over month",
+    "spending": "expenses|money going out|spending|costs|outgoings|expenditure|what did i spend",
+}
+PERSONAL = {
+    "categories": "biggest expense|where did my money go|categories|largest purchases|top merchants",
+    "budget": "budget|spending cap|limits|overspending",
+    "bills": "upcoming bills|due dates|commitments|payments due|recurring charges",
+    "savings": "savings|save money|set aside|put away",
+    "patterns": "unusual activity|unusual charges|outliers|patterns|anomalies",
+    "affordability": "can i afford|affordability",
+}
+WORK = {
+    "operations": "stock|low inventory|receivables|unpaid invoices|late clients|unbilled hours|dues|supplier orders|overdue payments|projects|restock"
+}
+
+
+def enabled():
+    return os.getenv("FINSIGHT_COACH") == "embedded"
+
+
+def features(s):
+    return {
+        t[i : i + 3]
+        for w in re.findall("[a-z]+", s.lower())
+        if len(w) > 2
+        for t in [" " + w + " "]
+        for i in range(len(w))
+    }
+
+
+@lru_cache(maxsize=2)
+def examples(work):
+    corpus = EXAMPLES | (WORK if work else PERSONAL)
+    return [
+        (features(p), topic)
+        for topic, phrases in corpus.items()
+        for p in phrases.split("|")
+    ]
+
+
+def predict(question, work=False):
+    if re.search(r"\b(send|delete|transfer|buy|sell|approve|cancel)\b", question, re.I):
+        return "unknown"
+    words = features(question)
+    score, topic = max(
+        (len(words & x) / (len(words) * len(x)) ** 0.5 if words else 0, label)
+        for x, label in examples(work)
+    )
+    return topic if score >= 0.43 else "unknown"

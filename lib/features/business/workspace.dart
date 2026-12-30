@@ -412,7 +412,7 @@ class _Workspace extends ConsumerState<BusinessWorkspace> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text(
-                        'Clipboard unavailable. Check browser permissions.',
+                        'Clipboard unavailable. Check clipboard permissions.',
                       ),
                     ),
                   );

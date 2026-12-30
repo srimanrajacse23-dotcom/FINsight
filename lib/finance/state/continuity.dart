@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import '../../app/private_cache.dart';
+import '../../app/android_tools.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,7 +18,7 @@ final continuityProvider = Provider<Continuity?>((ref) {
   if (repo is! RemoteRepository) return null;
   final state = Continuity(repo);
   ref.onDispose(state.dispose);
-  unawaited(state.refresh());
+  unawaited(state.restore());
   return state;
 }, dependencies: [financeRepositoryProvider]);
 
@@ -28,10 +31,34 @@ class Continuity extends ChangeNotifier {
   final pending = <String, Json>{};
   final saved = <String, Json>{};
   Timer? retry;
-  void enqueue(String id, TransactionDraft draft) {
+  late final cache = PrivateCache(repo.profile.id, 'drafts');
+  bool persisted = false;
+  Future<void> restore() async {
+    if (androidTools) {
+      try {
+        final data = await cache.read();
+        if (closed) return;
+        if (data != null) pending.addAll(data.cast<String, Json>());
+        persisted = true;
+      } on Exception {
+        if (!closed) {
+          failed = true;
+          notifyListeners();
+        }
+      }
+    }
+    await refresh();
+  }
+
+  Future<bool> enqueue(String id, TransactionDraft draft) async {
     pending[id] = {'id': id, ...repo.encodeDraft(draft)};
-    notifyListeners();
-    unawaited(refresh());
+    final durable = await cache.save(pending);
+    persisted = durable;
+    if (!closed) {
+      notifyListeners();
+      unawaited(refresh());
+    }
+    return durable;
   }
 
   TransactionDraft? read(Json data) {
@@ -64,6 +91,7 @@ class Continuity extends ChangeNotifier {
       if (remove != null && !closed) {
         await repo.api.call('continuity/drafts/$remove', method: 'DELETE');
         pending.remove(remove);
+        if (!closed) await cache.save(pending.isEmpty ? null : pending);
       }
       for (final id in pending.keys.toList()) {
         if (closed) return;
@@ -73,6 +101,7 @@ class Continuity extends ChangeNotifier {
           body: pending[id],
         );
         pending.remove(id);
+        if (!closed) await cache.save(pending.isEmpty ? null : pending);
       }
       if (closed) return;
       final response = await repo.api.call('continuity');

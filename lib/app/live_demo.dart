@@ -19,7 +19,8 @@ import '../finance/state/work.dart';
 import 'reload_stub.dart' if (dart.library.js_interop) 'reload_web.dart';
 
 class LiveDemo extends ConsumerStatefulWidget {
-  const LiveDemo({super.key, required this.child});
+  const LiveDemo({super.key, this.simulation = false, required this.child});
+  final bool simulation;
   final Widget child;
   @override
   ConsumerState<LiveDemo> createState() => _LiveDemoState();
@@ -27,7 +28,10 @@ class LiveDemo extends ConsumerStatefulWidget {
 
 class _LiveDemoState extends ConsumerState<LiveDemo> {
   int? count;
+  String? revision;
   String? version;
+  String? newer;
+  static const installed = int.fromEnvironment('ANDROID_BUILD');
   bool update = false;
   String status = 'Connecting…';
   void refresh() {
@@ -58,12 +62,18 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
       count = pulse.count;
       version ??= pulse.build;
       final changed = previous != null && previous != count;
-      if (changed || status.startsWith('Offline')) refresh();
+      final edited = revision != null && revision != pulse.revision;
+      revision = pulse.revision;
+      if (edited || changed || status.startsWith('Offline')) refresh();
       setState(() {
+        newer = installed > 0 && pulse.androidBuild > installed
+            ? pulse.androidVersion
+            : null;
         update = kIsWeb && pulse.build.isNotEmpty && pulse.build != version;
-        if (changed) {
-          status = 'Payment received · ${pulse.profile}';
-        } else if (!status.startsWith('Payment')) {
+        if (changed && pulse.count > previous) {
+          status =
+              'Received ${pulse.count - previous} · Latest in ${pulse.profile}';
+        } else {
           status = 'Connected';
         }
       });
@@ -91,26 +101,38 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                   animationStyle: finModalMotion(nav.context),
                   builder: (ctx) => AlertDialog(
                     scrollable: true,
-                    title: const Text('Shared demo'),
+                    title: Text(
+                      widget.simulation ? 'Private simulation' : 'Shared demo',
+                    ),
                     content: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (newer != null)
+                          Text(
+                            'FINsight $newer is available. Get the signed APK from your demo organiser and install it over your current version.',
+                          ),
                         if (update)
                           const Text(
                             'Save any edits before reloading the new version.',
                           ),
-                        const Text(
-                          'Scan to open FINsight in a browser. Sign in separately. Only fictional money moves.',
-                        ),
-                        SizedBox.square(
-                          dimension: 185,
-                          child: QrImageView(
-                            data: joinUrl,
-                            size: 185,
-                            backgroundColor: Colors.white,
+                        if (widget.simulation)
+                          const Text(
+                            'Simulated records are separate. Clear the simulation in Account settings to return to your original account.',
+                          )
+                        else ...[
+                          const Text(
+                            'Scan to open FINsight in a browser. Sign in separately. Only fictional money moves.',
                           ),
-                        ),
-                        SelectableText(joinUrl),
+                          SizedBox.square(
+                            dimension: 185,
+                            child: QrImageView(
+                              data: joinUrl,
+                              size: 185,
+                              backgroundColor: Colors.white,
+                            ),
+                          ),
+                          SelectableText(joinUrl),
+                        ],
                       ],
                     ),
                     actions: [
@@ -133,8 +155,12 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                 child: Semantics(
                   liveRegion: true,
                   child: Text(
-                    update
+                    newer != null
+                        ? 'Update available · $newer'
+                        : update
                         ? 'Demo · Update available · Tap to reload'
+                        : widget.simulation
+                        ? 'Isolated simulation · $status'
                         : 'Demo · $status  ▦',
                     style: const TextStyle(
                       color: Colors.white,

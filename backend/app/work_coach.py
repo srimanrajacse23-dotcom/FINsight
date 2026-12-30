@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field, StrictBool
 
 from . import business, insights, studio, work
+from .intelligence import embedded
 from .intelligence.analytics import money
 from .intelligence.local import LocalCoach
 from .planner import records
@@ -69,6 +70,8 @@ def approved():
 
 @router.get("/models/local")
 def local_models(s: Store = Depends()):
+    if embedded.enabled():
+        return dict(models=[], online=False)
     try:
         with httpx.Client(trust_env=False, timeout=2) as client:
             res = client.get("http://127.0.0.1:11434/api/tags")
@@ -138,10 +141,16 @@ def indicators(s, p, today):
             )
 
         a, b = late("invoice"), late("payable")
+        from datetime import timedelta
+
+        end = (today + timedelta(days=14)).isoformat()
+        window = [d for d in docs if day <= d["due"] <= end and d["remaining"] > 0]
+        incoming = sum(d["remaining"] for d in window if d["kind"] == "invoice")
+        outgoing = sum(d["remaining"] for d in window if d["kind"] == "payable")
         return (
             a + b > 0,
             bool(list(docs)),
-            f"Overdue receivables {money(a)} · overdue payables {money(b)}. Review outstanding documents in Books.",
+            f"Overdue receivables {money(a)} · overdue payables {money(b)}. Due today through {end}: invoices {money(incoming)}, payables {money(outgoing)}, net if settled {money(incoming - outgoing)}. Review outstanding documents in Books.",
         )
     book = studio.project(rows)
     items = list(book["items"].values())
@@ -154,10 +163,24 @@ def indicators(s, p, today):
             for t in book["times"].values()
             if t["billable"] and not t["billed"]
         )
+        running = sum(i["minutes"] for i in items)
+        realised = sum(i["paid"] - i["expenses"] for i in items)
+        rate = money(realised * 60 // running) if running else "No time logged"
+        over = sum(i["minutes"] > i["hours"] * 60 for i in items if i.get("hours"))
         return (
-            late > 0,
+            late > 0 or over > 0,
             bool(items),
-            f"Overdue invoices {money(late)} · {minutes} unbilled minutes. Check project limits before billing.",
+            f"Overdue invoices {money(late)} · {minutes} unbilled minutes. Net receipts per logged hour across projects: {rate}. Projects over hours: {over}.",
+        )
+    replenish = 0
+    for item in items:
+        if item.get("day", "9999") < day:
+            continue
+        inbound_item = sum(
+            o["remaining"] for o in book["orders"].values() if o["parent"] == item["id"]
+        )
+        replenish += max(
+            0, item.get("minimum", 0) - item["units"] - item["stored"] - inbound_item
         )
     low = sum(i["units"] <= i.get("minimum", 0) for i in items)
     expired = sum(
@@ -167,7 +190,7 @@ def indicators(s, p, today):
     return (
         low + expired > 0,
         bool(items),
-        f"{low} products at or below shelf minimum · {expired} expired with stock · {inbound} units on order. Check storage before reordering.",
+        f"{low} products at or below shelf minimum · {expired} expired with stock · {inbound} units on order. Shortfall against minimums after storage and orders: {replenish} units, excluding expired products.",
     )
 
 
@@ -193,6 +216,8 @@ def route(q):
     ]:
         if re.search(r"\b(?:" + pattern + ")", text):
             return topic, "Calculated"
+    if q.local and embedded.enabled():
+        return embedded.predict(text, work=True), "FINsight intent model"
     if q.local and re.search(
         r"\b(money|cash|financial|finances|funds|business|store|shop|freelance|payments?|profit|loss|margin|budget|fiscal|turnover|rupees|billing|expenditure|liquidity|performance|trading|paid|dues)\b",
         text,

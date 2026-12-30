@@ -26,7 +26,11 @@ class DraftShelf extends ConsumerWidget {
           ),
           children: [
             if (state.pending.isNotEmpty)
-              const Text('Waiting to sync. Keep this session open.'),
+              Text(
+                state.persisted
+                    ? 'Saved on this device · Waiting to sync'
+                    : 'Waiting to sync. Keep this session open.',
+              ),
             for (final entry in rows.entries)
               ListTile(
                 title: Text(entry.value['description']),

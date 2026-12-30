@@ -4,10 +4,11 @@ from types import SimpleNamespace
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import text
 
 from .auth import current
 from .database import database
-from .demo_scope import clear, create, state
+from .demo_scope import clear, create, phone_sandbox, state
 from .repository import Store
 from .schemas import Input
 from .simulation import populate
@@ -42,6 +43,23 @@ def start(
         clear(db, user.id, request.headers.get("x-finsight-demo"))
     elif existing:
         return existing
+    if phone_sandbox():
+        # Serialize capacity checks and expensive builds across workers.
+        if not db.scalar(text("select pg_try_advisory_xact_lock(62711483)")):
+            raise HTTPException(
+                409, "Another simulation is being built. Try again shortly."
+            )
+        if (
+            db.scalar(
+                text(
+                    "select count(*) from pg_namespace where nspname ~ '^fin_demo_[a-f0-9]{40}$'"
+                )
+            )
+            >= 12
+        ):
+            raise HTTPException(
+                409, "Demo capacity reached. Clear an unused simulation first."
+            )
     generation = create(db, user.id)
     populate(
         SeedStore(SimpleNamespace(id=generation), db),

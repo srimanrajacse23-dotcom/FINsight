@@ -104,3 +104,21 @@ Before a public release, verify on real devices and networks, complete accessibi
 ## Deployment qualification
 
 The closed pilot now has a clean build export, Linux startup validation, authenticated cross-profile load checks and a disposable two-worker outage rehearsal. Qualify the actual installation, signed clients, physical-device workflows and accessibility separately. Keep public registration closed until independent reviews and operational approvals are recorded.
+
+## Phases 17–25 · Android 1.1.0 delivery and open work
+
+This release is an incremental demo build. Production approval, external integrations and device acceptance remain open.
+
+| Phase | Included in this build | Work remaining |
+| --- | --- | --- |
+| 17 | Private hosted simulations, native print/CSV/JSON, system review reminders, supported Android dictation, hosted question matching | Shared simulation groups, native share targets and physical-device acceptance |
+| 18 | Optional Android device unlock, credential-save prompt for personal signups, signup length feedback and domain checks | Verified email ownership and recovery, second factor, login alerts, email change, profile photo, default profile and trusted devices |
+| 19 | Signed version 1.1.0, server build comparison for future update notices | Durable hosting, monitoring, backup restoration, automatic deployment and rollback, verified APK download/install workflow |
+| 20 | Account revision polling for Store commits, received-payment counts, encrypted draft queue and saved preferences | Event delivery, offline dashboards and posting, full conflict resolution and background payment push |
+| 21 | Daily spending allowance, gold cost basis and purity comparison | Additional quote provider, longer price history, background alerts, expanded investments, subscriptions and insurance comparisons |
+| 22 | Two-week invoice/payable outlook and Android printing | Roles, approvals, attendance, leave, expanded purchasing and tax reports |
+| 23 | Project receipts less expenses per logged hour, hours overruns and printable invoices | Contracts, retainers, foreign currency, pricing and pipeline tools |
+| 24 | Replenishment shortfall after stored and incoming stock, printable receipts | Bluetooth printer integration, loyalty, promotions, multi-store and cashier controls |
+| 25 | Embedded read-only financial topic matching, previous-topic follow-ups and new ledger-derived answers | Hosted generative inference, persistent conversation controls, feedback, multilingual evaluation and broader predictive modelling |
+
+Use synthetic data throughout. Signing an APK does not authorize handling real payments.

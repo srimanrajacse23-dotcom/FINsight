@@ -20,7 +20,7 @@ test -s "$FINSIGHT_KEYSTORE"
 export FINSIGHT_STORE_PASSWORD="$(cat "$keys/password")"
 export FINSIGHT_KEY_PASSWORD="$FINSIGHT_STORE_PASSWORD"
 flutter build apk --release --no-pub --build-name="$version" --build-number="$code" \
-  --dart-define=BACKEND=true --dart-define=CLOSED_BETA=false --dart-define=LIVE_DEMO=true \
+  --dart-define=ANDROID_BUILD="$code" --dart-define=BACKEND=true --dart-define=CLOSED_BETA=false --dart-define=LIVE_DEMO=true \
   --dart-define=API_URL=https://finsight-three-phones.onrender.com
 apk=build/app/outputs/flutter-apk/app-release.apk
 "${ANDROID_HOME:?}/build-tools/${BUILD_TOOLS:-36.0.0}/apksigner" verify --verbose --print-certs "$apk"

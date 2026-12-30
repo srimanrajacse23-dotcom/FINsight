@@ -1,4 +1,6 @@
 import '../app/routes.dart';
+import '../app/android_tools.dart';
+import 'device_lock.dart';
 import '../finance/state/wallet.dart';
 import "../finance/state/planner.dart";
 import "../finance/data/planner_repository.dart";
@@ -52,7 +54,12 @@ class AuthGate extends ConsumerWidget {
           ),
           transactionCommandsProvider.overrideWith(TransactionCommands.new),
         ],
-        child: const FinSightApp(),
+        child: androidTools && phoneDemo
+            ? DeviceLock(
+                owner: ref.read(apiProvider).accountId!,
+                child: const FinSightApp(),
+              )
+            : const FinSightApp(),
       );
     }
     return MaterialApp(
@@ -118,6 +125,11 @@ class _SignInState extends ConsumerState<_SignIn> {
       setState(() => error = 'Passwords do not match.');
       return;
     }
+    if (register &&
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.text.trim())) {
+      setState(() => error = 'Enter an email address with a valid domain.');
+      return;
+    }
     if (!email.text.contains('@') ||
         password.text.length < 12 ||
         password.text.length > 128 ||
@@ -135,9 +147,11 @@ class _SignInState extends ConsumerState<_SignIn> {
       await ref
           .read(sessionProvider.notifier)
           .login(email.text, password.text, register ? name.text : null);
-      // Finalize the browser's dormant autofill fields before the dashboard
-      // takes over. Disposable demo credentials should never be saved.
-      TextInput.finishAutofillContext(shouldSave: !phoneDemo);
+      TextInput.finishAutofillContext(
+        shouldSave:
+            !phoneDemo ||
+            !email.text.trim().toLowerCase().endsWith('@example.com'),
+      );
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -226,6 +240,37 @@ class _SignInState extends ConsumerState<_SignIn> {
                       : TextInputAction.done,
                   onSubmitted: register ? null : (_) => submit(),
                 ),
+                if (register)
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: password,
+                    builder: (context, v, _) {
+                      final length = v.text.length;
+                      if (length == 0) return const SizedBox.shrink();
+                      final label = length > 128
+                          ? 'Maximum 128 characters'
+                          : length < 12
+                          ? 'Add ${12 - length} more characters'
+                          : length < 16
+                          ? 'Minimum length met · Try a longer phrase'
+                          : 'Long passphrase · Use a unique password';
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            LinearProgressIndicator(
+                              value: (length / 16).clamp(0.0, 1.0),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              label,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 if (register)
                   TextField(
                     controller: confirm,

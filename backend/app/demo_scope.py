@@ -13,7 +13,17 @@ from .database import database
 from .models import metadata
 
 
+def phone_sandbox():
+    return (
+        os.getenv("FINSIGHT_DEPLOYMENT") == "hosted"
+        and os.getenv("FINSIGHT_PHONES") == "1"
+        and os.getenv("FINSIGHT_PHONE_SANDBOX") == "1"
+    )
+
+
 def allowed(uid):
+    if phone_sandbox():
+        return bool(uid)
     return os.getenv("FINSIGHT_DEPLOYMENT", "local") in (
         "local",
         "showcase",

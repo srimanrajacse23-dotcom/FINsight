@@ -173,10 +173,10 @@ class Personalise extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const Text(
-                  'Reminders run while this session is open. System banners depend on browser support. No amounts appear in banners.',
+                  'Allow notifications for review reminders. Android may delay delivery to save power. No amounts appear in banners.',
                 ),
                 SwitchListTile(
-                  title: const Text('Browser notifications'),
+                  title: const Text('System notifications'),
                   value: prefs.notifications,
                   onChanged: (v) async {
                     final enabled = v && await enableNotices();

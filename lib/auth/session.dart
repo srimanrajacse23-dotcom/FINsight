@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'api_client.dart';
+import '../app/private_cache.dart';
 
 const backendMode = bool.fromEnvironment('BACKEND');
 final apiProvider = Provider<ApiClient>((ref) {
@@ -41,7 +42,9 @@ class Session extends AsyncNotifier<Json?> {
 
   Future<void> switchDemo(bool enable, [Json? options]) async {
     final api = ref.read(apiProvider);
+    final previous = api.demoActive ? (api.user?['id'] as String?) : null;
     await api.switchDemo(enable, options);
+    if (previous != api.user?['id']) await PrivateCache.purge(previous);
     if (ref.mounted) {
       _notice = enable
           ? "${options?['months'] ?? 6} months of simulated activity are ready."
@@ -112,7 +115,10 @@ class Session extends AsyncNotifier<Json?> {
   }
 
   Future<void> erase(String password) async {
+    final owner = ref.read(apiProvider).user?['id'] as String?;
     await ref.read(apiProvider).erase(password);
+    await PrivateCache.purge(owner);
+    if (owner != null) await PrivateCache(owner, 'device').save(null);
     if (ref.mounted) state = const AsyncData(null);
   }
 

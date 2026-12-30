@@ -99,7 +99,7 @@ class _ScanState extends State<PaymentScanner> {
                         error.errorCode ==
                                 MobileScannerErrorCode.permissionDenied
                             ? 'Allow camera access in settings, then reopen Scan. You can also type the code manually.'
-                            : 'Camera unavailable. Use HTTPS or localhost and check camera permissions, or type the code manually.',
+                            : 'Camera unavailable. Check camera permissions, or type the code manually.',
                       ),
                     ),
                   ),

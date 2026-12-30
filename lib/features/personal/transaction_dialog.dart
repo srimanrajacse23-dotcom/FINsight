@@ -505,12 +505,12 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
           TextButton(
             onPressed: busy
                 ? null
-                : () {
+                : () async {
                     if (!form.currentState!.validate()) return;
                     form.currentState!.save();
                     final state = ref.read(continuityProvider);
                     if (state == null) return;
-                    state.enqueue(
+                    final durable = await state.enqueue(
                       requestId,
                       TransactionDraft(
                         type: widget.type,
@@ -522,9 +522,10 @@ class _DialogState extends ConsumerState<_TransactionDialog> {
                         merchant: merchant,
                       ),
                     );
+                    if (!context.mounted) return;
                     Navigator.pop(
                       context,
-                      'Draft queued · Keep this session open until synced',
+                      durable ? 'Draft saved on this device · Sync pending' : 'Draft queued · Keep this session open until synced',
                     );
                   },
             child: const Text('Save draft'),

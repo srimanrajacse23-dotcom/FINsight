@@ -53,7 +53,8 @@ def configure():
         FINSIGHT_DEPLOYMENT="hosted",
         FINSIGHT_PHONES="1",
         FINSIGHT_DEMO_ADMINS="",
-        OLLAMA_MODEL="finsight-unavailable:demo",
+        FINSIGHT_PHONE_SANDBOX="1",
+        FINSIGHT_COACH="embedded",
     )
     return passwords
 

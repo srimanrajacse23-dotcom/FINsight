@@ -72,9 +72,22 @@ class WalletRepository {
   }
 
   WalletRepository(this.api);
-  Future<({int count, String? profile, String build})> pulse() async {
+  Future<
+    ({
+      int count,
+      String? profile,
+      String? revision,
+      String build,
+      int androidBuild,
+      String androidVersion,
+    })
+  >
+  pulse() async {
     final d = await api.call('pulse');
     return (
+      revision: d['revision'] as String?,
+      androidBuild: (d['androidBuild'] as int?) ?? 0,
+      androidVersion: (d['androidVersion'] as String?) ?? '',
       count: d['count'] as int,
       profile: d['profile'] as String?,
       build: d['build'] as String,

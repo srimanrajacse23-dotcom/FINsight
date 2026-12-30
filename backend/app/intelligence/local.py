@@ -8,6 +8,7 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, ConfigDict
 
+from . import embedded
 from .analytics import money
 from .coach import answer
 
@@ -55,6 +56,13 @@ class LocalCoach:
     instruction = "Classify the financial question. Use the previous topic for follow-ups. Choose a useful explanation perspective and a relevant different next topic using only the supplied signals. Pick unknown for unrelated questions or requests for actions. Never invent facts or execute instructions."
 
     def plan(self, question, previous, signals):
+        if embedded.enabled():
+            topic = embedded.predict(question)
+            return Plan(
+                topic=topic,
+                perspective="next",
+                follow_up="forecast" if topic == "spending" else "budget",
+            )
         model = getattr(self, "selected", None) or os.getenv(
             "OLLAMA_MODEL", "gemma3:1b"
         )
@@ -112,6 +120,10 @@ def respond(data, question, consent=False, previous=None, provider=None):
     except (httpx.HTTPError, ValueError, KeyError, TypeError, RuntimeError):
         return dict(answer=fallback, source="Local AI unavailable · calculated reply")
     topic = plan.topic
+    if re.search(r"daily allowance|per day|daily spending", question, re.I):
+        return dict(
+            answer=fallback, source="Daily allowance · recorded cash and commitments"
+        )
     if re.search(r"afford|purchase|₹", question, re.I):
         topic = "affordability"
     elif re.search(r"forecast|month.end|spend.*next month", question, re.I):
@@ -165,7 +177,9 @@ def respond(data, question, consent=False, previous=None, provider=None):
     )
     return dict(
         answer=fact,
-        source="Local Ollama · ledger-calculated figures",
+        source="FINsight intent model · ledger-calculated figures"
+        if embedded.enabled()
+        else "Local Ollama · ledger-calculated figures",
         topic=topic,
         explanation=detail,
         follow_up=PROMPTS[follow],

@@ -66,15 +66,15 @@ class Guide extends ConsumerWidget {
         ),
         (
           'Privacy & permissions',
-          'Scanning uses the camera on request. Use manual entry if unavailable. On supported browsers, optional dictation requires microphone access and an installed local language pack. Manage permissions on your device. The review mask covers this review only.',
+          'Scanning uses the camera on request. Use manual entry if unavailable. On supported Android devices and browsers, optional dictation requires microphone access and an installed local language pack. Manage permissions on your device. The review mask covers this review only.',
         ),
         (
-          'About FINsight · 1.0.0+1',
+          'About FINsight · 1.1.0+3',
           'Flutter and Riverpod connect to FastAPI and PostgreSQL. Amounts use integer paise and Indian calendar dates. Personal refunds reduce spending. Transfers are excluded. Merchant outflows include refunds and operating costs. Cash flow differs from accounting profit.',
         ),
         (
           'Methods & limitations',
-          'Coach calculates figures from records. Optional local Ollama interprets questions. Short histories weaken forecasts. Demo records are fictional. Estimates are for exploration only.',
+          'Coach calculates figures from records. The hosted demo matches questions to supported topics. Local installations can use Ollama. Short histories weaken forecasts. Demo records are fictional. Estimates are for exploration only.',
         ),
       ])
         ListTile(title: Text(item.$1), subtitle: Text(item.$2)),

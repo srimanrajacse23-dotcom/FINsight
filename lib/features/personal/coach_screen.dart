@@ -6,6 +6,8 @@ import 'reports.dart';
 import 'report_history.dart';
 import '../../finance/data/intelligence.dart';
 
+import '../../finance/state/wallet.dart' show phoneDemo;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -59,7 +61,7 @@ class _CoachState extends ConsumerState<CoachScreen> {
     super.dispose();
   }
 
-  bool local = false;
+  bool local = phoneDemo;
   String? previous, followUp;
   Evidence? evidence;
   bool busy = false;
@@ -165,9 +167,15 @@ class _CoachState extends ConsumerState<CoachScreen> {
                   ),
                 if (backendMode)
                   SwitchListTile(
-                    title: const Text('Local AI · Ollama'),
+                    title: const Text(
+                      phoneDemo
+                          ? 'FINsight topic matching'
+                          : 'Local AI · Ollama',
+                    ),
                     subtitle: const Text(
-                      'For this session, share your question with digits masked, the last topic and summary labels with Ollama on the server. Avoid personal details.',
+                      phoneDemo
+                          ? 'Interpret financial questions on the FINsight server using example phrases. Avoid personal details.'
+                          : 'For this session, share your question with digits masked, the last topic and summary labels with Ollama on the server. Avoid personal details.',
                     ),
                     value: local,
                     onChanged: busy
@@ -294,7 +302,9 @@ class _CoachState extends ConsumerState<CoachScreen> {
                         demo
                             ? 'Rule-based answers from the demo ledger.'
                             : local
-                            ? 'Ollama interprets questions. Your ledger supplies the figures.'
+                            ? phoneDemo
+                                  ? 'Questions are matched to topics. Figures come from your records.'
+                                  : 'Ollama interprets questions. Your ledger supplies the figures.'
                             : 'Rule-based answers from your ledger.',
                         style: AppTypography.caption.onSurface(context),
                       ),
@@ -309,6 +319,7 @@ class _CoachState extends ConsumerState<CoachScreen> {
                             'Spending forecast',
                             if (backendMode) ...[
                               'How much can I safely save?',
+                              'What is my daily allowance?',
                               'Which category is increasing?',
                               'What changed last month?',
                               'How can I improve my health score?',

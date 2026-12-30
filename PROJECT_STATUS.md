@@ -382,3 +382,9 @@ The hosted demo was launched on Render. The universal APK 1.0.0 (1) uses that pu
 ## Android self-registration
 
 Version 1.0.1 enables Android signup and automatic sign-in on the phone demo. Cloud rehearsal covers new and duplicate accounts, fresh empty history, native refresh, browser rejection and existing demo identities. The service still stores fictional finances only. No mailbox verification or email recovery service is configured.
+
+## Android 1.1.0 · four-profile demo improvements
+
+The hosted-mode rehearsal generates six months in a private schema, checks all four activity counts and Coach responses, compares revisions after a write, resets the simulation, rejects stale requests and restores a fresh account. The three seeded accounts remain distinct. The cloud launcher opts in explicitly. Other hosted deployments retain closed simulation access. No schema migration is required.
+
+Local Chrome qualification checked all four reviews and 20 destinations, two archive pages, refresh and logout. The synthetic run does not prove mobile hardware compatibility or guarantee every workflow. Android permissions, system printing, device unlock, local speech, alarm delivery and concurrent real handsets still require acceptance. See DEVELOPMENT_ROADMAP.md for the outstanding items in phases 17–25.
