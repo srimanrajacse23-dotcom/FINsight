@@ -1,0 +1,32 @@
+databases:
+  - name: finsight-demo-db
+    databaseName: fsphones_cloud
+    plan: free
+    region: singapore
+    ipAllowList: []
+services:
+  - type: web
+    name: finsight-three-phones
+    runtime: docker
+    branch: feature/payment-ecosystem
+    dockerfilePath: ./deploy/phones.Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: free
+    healthCheckPath: /ready
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: finsight-demo-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: POLICY_SECRET
+        generateValue: true
+      - key: PERSONAL_DEMO_PASSWORD
+        generateValue: true
+      - key: MERCHANT_DEMO_PASSWORD
+        generateValue: true
+      - key: BUSINESS_DEMO_PASSWORD
+        generateValue: true

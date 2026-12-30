@@ -235,3 +235,9 @@ Enabling budget renewal copies the most recent active budget and category limits
 ### Deployment candidate
 
 Use the [closed pilot packaging and rehearsal guide](deploy/README.md#package-and-rehearse-a-closed-pilot) to build a commit-specific archive, verify its checksum and simulate a database outage in an isolated cluster. The deployment target is the connected web app with synthetic accounts and public registration closed.
+
+### Three phones on different networks
+
+The Render Blueprint in `render.yaml` targets the feature/payment-ecosystem branch. Use a fresh dedicated database and only synthetic records. The web service builds Flutter and serves it alongside the API on the provider's HTTPS origin. Check /ready before sharing the URL. Sign in as personal@example.com, merchant@example.com and business@example.com with the corresponding generated PERSONAL_DEMO_PASSWORD, MERCHANT_DEMO_PASSWORD and BUSINESS_DEMO_PASSWORD values from the private service environment. These initialize accounts only once. Changing an environment variable later does not reset a password. Keep the database and generated keys across restarts. The local Wi-Fi login sheet is separate.
+
+Active phones check incoming payments roughly every three seconds. This short-lived demonstration has no durable erasure journal, external Ollama service or production backup guarantee. Review the free database expiry date before scheduling the demo. For a local bootstrap check, build with tool/phones.sh publish and run tool/test_cloud_demo.sh in the activated backend environment with PostgreSQL tools installed.

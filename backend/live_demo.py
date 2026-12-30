@@ -21,7 +21,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 
-def seed(engine):
+def seed(engine, passwords=None):
     from app.auth import hasher, new_id
     from app.demo import SeedStore
     from app.demo_scope import create
@@ -44,7 +44,9 @@ def seed(engine):
             store = SeedStore(SimpleNamespace(id=uid), db)
             populate(store, trend=trend)
             email = role + "@example.com"
-            password = secrets.token_urlsafe(12)
+            password = (
+                passwords[role] if passwords is not None else secrets.token_urlsafe(12)
+            )
             db.execute(
                 users.update()
                 .where(users.c.id == uid)

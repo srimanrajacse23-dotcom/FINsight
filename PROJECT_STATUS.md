@@ -370,3 +370,7 @@ Added a deployment archive builder, systemd configuration preflight, isolated tw
 Local results include 189 Flutter tests, 16 closed-beta tests, 16 Chrome tests, 89 backend tests and five operator-tool tests. All four isolated Chrome journeys passed. Three concurrent browser sessions reconciled simulated payments and Merchant reconnected. The quote feed reported stale during this run. The release test reconciled all four reviews, opened 20 destinations and verified session rotation and logout. The 80-request HTTPS sample had p95 37.4 ms and 48 authenticated reads had p95 57 ms. A disposable hosted-mode database outage returned 503 and recovered. These samples do not measure public capacity.
 
 Physical phones, iOS toolchain, hosted CI, release identities, real staging infrastructure and independent security, accessibility and privacy reviews remain external release gates. Session-only reminders and drafts pending sync, partial translation and biometric cover limitations from Phase 16 remain. No public launch or real-money processing.
+
+## Cloud phone demo preparation
+
+Added an isolated Render Blueprint, container definition and persistent synthetic bootstrap for three accounts. Local PostgreSQL rehearsal rejected an unrelated database, seeded three owners and verified access and polling after repeated startup. The Docker build and actual hosted rollout still require verification. Local Wi-Fi data stays on the Mac.
