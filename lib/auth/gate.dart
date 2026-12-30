@@ -21,6 +21,7 @@ import '../shared/widgets/fin_motion.dart';
 import '../shared/widgets/dashboard_design.dart';
 import '../shared/widgets/finsight_section_card.dart';
 import 'session.dart';
+import 'recovery.dart';
 
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
@@ -302,6 +303,17 @@ class _SignInState extends ConsumerState<_SignIn> {
                   onPressed: busy ? null : submit,
                   child: Text(register ? 'Sign up' : 'Log in'),
                 ),
+                if (phoneDemo && androidTools && !register)
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => showDialog<void>(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (_) => RecoveryDialog(email: email.text),
+                          ),
+                    child: const Text('Use a recovery code'),
+                  ),
                 if (const bool.fromEnvironment('CLOSED_BETA'))
                   const Text(
                     'Private beta · Sign up in the Android app or use a demo account.',

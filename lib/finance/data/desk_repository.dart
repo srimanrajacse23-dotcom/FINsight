@@ -34,12 +34,14 @@ class DeskRepository {
     String action, {
     String? key,
     List<Object>? values,
+    Json? link,
   }) async {
     check();
     await api.call(
       path,
       method: 'POST',
       body: {
+        ...?link,
         'version': version,
         'kind': kind,
         'action': action,

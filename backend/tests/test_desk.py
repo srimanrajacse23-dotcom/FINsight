@@ -99,3 +99,64 @@ def test_embedded_multilingual_topics():
 )
 def test_remaining_worksheet_math(kind, values, metric, expected):
     assert calculate(kind, values)[metric] == expected
+
+
+def test_linked_workflows():
+    a = client()
+    uid = login(a, register(a))["user"]["id"]
+    with Session(engine) as db:
+        worksheets(Store(SimpleNamespace(id=uid), db), date.today())
+
+    def apply(profile, kind, action="link", **details):
+        path = "desk/" + profile
+        data = ok(a.get(path))
+        row = next(r for r in data["rows"] if r["kind"] == kind)
+        body = dict(
+            action=action, key=row["id"], kind=kind, version=data["version"], **details
+        )
+        ok(a.post(path, json=body))
+        assert a.post(path, json=body).status_code == 409
+        if action == "link":
+            body["version"] += 1
+            assert a.post(path, json=body).status_code == 409
+
+    due = str(date.today())
+    apply("personal", "Subscriptions")
+    assert len(ok(a.get("snapshot"))["bills"]) == 1
+    apply("business", "Purchase approvals", "approve")
+    for k in ("Attendance", "Purchase approvals", "Tax worksheet"):
+        apply("business", k, due=due)
+    assert (
+        sum(i["kind"] == "payable" for i in ok(a.get("planner/business"))["items"]) == 3
+    )
+    for k in ("Pricing", "Pipeline", "Retainers", "Contracts"):
+        apply("freelancer", k, due=due, hours=20)
+    apply("freelancer", "Foreign receipts")
+    ok(
+        a.post(
+            "planner/merchant",
+            json=dict(id="tea", kind="product", name="Tea", units=8, cost=10000),
+        )
+    )
+    apply("merchant", "Promotions", product="tea", quantity=3)
+    assert ok(a.get("desk/merchant"))["products"][0]["units"] == 5
+
+
+@pytest.mark.parametrize(
+    "phrase,topic,expected",
+    [
+        ("baki", "balance", "Bulan"),
+        ("செலவு", "spending", "இந்த"),
+        ("आय", "income", "इस"),
+        ("ചെലവ്", "spending", "ഈ"),
+    ],
+)
+def test_localised_flows(phrase, topic, expected):
+    from app.intelligence.analytics import money
+    from app.intelligence.embedded import monthly_reply
+
+    response = monthly_reply(
+        phrase, topic, dict(income=10001, expenses=12000, net=-1999)
+    )
+    assert response.startswith(expected)
+    assert money(-1999) in response

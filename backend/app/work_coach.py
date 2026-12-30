@@ -272,7 +272,7 @@ def coach(profile: work.Profile, q: Question, s: Store = Depends()):
         unknown="I can explain net cash flow, spending, income, health, operations and forecasts. I cannot change records.",
     )
     topic, source = route(q)
-    reply = answers[topic]
+    reply = embedded.monthly_reply(q.question, topic, current) or answers[topic]
     if source == "Follow-up" and topic != "unknown":
         reply += (
             f" Evidence for {current['month']} · incoming {money(current['income'])} less outgoing {money(current['expenses'])} gives {money(current['net'])}. "

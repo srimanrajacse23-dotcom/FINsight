@@ -44,6 +44,8 @@ class PrivateCache {
       'identity',
       for (final profile in ['personal', 'business', 'merchant', 'freelancer'])
         'coach.$profile',
+      for (final profile in ['personal', 'business', 'merchant', 'freelancer'])
+        'overview.$profile',
       'drafts',
       'desk.personal',
       'desk.business',

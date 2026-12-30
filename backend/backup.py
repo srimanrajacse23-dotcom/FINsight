@@ -101,6 +101,12 @@ def restore(archive):
                     from app.models import sessions
 
                     db.execute(sessions.delete())
+                    # A restored copy must never reactivate consumed codes or invitations.
+                    for table in ("phone_demo.recovery", "phone_demo.invites"):
+                        if db.exec_driver_sql(
+                            "SELECT to_regclass(%s)", (table,)
+                        ).scalar():
+                            db.exec_driver_sql("DELETE FROM " + table)
             finally:
                 engine.dispose()
         except BaseException:

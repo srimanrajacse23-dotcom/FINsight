@@ -207,7 +207,11 @@ def validate(labels, values):
 class Edit(Input):
     version: int = Field(ge=0, strict=True)
     kind: Name
-    action: Literal["add", "remove", "approve", "decline"]
+    action: Literal["add", "remove", "approve", "decline", "link"]
+    due: date | None = None
+    hours: int | None = Field(default=None, strict=True, gt=0, le=1000000)
+    product: Key | None = None
+    quantity: int | None = Field(default=None, strict=True, gt=0, le=1000000)
     key: Key | None = None
     values: list[str | int] = Field(default_factory=list, max_length=8)
 
@@ -220,6 +224,7 @@ def records(s, p):
 def get(profile: Profile, s: Store = Depends()):
     return dict(
         **records(s, profile),
+        products=destinations(profile, s),
         forms={
             k: [
                 dict(label=field, type=field_type(field, i))
@@ -270,7 +275,12 @@ def edit(profile: Profile, b: Edit, s: Store = Depends()):
     else:
         row = next((r for r in rows if r["id"] == b.key and r["kind"] == b.kind), None)
         require(row, "Record no longer available")
-        if b.action == "remove":
+        if b.action == "link":
+            require(
+                row["status"] in ("Approved", "Saved"), "Already linked or not approved"
+            )
+            rows[rows.index(row)] = convert(s, profile, row, b)
+        elif b.action == "remove":
             rows.remove(row)
         else:
             require(row["status"] == "Pending", "Already reviewed")
@@ -281,4 +291,143 @@ def edit(profile: Profile, b: Edit, s: Store = Depends()):
             )
     return change(
         s, preferences_key(profile, s), desk=dict(version=b.version + 1, rows=rows)
+    )
+
+
+class LinkedStore(Store):
+    """Defer commit until both the destination and the source link are recorded."""
+
+    def save(self, result):
+        return result
+
+
+def destinations(profile, s):
+    if profile != "merchant":
+        return []
+    from .planner import records as plans
+    from .studio import project
+
+    return [
+        dict(id=k, name=v["name"], units=v["units"])
+        for k, v in project(plans(s, profile))["items"].items()
+        if v.get("units", 0) > 0
+    ]
+
+
+def convert(s, profile, row, b):
+    from datetime import datetime, time
+    from types import SimpleNamespace
+
+    from fastapi import HTTPException
+    from pydantic import ValidationError
+
+    from . import api, planner, schemas, work
+    from .ledger import zone
+
+    linked = LinkedStore(SimpleNamespace(id=s.uid), s.db)
+    rid = new_id()
+    k = row["kind"]
+    v = row["values"]
+    m = calculate(k, v)
+    today = now().astimezone(zone).date()
+    name = v[0]
+    try:
+        if k == "Subscriptions":
+            due = datetime.combine(date.fromisoformat(v[2]), time.min, zone)
+            rid = api.bill(
+                schemas.Bill(
+                    name=name,
+                    amount=v[1],
+                    due=due,
+                    frequency="monthly",
+                    category="Subscriptions",
+                ),
+                linked,
+            )["id"]
+        elif k in ("Attendance", "Tax worksheet", "Purchase approvals"):
+            if k == "Purchase approvals":
+                require(row["status"] == "Approved", "Approve the purchase first")
+            if k == "Attendance":
+                name = f"Pay {v[1]} · {name}"[:100]
+            if k == "Tax worksheet":
+                name = f"Tax · {name}"[:100]
+            amount = m[
+                {
+                    "Attendance": "Gross pay",
+                    "Tax worksheet": "Tax less credit",
+                    "Purchase approvals": "Order total",
+                }[k]
+            ]
+            require(b.due, "Choose a due date")
+            planner.record(
+                profile,
+                planner.Invoice(
+                    id=rid, kind="payable", name=name, amount=amount, due=b.due
+                ),
+                linked,
+            )
+        elif k in ("Pricing", "Contracts", "Retainers", "Pipeline"):
+            amount = {
+                "Pricing": m.get("Minimum quote"),
+                "Contracts": m.get("Balance due"),
+                "Pipeline": m.get("Proposed"),
+                "Retainers": m.get("Estimated bill"),
+            }[k]
+            require(b.due and b.hours, "Enter hours and a project deadline")
+            planner.record(
+                profile,
+                planner.Project(
+                    id=rid,
+                    kind="project",
+                    name=name,
+                    amount=amount,
+                    hours=b.hours,
+                    due=b.due,
+                ),
+                linked,
+            )
+        elif k == "Foreign receipts":
+            work.post(
+                profile,
+                work.Entry(
+                    id=rid,
+                    kind="receipt",
+                    label=name,
+                    amount=m["Net after fees"],
+                    day=today,
+                ),
+                linked,
+            )
+        elif k == "Promotions":
+            require(
+                b.product and b.quantity and b.quantity <= v[4],
+                "Choose stock and a quantity within the promotion",
+            )
+            planner.record(
+                profile,
+                planner.Movement(
+                    id=rid,
+                    kind="sale",
+                    parent=b.product,
+                    units=b.quantity,
+                    price=m["Sale price"],
+                ),
+                linked,
+            )
+        else:
+            require(False, "No linked action for this worksheet")
+    except ValidationError as exc:
+        raise HTTPException(
+            409, "Check amount, date, name and quantity limits."
+        ) from exc
+    return dict(
+        row,
+        status="Linked",
+        linked=rid,
+        linkedAt=now().isoformat(),
+        linkDetails=b.model_dump(
+            mode="json",
+            include={"due", "hours", "product", "quantity"},
+            exclude_none=True,
+        ),
     )

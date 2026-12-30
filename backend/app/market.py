@@ -8,8 +8,11 @@ from time import monotonic
 
 import httpx
 from fastapi import APIRouter, Depends
+from sqlalchemy import text
 
 from .auth import current
+from .database import database
+from .demo_scope import room_enabled
 
 router = APIRouter()
 _lock = Lock()
@@ -73,5 +76,15 @@ def quote():
 
 
 @router.get("/market/gold")
-def gold(user=Depends(current)):
-    return quote()
+def gold(user=Depends(current), db=Depends(database)):
+    result = quote()
+    if room_enabled() and result["status"] == "recent":
+        stamp = result["asOf"]
+        db.execute(
+            text("""INSERT INTO phone_demo.gold_daily(day,as_of,price) VALUES(:day,:stamp,:price)
+        ON CONFLICT(day) DO UPDATE SET as_of=excluded.as_of,price=excluded.price
+        WHERE phone_demo.gold_daily.as_of < excluded.as_of"""),
+            dict(day=stamp.astimezone(UTC).date(), stamp=stamp, price=result["price"]),
+        )
+        db.commit()
+    return result

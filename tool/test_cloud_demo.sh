@@ -5,7 +5,8 @@ umask 077
 tmp=$(mktemp -d /tmp/fincloud.XXXXXXXX)
 trap 'if [[ -f "$tmp/db/postmaster.pid" ]]; then pg_ctl -D "$tmp/db" -m fast -w stop; fi; rm -rf "$tmp"' EXIT
 unset PGHOSTADDR PGSERVICE PGDATABASE PGUSER PGOPTIONS PGPASSWORD
-export PGHOST="$tmp" PGPORT=55482 ERASURE_DIR="$tmp" WEB_DIR="$PWD/../build/phone-current"
+mkdir -m 700 "$tmp/journal" "$tmp/archives"
+export PGHOST="$tmp" PGPORT=55482 ERASURE_DIR="$tmp/journal" WEB_DIR="$PWD/../build/phone-current"
 export DATABASE_URL="postgresql:///fsphones_cloud?host=$tmp&port=$PGPORT" RENDER_EXTERNAL_URL=https://demo.example.org
 initdb -D "$tmp/db" --auth-local=trust --auth-host=reject --encoding=UTF8 --locale=C >/dev/null
 pg_ctl -D "$tmp/db" -l "$tmp/db.log" -o "-h '' -k $tmp -p $PGPORT" -w start
@@ -108,6 +109,32 @@ with TestClient(app,base_url=os.environ["WEB_ORIGIN"]) as c:
     assert c.post("/api/v1/demo/clear",headers=isolated).status_code==200
     assert c.get("/api/v1/snapshot",headers=isolated).status_code==409
     assert not c.get("/api/v1/snapshot",headers=private).json()["transactions"]
+    other_token=c.post("/api/v1/auth/login",json=login,headers=native).json()["access"]
+    extra={**native,"Authorization":"Bearer "+other_token}
+    active=c.get("/api/v1/auth/sessions",headers=private).json()["items"]
+    key=next(i["key"] for i in active if not i["current"])
+    assert c.post("/api/v1/auth/sessions/end",headers=private,json=dict(key=key)).status_code==200
+    assert c.get("/api/v1/pulse",headers=extra).status_code==401
+    def make_code():
+        return c.post("/api/v1/auth/recovery-code",headers=private,json={"password":login["password"]}).json()["code"]
+    old,code=make_code(),make_code()
+    replacement=secrets.token_hex(21)
+    def recover(key):
+        return c.post("/api/v1/auth/recover",headers=native,json=dict(email=login["email"],code=key,new_password=replacement)).status_code
+    assert recover(old)==401 and recover(code)==200 and recover(code)==401
+    assert c.get("/api/v1/pulse",headers=private).status_code==401
+    assert c.post("/api/v1/auth/login",headers=native,json=dict(login,password=replacement)).status_code==200
+    print("Session revocation, recovery, rotation and replay checked")
+    signed=c.post("/api/v1/auth/login",json=dict(login,password=replacement),headers=native).json()
+    restored_headers={**native,"Authorization":"Bearer "+signed["access"]}
+    assert c.post("/api/v1/auth/recovery-code",headers=restored_headers,json={"password":replacement}).status_code==200
+    from app import market
+    from datetime import datetime,timezone
+    market.quote=lambda:dict(status="recent",price=800000,asOf=datetime.now(timezone.utc))
+    for _ in range(2):
+        assert c.get("/api/v1/market/gold",headers=restored_headers).status_code==200
+    observed=c.get("/api/v1/continuity/gold",headers=restored_headers).json()["prices"]
+    assert len(observed)==1 and observed[0]["price"]==800000
     owners=set()
     for role,password in passwords.items():
         auth=c.post("/api/v1/auth/login",json={"email":role+"@example.com","password":password}).json()
@@ -118,3 +145,16 @@ with TestClient(app,base_url=os.environ["WEB_ORIGIN"]) as c:
     assert len(owners)==3 and tokens["user"]["id"] not in owners
 print("Existing database refused, three accounts verified after repeat startup")
 PY
+archive=$(python backup.py backup fsphones_cloud "$tmp/archives")
+restored=$(python backup.py restore "$archive")
+[[ $restored =~ ^fs_restore_[0-9a-f]{32}$ ]]
+for table in users profiles phone_demo.gold_daily; do
+  expected=$(psql -XAt -d fsphones_cloud -c "SELECT count(*) FROM $table")
+  test "$expected" -gt 0
+  test "$(psql -XAt -d "$restored" -c "SELECT count(*) FROM $table")" = "$expected"
+done
+test "$(psql -XAt -d fsphones_cloud -c 'SELECT count(*) FROM phone_demo.recovery')" = 1
+for table in sessions phone_demo.recovery phone_demo.invites; do
+  test "$(psql -XAt -d "$restored" -c "SELECT count(*) FROM $table")" = 0
+done
+echo 'Restore verified with accounts and observed prices preserved, sessions and recovery codes invalidated'

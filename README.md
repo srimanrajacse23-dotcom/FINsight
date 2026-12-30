@@ -275,3 +275,16 @@ For three phones, sign in with separate accounts. On the first phone open Settin
 Each guest gets a distinct fictional account. Use simulated QR payments between members. Leaving disconnects the guest and retains their fictional history in the group until the host clears or resets it. A group allows three guest entries in total. Clearing or resetting disconnects everyone. Sign back in if prompted. These changes leave the original accounts separate.
 
 Open Settings in each profile to use planning worksheets. Saved rows belong to that workspace. Calculations and approval labels are for planning only. They do not issue pay, post sales, settle invoices or change stock. Rates are entered manually. The last saved worksheet view can be read on Android after a connection failure. Photos, default profile and saved Coach answers are device preferences. Sharing sends a copy outside FINsight.
+
+### Android 1.3.0 · build 5
+
+Install over build 4 with the same key. Build with `bash tool/android_demo.sh 1.3.0 5`. Run `bash tool/verify_android_update.sh ../FINsight-APK/FINsight-1.2.0.apk ../FINsight-APK/FINsight-1.3.0.apk` to compare package, signing identity and version against a trusted prior installer. The tool prints a checksum and never installs automatically.
+
+- Outside a simulation, open Account settings → One-time recovery code. Enter the current password and save the code privately outside the app. On the sign-in page, Use a recovery code requires the email, code and a new password. Changing the password or generating a replacement invalidates the prior code. Recovery signs out every session. There is no email-based reset. Keep the code private.
+- During an active online session outside a simulation the connection banner flags newer sign-ins. Review sessions in Account settings and sign out unfamiliar sessions individually. Login times do not identify physical hardware.
+- In each profile, open Money centre while connected to cache monthly totals on Android. A connection failure while signed in offers the most recent available read-only summary. Offline login, automatic payment posting and unattended transfers are unsupported.
+- Personal subscriptions can create monthly bills. Business attendance, approved orders and positive tax balances can create payables. Freelancer pricing, opportunities, contracts and retainers can create projects. A foreign receipt can record converted income using a manual rate. Merchant promotions can record a sale against selected stock. Expand a saved worksheet and confirm the destination and amount. Two phones cannot link the same row twice. Removing a worksheet leaves its linked entry intact. The 1.2.0 planning-only description above applies to the older build.
+- Gold history distinguishes saved valuations from observed market quotes. The cloud demo keeps the last recent quote seen per UTC day and shows up to 365 observations. No historical prices are invented.
+- In Saved replies, opt in to keeping up to 20 distinct answers per profile on the device. Clear saved history also stops automatic saving. With embedded topic matching, selected questions about monthly flows can receive figures in Malay, Hindi, Tamil or Malayalam.
+
+Only fictional records belong in the hosted demo. Linked actions affect simulated records. They never instruct an external bank, brokerage or tax agency.

@@ -78,6 +78,7 @@ class WalletRepository {
       String? profile,
       String? revision,
       String build,
+      String? lastLogin,
       int androidBuild,
       String androidVersion,
     })
@@ -86,6 +87,7 @@ class WalletRepository {
     final d = await api.call('pulse');
     return (
       revision: d['revision'] as String?,
+      lastLogin: d['lastLogin'] as String?,
       androidBuild: (d['androidBuild'] as int?) ?? 0,
       androidVersion: (d['androidVersion'] as String?) ?? '',
       count: d['count'] as int,

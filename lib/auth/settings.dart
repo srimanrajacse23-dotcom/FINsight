@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'session.dart';
+import 'recovery.dart';
 import '../app/android_tools.dart';
 import '../finance/state/wallet.dart' show phoneDemo;
 import '../app/privacy.dart';
@@ -77,7 +78,9 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
     try {
       await command();
       if (!mounted) return;
-      setState(() => sessions = ref.read(sessionProvider.notifier).devices());
+      setState(() {
+        sessions = ref.read(sessionProvider.notifier).devices();
+      });
     } catch (e) {
       notice = e is StateError
           ? e.message
@@ -531,6 +534,19 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                         label: const Text('Cover screen now'),
                       ),
                     ],
+                    if (phoneDemo && androidTools && !demo)
+                      ListTile(
+                        leading: const Icon(Icons.key_outlined),
+                        title: const Text('One-time recovery code'),
+                        subtitle: const Text(
+                          'Prepare for a forgotten password',
+                        ),
+                        onTap: () => showDialog<void>(
+                          context: context,
+                          barrierDismissible: false,
+                          builder: (_) => const RecoveryDialog(),
+                        ),
+                      ),
                     ExpansionTile(
                       title: const Text('Change password'),
                       children: [
@@ -582,8 +598,9 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                       builder: (context, s) {
                         if (s.hasError) {
                           return TextButton(
-                            onPressed: () =>
-                                setState(() => sessions = account.devices()),
+                            onPressed: () => setState(() {
+                              sessions = account.devices();
+                            }),
                             child: const Text('Retry sessions'),
                           );
                         }
@@ -593,6 +610,23 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                             for (final item in s.requireData)
                               ListTile(
                                 contentPadding: EdgeInsets.zero,
+                                trailing: item.current || item.key == null
+                                    ? null
+                                    : IconButton(
+                                        tooltip: 'Sign out this session',
+                                        icon: const Icon(Icons.logout),
+                                        onPressed: busy
+                                            ? null
+                                            : () => run(() async {
+                                                await ref
+                                                    .read(apiProvider)
+                                                    .call(
+                                                      'auth/sessions/end',
+                                                      method: 'POST',
+                                                      body: {'key': item.key},
+                                                    );
+                                              }, 'Session signed out'),
+                                      ),
                                 leading: Icon(
                                   item.current
                                       ? Icons.verified_user_outlined

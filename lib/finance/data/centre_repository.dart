@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../auth/api_client.dart';
+import '../../app/private_cache.dart';
+import '../../app/android_tools.dart';
 import '../domain/centre.dart';
 import '../domain/profile.dart';
 
@@ -36,10 +38,37 @@ ProfileReport _report(Json data) => (
 class CentreRepository {
   CentreRepository(this._api);
   final ApiClient _api;
+  Future<({String saved, ProfileReport report})?> cached(
+    ProfileType profile,
+  ) async {
+    if (!androidTools) return null;
+    final id = _api.user?['id'];
+    if (id == null) return null;
+    final data = await PrivateCache(id, 'overview.${profile.name}').read();
+    if (data == null ||
+        id != _api.user?['id'] ||
+        data['profile'] != profile.name) {
+      return null;
+    }
+    return (
+      saved: (data['saved'] as String).substring(0, 16).replaceFirst('T', ' '),
+      report: _report(data),
+    );
+  }
+
   Future<CentreOverview> overview(ProfileType profile) async {
+    final id = androidTools ? (_api.user?['id']) : null;
     final data = await _api.call('insights/${profile.name}');
     final report = _report(data);
     if (profile != report.profile) throw StateError('Profile mismatch');
+    if (id != null && id == _api.user?['id']) {
+      await PrivateCache(id, 'overview.${profile.name}').save({
+        'saved': DateTime.now().toIso8601String(),
+        'months': data['months'],
+        'profile': profile.name,
+        'totals': data['totals'],
+      });
+    }
     return (
       today: data['today'] as String,
       report: report,

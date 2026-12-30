@@ -131,6 +131,8 @@ class _PriceToolsState extends ConsumerState<_PriceTools> {
   bool above = true;
   String input = '';
   bool expanded = false;
+  int visible = 12;
+  bool market = false;
   @override
   Widget build(BuildContext context) {
     final prefs = PrefScope.of(context)!;
@@ -190,12 +192,29 @@ class _PriceToolsState extends ConsumerState<_PriceTools> {
                 ),
                 data: (list) => Column(
                   children: [
-                    const Text(
-                      'Recorded transactions and valuations · not market history',
+                    SwitchListTile(
+                      title: const Text('Daily market observations'),
+                      value: market,
+                      onChanged: (v) => setState(() {
+                        market = v;
+                        visible = 12;
+                      }),
                     ),
-                    if (list.isEmpty)
+                    Text(
+                      market
+                          ? 'Latest recent quote observed per UTC day · up to 365 days. Missing days have no quote.'
+                          : 'Recorded transactions and valuations · not market history',
+                    ),
+                    if (!list.any(
+                      (r) => r.kind.startsWith('Gold API') == market,
+                    ))
                       const Text('No recorded gold prices yet.'),
-                    for (final row in list.take(12))
+                    for (final row
+                        in list
+                            .where(
+                              (r) => r.kind.startsWith('Gold API') == market,
+                            )
+                            .take(visible))
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(
@@ -207,6 +226,18 @@ class _PriceToolsState extends ConsumerState<_PriceTools> {
                             : Text(
                                 '${quote.price > row.price ? "+" : ""}${workMoney(quote.price - row.price)}',
                               ),
+                      ),
+                    if (list
+                            .where(
+                              (r) => r.kind.startsWith('Gold API') == market,
+                            )
+                            .length >
+                        visible)
+                      TextButton(
+                        onPressed: () => setState(() {
+                          visible += 30;
+                        }),
+                        child: const Text('Show older prices'),
                       ),
                     if (quote != null && !quote.stale)
                       const Text(

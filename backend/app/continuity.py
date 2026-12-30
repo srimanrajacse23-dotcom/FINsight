@@ -4,10 +4,12 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import StrictBool
+from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
 
 from . import ledger, schemas
 from . import models as m
+from .demo_scope import room_enabled
 from .repository import Store, require
 from .work import change, preferences
 
@@ -100,10 +102,23 @@ def prices(s: Store = Depends()):
         s.query(m.plans)
         .where(c.profile == "personal", c.kind.in_(["buy", "sell", "price"]))
         .order_by(c.sequence.desc())
-        .limit(60)
+        .limit(365)
     ).mappings()
+    observed = (
+        [
+            dict(time=r.as_of, price=r.price, kind="Gold API · observed")
+            for r in s.db.execute(
+                text(
+                    "SELECT as_of,price FROM phone_demo.gold_daily ORDER BY day DESC LIMIT 365"
+                )
+            )
+        ]
+        if room_enabled()
+        else []
+    )
     return {
-        "prices": [
+        "prices": observed
+        + [
             {"time": r.created, "price": r.details["price"], "kind": r.kind}
             for r in rows
         ]

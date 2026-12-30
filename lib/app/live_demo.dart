@@ -28,6 +28,8 @@ class LiveDemo extends ConsumerStatefulWidget {
 
 class _LiveDemoState extends ConsumerState<LiveDemo> {
   int? count;
+  String? lastLogin;
+  bool loginAlert = false;
   String? revision;
   String? version;
   String? newer;
@@ -58,6 +60,12 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
         setState(() => status = 'Offline · Retrying…');
         return;
       }
+      if (lastLogin != null &&
+          pulse.lastLogin != null &&
+          pulse.lastLogin!.compareTo(lastLogin!) > 0) {
+        loginAlert = true;
+      }
+      lastLogin = pulse.lastLogin;
       final previous = count;
       count = pulse.count;
       version ??= pulse.build;
@@ -96,6 +104,12 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                 final joinUrl = kIsWeb
                     ? Uri.base.origin
                     : const String.fromEnvironment('API_URL');
+                final alert = loginAlert;
+                if (alert) {
+                  setState(() {
+                    loginAlert = false;
+                  });
+                }
                 showDialog<void>(
                   context: nav.context,
                   animationStyle: finModalMotion(nav.context),
@@ -107,6 +121,10 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                     content: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (alert)
+                          const Text(
+                            'Another sign-in occurred. If you do not recognise it, open Account settings to review active sessions and change your password.',
+                          ),
                         if (newer != null)
                           Text(
                             'FINsight $newer is available. Get the signed APK from your demo organiser and install it over your current version.',
@@ -155,7 +173,9 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                 child: Semantics(
                   liveRegion: true,
                   child: Text(
-                    newer != null
+                    loginAlert
+                        ? 'New sign-in · Tap to review'
+                        : newer != null
                         ? 'Update available · $newer'
                         : update
                         ? 'Demo · Update available · Tap to reload'

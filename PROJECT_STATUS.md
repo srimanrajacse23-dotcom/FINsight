@@ -398,3 +398,15 @@ The cloud bootstrap adds phone_demo.invites and phone_demo.members. An invite is
 Qualification uses synthetic accounts. The hosted launcher regression covers repeat startup, code replay, guest isolation, duplicate payment confirmation, guest exit and host reset. Chrome release checks cover all four reviews, 20 destinations, archive pagination, refresh and logout. Android permissions, speech support and notification delivery require testing on target hardware.
 
 Local 1.2.0 checks passed 200 Flutter tests and 106 backend tests. Flutter analysis, Ruff and the Alembic check passed. Four isolated Chrome journeys opened their respective worksheets and signed out. Three separate sessions verified settlement, replay protection and reconnect. The signed build 4 installed over build 3 on an Android emulator.
+
+## Android 1.3.0 · incremental delivery for phases 17–25
+
+The existing free cloud demo adds phone_demo.recovery and phone_demo.gold_daily at startup. The code digest is tied to the current password hash. Session revocation requires an authenticated owner, and recovery revokes all sessions. A local restore rehearsal checks accounts, profiles, gold observations and invalidation of sessions, invitations and recovery codes. It does not create a durable hosted backup.
+
+Ten explicit worksheet conversions use the existing domain commands. Each destination and its worksheet link share a transaction. The server checks the current worksheet version, requires approvals where applicable and rejects a second conversion. Foreign receipts and promotional sales affect the simulated ledger immediately on confirmation. Linked payables, bills and projects do not directly move funds.
+
+The Android app adds connection-time sign-in alerts, offline monthly summaries, opt-in Coach history and an observed daily gold-price view. Four selected languages have monthly cash-flow replies. There is no new external model or email provider. See DEVELOPMENT_ROADMAP.md for the remaining production and device work.
+
+Local qualification passed 111 backend tests, 204 Flutter tests and a disposable hosted database restore. The Chrome release check reconciled four profile reviews, opened 20 destinations, read two archive pages and verified session refresh and mobile logout. The APK upgrade verifier matched the existing signer, accepted build 5 and rejected the downgrade fixture.
+
+Four isolated Chrome journeys passed, including worksheet access and sign-out. Three simultaneous sessions verified simulated settlement and reconnect. Android 1.3.0 installed over 1.2.0 on the emulator and opened the updated login screen.

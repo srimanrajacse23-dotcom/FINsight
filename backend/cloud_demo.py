@@ -88,6 +88,16 @@ def prepare(engine, passwords):
             conn.commit()
             command.upgrade(Config("alembic.ini"), "head")
             with conn.begin():
+                conn.execute(
+                    text(
+                        "CREATE TABLE IF NOT EXISTS phone_demo.recovery(uid text PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,token text NOT NULL)"
+                    )
+                )
+                conn.execute(
+                    text(
+                        "CREATE TABLE IF NOT EXISTS phone_demo.gold_daily(day date PRIMARY KEY, as_of timestamptz NOT NULL, price bigint NOT NULL)"
+                    )
+                )
                 if not conn.scalar(text("SELECT count(*) FROM phone_demo.bootstrap")):
                     seed(conn, passwords)
                     conn.execute(

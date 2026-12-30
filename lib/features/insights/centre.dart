@@ -1,4 +1,5 @@
 import '../../app/preferences.dart';
+import '../../auth/api_client.dart';
 import '../../shared/widgets/fin_motion.dart';
 import 'work_coach.dart';
 
@@ -147,11 +148,44 @@ class _CentreState extends ConsumerState<MoneyCentre> {
                       overview.when(
                         skipLoadingOnRefresh: false,
                         loading: () => const LinearProgressIndicator(),
-                        error: (_, _) => TextButton(
-                          onPressed: () => ref.invalidate(provider),
-                          child: const Text(
-                            'Could not load this profile · Retry',
-                          ),
+                        error: (e, _) => Column(
+                          children: [
+                            TextButton(
+                              onPressed: () => ref.invalidate(provider),
+                              child: const Text(
+                                'Could not load this profile · Retry',
+                              ),
+                            ),
+                            if (e is ConnectionFailure)
+                              FutureBuilder(
+                                future: ref
+                                    .read(centreRepository)
+                                    .cached(profile),
+                                builder: (context, s) {
+                                  final snapshot = s.data;
+                                  if (snapshot == null) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Column(
+                                    children: [
+                                      Text(
+                                        'Offline · Read only · Saved ${snapshot.saved}',
+                                      ),
+                                      for (final m
+                                          in snapshot.report.months.reversed)
+                                        Card(
+                                          child: ListTile(
+                                            title: Text(m.month),
+                                            subtitle: Text(
+                                              'Income ${workMoney(m.incoming)}\nExpenses ${workMoney(m.outgoing)}\nNet ${workMoney(m.net)}',
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  );
+                                },
+                              ),
+                          ],
                         ),
                         data: (data) => switch (section) {
                           CentrePage.calendar => _Agenda(data),

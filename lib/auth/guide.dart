@@ -69,7 +69,7 @@ class Guide extends ConsumerWidget {
           'Scanning uses the camera on request. Use manual entry if unavailable. On supported Android devices and browsers, optional dictation requires microphone access and an installed local language pack. Manage permissions on your device. The review mask covers this review only.',
         ),
         (
-          'About FINsight · 1.2.0+4',
+          'About FINsight · 1.3.0+5',
           'Flutter and Riverpod connect to FastAPI and PostgreSQL. Amounts use integer paise and Indian calendar dates. Personal refunds reduce spending. Transfers are excluded. Merchant outflows include refunds and operating costs. Cash flow differs from accounting profit.',
         ),
         (

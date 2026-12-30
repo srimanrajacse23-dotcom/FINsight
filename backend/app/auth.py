@@ -10,7 +10,8 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.security import HTTPBearer
-from sqlalchemy import select
+from pydantic import EmailStr, Field
+from sqlalchemy import select, text
 
 from .database import database
 from .models import profiles, sessions, users
@@ -96,6 +97,8 @@ def current(
         request.url.path.rstrip("/")
         in {
             "/api/v1/auth/change-password",
+            "/api/v1/auth/recovery-code",
+            "/api/v1/auth/sessions/end",
             "/api/v1/auth/erase",
             "/api/v1/auth/sessions/end-others",
             "/api/v1/auth/me",
@@ -299,6 +302,7 @@ def list_sessions(request: Request, user=Depends(current), db=Depends(database))
     return {
         "items": [
             dict(
+                key=digest(r.id),
                 current=r.id == request.state.sid,
                 created=r.created,
                 updated=r.updated,
@@ -350,3 +354,96 @@ def rename(body: Rename, user=Depends(current), db=Depends(database)):
     )
     db.commit()
     return dict(id=user.id, email=user.email, name=body.name)
+
+
+class ResetWithCode(Input):
+    email: EmailStr
+    code: str = Field(min_length=32, max_length=64)
+    new_password: Password
+
+
+class VerifyPassword(Input):
+    password: Password
+
+
+def recovery_enabled():
+    from .demo_scope import room_enabled
+
+    if not room_enabled():
+        raise HTTPException(404, "Recovery unavailable")
+
+
+@router.post("/recovery-code")
+def issue_recovery(body: VerifyPassword, user=Depends(current), db=Depends(database)):
+    recovery_enabled()
+    try:
+        check(user.password_hash, body.password)
+    except HTTPException as exc:
+        raise HTTPException(409, "Check your current password.") from exc
+    code = secrets.token_hex(20)
+    db.execute(
+        text("""INSERT INTO phone_demo.recovery(uid,token) VALUES(:uid,:token)
+    ON CONFLICT(uid) DO UPDATE SET token=excluded.token"""),
+        dict(uid=user.id, token=digest(user.password_hash + code)),
+    )
+    db.commit()
+    return {"code": code}
+
+
+@router.post("/recover")
+def recover(body: ResetWithCode, response: Response, db=Depends(database)):
+    recovery_enabled()
+    user = (
+        db.execute(
+            select(users)
+            .where(users.c.email == body.email.lower(), users.c.status == "active")
+            .with_for_update()
+        )
+        .mappings()
+        .first()
+    )
+    if not user or not db.scalar(
+        text(
+            "DELETE FROM phone_demo.recovery WHERE uid=:uid AND token=:token RETURNING uid"
+        ),
+        dict(uid=user.id, token=digest(user.password_hash + body.code)),
+    ):
+        denied()
+    db.execute(
+        users.update()
+        .where(users.c.id == user.id)
+        .values(password_hash=hasher.hash(body.new_password), updated=now())
+    )
+    return revoke(db, response, sessions.c.uid == user.id)
+
+
+class EndSession(Input):
+    key: str = Field(min_length=64, max_length=64)
+
+
+@router.post("/sessions/end")
+def end_session(
+    body: EndSession, request: Request, user=Depends(current), db=Depends(database)
+):
+    c = sessions.c
+    sid = next(
+        (
+            sid
+            for sid in db.scalars(
+                select(c.id).where(
+                    c.uid == user.id, c.status == "active", c.id != request.state.sid
+                )
+            )
+            if digest(sid) == body.key
+        ),
+        None,
+    )
+    if not sid:
+        raise HTTPException(409, "Session no longer available.")
+    db.execute(
+        sessions.update()
+        .where(c.uid == user.id, c.id == sid)
+        .values(status="revoked", updated=now())
+    )
+    db.commit()
+    return {"ok": True}

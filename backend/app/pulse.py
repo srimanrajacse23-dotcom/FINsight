@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 
-from .models import users, wallet
+from .models import sessions, users, wallet
 from .repository import Store
 
 router = APIRouter()
@@ -30,8 +30,11 @@ def pulse(s: Store = Depends()):
         revision=s.db.scalar(
             select(users.c.updated).where(users.c.id == s.uid)
         ).isoformat(),
-        androidBuild=4,
-        androidVersion="1.2.0",
+        lastLogin=s.db.scalar(
+            select(func.max(sessions.c.created)).where(sessions.c.uid == s.uid)
+        ),
+        androidBuild=5,
+        androidVersion="1.3.0",
         count=row.total if row else 0,
         profile=row.details["profile"] if row else None,
     )

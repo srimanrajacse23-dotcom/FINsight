@@ -185,6 +185,17 @@ class ApiClient {
     await _accept(_decode(await _send('POST', 'auth/login', body)));
   }
 
+  Future<void> recover(String email, String code, String password) async {
+    _decode(
+      await _send('POST', 'auth/recover', {
+        'email': email,
+        'code': code,
+        'new_password': password,
+      }),
+    );
+    await _clear();
+  }
+
   Future<void> _clear() async {
     _access = null;
     user = null;

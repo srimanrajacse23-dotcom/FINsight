@@ -176,7 +176,7 @@ def respond(data, question, consent=False, previous=None, provider=None):
         else ("bills" if topic != "bills" else "budget")
     )
     return dict(
-        answer=fact,
+        answer=embedded.monthly_reply(question, topic, data["summary"]) or fact,
         source="FINsight intent model · ledger-calculated figures"
         if embedded.enabled()
         else "Local Ollama · ledger-calculated figures",

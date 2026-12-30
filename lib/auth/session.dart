@@ -16,7 +16,12 @@ final sessionProvider = AsyncNotifierProvider<Session, Json?>(
   retry: (_, _) => null,
 );
 
-typedef SessionInfo = ({bool current, String start, String expiry});
+typedef SessionInfo = ({
+  String? key,
+  bool current,
+  String start,
+  String expiry,
+});
 
 class Session extends AsyncNotifier<Json?> {
   Future<Json?> launch(ApiClient api) async {
@@ -96,6 +101,7 @@ class Session extends AsyncNotifier<Json?> {
     return [
       for (final row in data['items'])
         (
+          key: row['key'] as String?,
           current: row['current'] as bool,
           start: local(row['created']),
           expiry: local(row['expires']),

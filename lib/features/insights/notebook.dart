@@ -20,6 +20,37 @@ class _NotebookState extends ConsumerState<CoachNotebook> {
   );
   List<Map<String, dynamic>> rows = [];
   bool busy = true;
+  bool automatic = false;
+  @override
+  void didUpdateWidget(covariant CoachNotebook oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.question != widget.question ||
+        oldWidget.answer != widget.answer) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) remember();
+      });
+    }
+  }
+
+  void remember() {
+    final q = widget.question, a = widget.answer;
+    if (!automatic ||
+        busy ||
+        q == null ||
+        a == null ||
+        rows.any((r) => r['question'] == q && r['answer'] == a)) {
+      return;
+    }
+    save([
+      {
+        'question': q,
+        'answer': a,
+        'day': DateTime.now().toString().substring(0, 16),
+      },
+      ...rows.take(19),
+    ]);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -30,6 +61,7 @@ class _NotebookState extends ConsumerState<CoachNotebook> {
     try {
       final data = await store.read();
       if (mounted) {
+        automatic = data?['automatic'] == true;
         setState(
           () => rows = (data?['rows'] as List? ?? [])
               .cast<Map<String, dynamic>>(),
@@ -38,21 +70,30 @@ class _NotebookState extends ConsumerState<CoachNotebook> {
     } on Exception {
       if (mounted) notice();
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+        remember();
+      }
     }
   }
 
   void notice() => ScaffoldMessenger.of(context).showSnackBar(
     const SnackBar(content: Text('Could not access saved replies.')),
   );
-  Future<void> save(List<Map<String, dynamic>> next) async {
+  Future<void> save(List<Map<String, dynamic>> next, {bool? auto}) async {
     if (busy) return;
     setState(() => busy = true);
-    final ok = await store.save(next.isEmpty ? null : {'rows': next});
+    final enabled = auto ?? automatic;
+    final ok = await store.save(
+      next.isEmpty && !enabled ? null : {'rows': next, 'automatic': enabled},
+    );
     if (!mounted) return;
     if (!ok) notice();
     setState(() {
-      if (ok) rows = next;
+      if (ok) {
+        rows = next;
+        automatic = enabled;
+      }
       busy = false;
     });
   }
@@ -67,6 +108,43 @@ class _NotebookState extends ConsumerState<CoachNotebook> {
         'Last 20 saves on this device. Ratings stay private.',
       ),
       children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Keep future replies on this phone'),
+          subtitle: const Text(
+            'Includes questions. Turn off to stop saving. Remove saved replies below.',
+          ),
+          value: automatic,
+          onChanged: busy ? null : (v) => save(rows, auto: v),
+        ),
+        if (rows.isNotEmpty)
+          TextButton(
+            onPressed: busy
+                ? null
+                : () async {
+                    final clear = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Clear saved replies?'),
+                        content: const Text(
+                          'Deletes the history and ratings for this profile on this phone and stops automatic saving.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            child: const Text('Cancel'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text('Clear'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (mounted && clear == true) await save([], auto: false);
+                  },
+            child: const Text('Clear saved history'),
+          ),
         if (q != null && a != null)
           TextButton.icon(
             icon: const Icon(Icons.bookmark_border),

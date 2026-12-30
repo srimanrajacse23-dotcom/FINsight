@@ -96,11 +96,19 @@ class _DeskState extends ConsumerState<_Desk> {
     String action, {
     String? key,
     List<Object>? values,
+    Json? link,
   }) async {
     if (busy) return;
     setState(() => busy = true);
     try {
-      await repo.save(d['version'], kind, action, key: key, values: values);
+      await repo.save(
+        d['version'],
+        kind,
+        action,
+        key: key,
+        values: values,
+        link: link,
+      );
       if (mounted) load();
     } catch (e) {
       if (mounted) {
@@ -254,7 +262,7 @@ class _DeskState extends ConsumerState<_Desk> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            '${rows.length} records · Planning only. No money moves.',
+                            '${rows.length} records · Review linked actions before confirming.',
                           ),
                           for (final e in totals.entries)
                             Padding(
@@ -318,6 +326,37 @@ class _DeskState extends ConsumerState<_Desk> {
                         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           for (final line in details(row)) Text(line),
+                          if (row['status'] == 'Linked')
+                            Text(
+                              'Linked on ${row["linkedAt"].toString().substring(0, 10)} · ${row["linked"]}',
+                            ),
+                          if (!offline &&
+                              actionsByKind.containsKey(kind) &&
+                              ['Saved', 'Approved'].contains(row['status']))
+                            FilledButton.tonal(
+                              onPressed: busy
+                                  ? null
+                                  : () async {
+                                      final result = await showDialog<Json>(
+                                        context: context,
+                                        builder: (_) => _LinkDialog(
+                                          row,
+                                          ((d['products'] as List?) ?? [])
+                                              .cast<Json>(),
+                                        ),
+                                      );
+                                      if (mounted && result != null) {
+                                        await save(
+                                          d,
+                                          kind,
+                                          'link',
+                                          key: row['id'],
+                                          link: result,
+                                        );
+                                      }
+                                    },
+                              child: Text(actionsByKind[kind]!),
+                            ),
                           if (!offline)
                             Wrap(
                               children: [
@@ -451,4 +490,153 @@ class _FormState extends State<_Form> {
       ),
     ],
   );
+}
+
+const actionsByKind = {
+  'Subscriptions': 'Create monthly bill',
+  'Attendance': 'Create payroll payable',
+  'Purchase approvals': 'Create purchase payable',
+  'Tax worksheet': 'Create tax payable',
+  'Pricing': 'Convert quote to project',
+  'Pipeline': 'Convert opportunity to project',
+  'Retainers': 'Create retainer project',
+  'Contracts': 'Create balance project',
+  'Foreign receipts': 'Record net receipt',
+  'Promotions': 'Record promotional sale',
+};
+
+class _LinkDialog extends StatefulWidget {
+  const _LinkDialog(this.row, this.products);
+  final Json row;
+  final List<Json> products;
+  @override
+  State<_LinkDialog> createState() => _LinkState();
+}
+
+class _LinkState extends State<_LinkDialog> {
+  DateTime? due;
+  String? product;
+  int? units;
+  @override
+  Widget build(BuildContext context) {
+    final row = widget.row;
+    final k = row['kind'];
+    final v = row['values'] as List;
+    final m = row['metrics'] as Json;
+    final name = actionsByKind[k]!;
+    final project = name.endsWith('project');
+    final needsDate = project || name.endsWith('payable');
+    final sale = k == 'Promotions';
+    final stock = widget.products.where((p) => p['id'] == product).firstOrNull;
+    final amount = switch (k) {
+      'Subscriptions' => v[1],
+      'Attendance' => m['Gross pay'],
+      'Tax worksheet' => m['Tax less credit'],
+      'Purchase approvals' => m['Order total'],
+      'Retainers' => m['Estimated bill'],
+      'Pipeline' => m['Proposed'],
+      'Contracts' => m['Balance due'],
+      'Pricing' => m['Minimum quote'],
+      'Foreign receipts' => m['Net after fees'],
+      _ => m['Sale price'] * (units ?? 0),
+    } as int;
+    final valid =
+        amount > 0 &&
+        amount <= 999999999999 &&
+        (!needsDate || due != null) &&
+        (!(project || sale) || (units ?? 0) > 0 && units! <= 1000000) &&
+        (!sale || stock != null && units! <= stock['units'] && units! <= v[4]);
+    return AlertDialog(
+      scrollable: true,
+      title: Text(name),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(v.first),
+          if (k == 'Subscriptions')
+            Text('Monthly from ${v[2]} · No automatic payment'),
+          if (k == 'Contracts')
+            const Text('The project covers the outstanding balance only.'),
+          if (needsDate)
+            TextButton.icon(
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: Text(
+                due?.toString().split(' ').first ?? 'Choose due date',
+              ),
+              onPressed: () async {
+                final d = await showDatePicker(
+                  context: context,
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime(2100),
+                  initialDate: due ?? DateTime.now(),
+                );
+                if (mounted && d != null) {
+                  setState(() {
+                    due = d;
+                  });
+                }
+              },
+            ),
+          if (sale) ...[
+            Text('Up to ${v[4]} units · ${workMoney(m["Sale price"])} each'),
+            if (widget.products.isEmpty)
+              const Text('No stock available. Add products first.')
+            else
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Stock to deduct'),
+                items: [
+                  for (final p in widget.products)
+                    DropdownMenuItem<String>(
+                      value: p['id'],
+                      child: Text('${p["name"]} · ${p["units"]} available'),
+                    ),
+                ],
+                onChanged: (x) => setState(() {
+                  product = x;
+                }),
+              ),
+          ],
+          if (project || sale)
+            TextField(
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: sale ? 'Units sold' : 'Planned hours',
+              ),
+              onChanged: (s) => setState(() {
+                units = deskInput('count', s) as int?;
+              }),
+            ),
+          const SizedBox(height: 12),
+          Text(
+            workMoney(amount),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          Text(
+            sale || k == 'Foreign receipts'
+                ? 'This records simulated income immediately. Removing the worksheet will not reverse it.'
+                : 'Creates a linked planning record. No money moves. Removing the worksheet keeps the linked record.',
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: !valid
+              ? null
+              : () => Navigator.pop<Json>(context, {
+                  if (needsDate) 'due': due.toString().split(' ').first,
+                  if (project) 'hours': units,
+                  if (sale) 'quantity': units,
+                  if (sale) 'product': product,
+                }),
+          child: const Text('Confirm'),
+        ),
+      ],
+    );
+  }
 }

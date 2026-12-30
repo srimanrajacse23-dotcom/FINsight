@@ -78,3 +78,26 @@ def predict(question, work=False):
         for x, label in examples(work)
     )
     return topic if score >= 0.43 else "unknown"
+
+
+def monthly_reply(question, topic, summary):
+    """Localised, ledger-derived monthly flows. Other topics use the normal reply."""
+    from .analytics import money
+
+    if topic not in ("income", "spending", "balance"):
+        return None
+    normalized = (
+        " " + " ".join(re.sub(r"[?.,!]", " ", question.casefold()).split()) + " "
+    )
+    templates = (
+        "Bulan ini, pendapatan {0}, perbelanjaan {1}, aliran tunai bersih {2}.",
+        "இந்த மாத வருமானம் {0}, செலவு {1}, நிகர பணப்புழக்கம் {2}.",
+        "इस महीने की आय {0}, खर्च {1}, शुद्ध नकदी प्रवाह {2}।",
+        "ഈ മാസത്തെ വരുമാനം {0}, ചെലവ് {1}, അറ്റ പണമൊഴുക്ക് {2}.",
+    )
+    for phrase, template in zip(PHRASES[topic], templates, strict=True):
+        if f" {phrase} " in normalized:
+            return template.format(
+                *(money(summary[key]) for key in ("income", "expenses", "net"))
+            )
+    return None
