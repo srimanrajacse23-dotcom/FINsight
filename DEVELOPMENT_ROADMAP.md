@@ -100,3 +100,7 @@ The [three-phone launcher](README.md#phase-15i--three-phone-demo) links three sy
 Four-workspace presentation, tours and session reminders, Personal draft sync, correction search, budget renewal and indicative gold alerts are available for simulated use. Existing receipt extraction, recurring expense review, local Coach and biometric privacy cover remain part of the app.
 
 Before a public release, verify on real devices and networks, complete accessibility, security, privacy and user reviews, qualify production infrastructure and sign distribution builds. Background push delivery, durable offline storage, complete translation and biometric account authentication remain separate work.
+
+## Deployment qualification
+
+The closed pilot now has a clean build export, Linux startup validation, authenticated cross-profile load checks and a disposable two-worker outage rehearsal. Qualify the actual installation, signed clients, physical-device workflows and accessibility separately. Keep public registration closed until independent reviews and operational approvals are recorded.

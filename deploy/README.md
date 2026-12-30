@@ -110,3 +110,18 @@ Before promotion record security, privacy, infrastructure and product approvals,
 ### Provision a synthetic tester
 
 Use an isolated pilot database with FINSIGHT_DEPLOYMENT=hosted and explicitly set FINSIGHT_REGISTRATION=closed. In a private operator terminal with recording disabled, run `python beta_account.py` from backend after applying the migrations. Verify the target before typing CREATE. This inserts one fictional user through the normal registration function and prints the random credentials once. Store them securely and ask the assigned tester to change the password before entering synthetic records. Rotation is manual. Never send credentials in issues, logs or screenshots. Erase each disposable account through Settings at pilot close.
+
+## Package and rehearse a closed pilot
+
+From a trusted checkout run `tool/package_release.sh`. It builds the committed HEAD from a clean export with closed registration and the same-origin backend. The archive and SHA-256 checksum are under `build/releases/`. Verify the full commit against the approved ref and compare the checksum with a trusted independent copy. The checksum alone cannot establish authorship. Only unpack a trusted archive.
+
+The package contains the connected web build, application, migrations, locked dependency list, provisioning and backup commands, deployment units and operator tools. Install Python 3.14 and the locked dependencies in a dedicated environment. Keep operational configuration outside the archive. For a rehearsal, activate that environment on a nonproduction machine with PostgreSQL tools, OpenSSL and curl available. Run the extracted `tool/rehearse.sh` as an unprivileged user. It needs free loopback port 8467. It creates a private temporary PostgreSQL cluster, migrates it, starts two workers, exercises HTTPS and readiness, stops its own database, checks four 503 responses and verifies recovery. It removes its temporary data on exit. This test uses direct TLS. Test the actual reverse proxy, DNS and ingress separately.
+
+The web service runs `tool/preflight.py` under the service identity before starting. Install this script in the rollback release too, or restore its original service unit when rolling back. Use the following settings in the service environment.
+
+- Explicitly set FINSIGHT_DEPLOYMENT=hosted, FINSIGHT_REGISTRATION=closed and COOKIE_SECURE=true. Leave FINSIGHT_DEMO_ADMINS unset.
+- Use a lower-case HTTPS WEB_ORIGIN without a path or explicit default port. Set WEB_DIR=/opt/finsight/build/qualified. Keep ERASURE_DIR private, writable and separate from the served directory.
+- Supply independently generated JWT_SECRET and POLICY_SECRET from protected storage. Retain keys for existing encrypted data.
+- Set DATABASE_URL to a postgresql+psycopg URL for the finsight database, matching the backup service. A local socket or loopback is supported. For a remote database set sslmode=verify-full and configure its trusted CA. Check the actual backup destination separately.
+
+Follow the staging and promotion sections above. A successful local rehearsal does not authorize public traffic.

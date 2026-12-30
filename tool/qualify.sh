@@ -25,7 +25,7 @@ fi
   python recovery_drill.py
   python showcase.py --measure
 )
-python3 -m unittest tool.test_promote
+python3 -m unittest tool.test_promote tool.test_preflight
 flutter analyze --no-pub
 flutter test --no-pub --concurrency=2
 flutter build web --release --no-pub --no-wasm-dry-run --dart-define=BACKEND=true --dart-define=CLOSED_BETA="$beta" --no-web-resources-cdn --output="$connected"

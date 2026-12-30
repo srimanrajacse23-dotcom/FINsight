@@ -123,6 +123,29 @@ async function measure(browser, origin, login, expected) {
     await page.waitForTimeout(1200);
     if (process.argv.includes('--release')) {
       await qualifyProfiles(page,origin);
+      const bearer = await (await restored).request().headerValue('authorization');
+      assert.ok(bearer?.startsWith('Bearer '));
+      const samples = await page.evaluate(async authorization => {
+        const profiles = ['personal','business','freelancer','merchant'];
+        const timings = [];
+        for (let round = 0; round < 12; round++) {
+          await Promise.all(profiles.map(async profile => {
+            const start = performance.now();
+            const response = await fetch('/api/v1/insights/'+profile, {
+              headers:{authorization}, cache:'no-store', redirect:'error',
+              signal:AbortSignal.timeout(15000)
+            });
+            if (!response.ok) throw Error('Dashboard HTTP '+response.status);
+            const data = await response.json();
+            if (data.profile !== profile || data.totals.income-data.totals.expenses !== data.totals.net)
+              throw Error('Dashboard reconciliation failed');
+            timings.push(performance.now()-start);
+          }));
+        }
+        return timings.sort((a,b)=>a-b);
+      },bearer);
+      assert.equal(samples.length,48);
+      console.log('48 authenticated dashboard reads, concurrency 4, p95',Math.ceil(samples[45]),'ms');
     } else {
     const search = async (action, term, offset) => {
       const match = page.waitForResponse(r => r.url().endsWith('/history/search') && r.ok());

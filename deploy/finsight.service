@@ -6,6 +6,7 @@ After=network-online.target postgresql.service
 User=finsight
 WorkingDirectory=/opt/finsight/backend
 EnvironmentFile=/etc/finsight/web.env
+ExecStartPre=/opt/finsight/backend/.venv/bin/python /opt/finsight/tool/preflight.py
 ExecStart=/opt/finsight/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8018 --proxy-headers --forwarded-allow-ips=127.0.0.1 --no-access-log
 Restart=on-failure
 RestartSec=5

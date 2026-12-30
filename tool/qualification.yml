@@ -49,7 +49,7 @@ jobs:
       - name: Exercise disposable HTTPS deployment
         working-directory: .
         run: |
-          python -m unittest tool.test_promote
+          python -m unittest tool.test_promote tool.test_preflight
           npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts playwright-core@1.56.1
           export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
           xvfb-run -a tool/release_chrome.sh

@@ -231,3 +231,7 @@ Review reminders work while the app is running. Optional browser notifications r
 In Personal, **Save draft** on a new, unsplit manual income or expense keeps the entry out of the ledger. When offline, keep the page open and signed in until Track → Drafts shows Synced. Pending drafts retry every 30 seconds or on Sync drafts. Closing or reloading before sync loses unsynced edits. Review and explicitly post or delete each draft. Each account can store up to 20 synced drafts.
 
 Enabling budget renewal copies the most recent active budget and category limits into an empty month on login or session refresh. An archived latest plan stops renewal. Existing months, balances and transactions stay unchanged. Money centre search includes previous revisions from edits and reversals made after this upgrade.
+
+### Deployment candidate
+
+Use the [closed pilot packaging and rehearsal guide](deploy/README.md#package-and-rehearse-a-closed-pilot) to build a commit-specific archive, verify its checksum and simulate a database outage in an isolated cluster. The deployment target is the connected web app with synthetic accounts and public registration closed.
