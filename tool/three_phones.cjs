@@ -100,6 +100,29 @@ async function transfer(payer,receiver,invoice){
     const phones=[];
     for(let i=0;i<3;i++)phones.push(await phone(users[i],i));
     const [payer,shop,studio]=phones;
+    if(process.argv.includes('--household')){
+      const {id:owner,month,plans}=await payer.api('household');
+      const {id:member}=await shop.api('household');
+      let revision=plans[0].revision;
+      const act=(phone,action,extra={})=>phone.api('household',{owner,month,action,revision:revision++,...extra});
+      await act(payer,'budget',{amount:80000});
+      await act(payer,'invite',{member,label:'Guest'});
+      assert.equal((await studio.api('household')).plans.length,1);
+      await act(shop,'join');
+      await act(shop,'expense',{label:'Dinner',amount:23500});
+      assert.equal((await payer.api('household')).plans[0].spent,23500);
+      await act(payer,'remove',{member});
+      assert.equal((await shop.api('household')).plans.length,1);
+      for(const profile of ['personal','business','merchant','freelancer']){
+        const reply=await studio.api('household/coach/'+profile,{question:'Forecast',decline:25,extra:10000});
+        assert.ok(reply.evidence.length);
+        if(reply.estimate){
+          const e=reply.estimate;
+          assert.equal(e.net,Math.floor(e.income*0.75)-e.costs-10000);
+        }
+      }
+      console.log('Household shared, revoked and four Coach scenarios checked');
+    }
     const quote=await payer.api('market/gold');
     console.log('Gold quote',quote.status,quote.asOf);
     assert.ok(quote.price>0);

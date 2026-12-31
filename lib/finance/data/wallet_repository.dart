@@ -81,6 +81,7 @@ class WalletRepository {
       String build,
       String? lastLogin,
       int androidBuild,
+      String? apkSha256,
       String androidVersion,
     })
   >
@@ -89,6 +90,7 @@ class WalletRepository {
     return (
       revision: d['revision'] as String?,
       lastLogin: d['lastLogin'] as String?,
+      apkSha256: d['apkSha256'] as String?,
       androidBuild: (d['androidBuild'] as int?) ?? 0,
       androidVersion: (d['androidVersion'] as String?) ?? '',
       count: d['count'] as int,

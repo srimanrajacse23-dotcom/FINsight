@@ -28,6 +28,8 @@ class Continuity extends ChangeNotifier {
   final RemoteRepository repo;
   bool? renew;
   bool busy = false, closed = false, failed = false;
+  final conflicts = <String, String>{};
+  bool get current => !closed && repo.profile.id == repo.api.user?['id'];
   final pending = <String, Json>{};
   final saved = <String, Json>{};
   Timer? retry;
@@ -38,7 +40,11 @@ class Continuity extends ChangeNotifier {
       try {
         final data = await cache.read();
         if (closed) return;
-        if (data != null) pending.addAll(data.cast<String, Json>());
+        if (data != null) {
+          for (final entry in data.entries) {
+            pending.putIfAbsent(entry.key, () => entry.value as Json);
+          }
+        }
         persisted = true;
       } on Exception {
         if (!closed) {
@@ -51,6 +57,9 @@ class Continuity extends ChangeNotifier {
   }
 
   Future<bool> enqueue(String id, TransactionDraft draft) async {
+    if (!current || pending.containsKey(id)) {
+      throw StateError('Reopen drafts to review this entry.');
+    }
     pending[id] = {'id': id, ...repo.encodeDraft(draft)};
     final durable = await cache.save(pending);
     persisted = durable;
@@ -76,7 +85,7 @@ class Continuity extends ChangeNotifier {
   }
 
   Future<void> refresh({bool? enable, String? remove}) async {
-    if (closed || busy) return;
+    if (!current || busy) return;
     busy = true;
     failed = false;
     retry?.cancel();
@@ -88,23 +97,36 @@ class Continuity extends ChangeNotifier {
           body: {'enabled': enable},
         );
       }
-      if (remove != null && !closed) {
-        await repo.api.call('continuity/drafts/$remove', method: 'DELETE');
+      if (remove != null && current) {
+        if (!pending.containsKey(remove)) {
+          await repo.api.call('continuity/drafts/$remove', method: 'DELETE');
+        }
+        if (!current) return;
+        conflicts.remove(remove);
         pending.remove(remove);
         if (!closed) await cache.save(pending.isEmpty ? null : pending);
       }
       for (final id in pending.keys.toList()) {
-        if (closed) return;
-        await repo.api.call(
-          'continuity/drafts',
-          method: 'POST',
-          body: pending[id],
-        );
+        if (!current) return;
+        try {
+          await repo.api.call(
+            'continuity/drafts',
+            method: 'POST',
+            body: pending[id],
+          );
+        } on DraftConflict catch (e) {
+          conflicts[id] = e.message;
+          continue;
+        }
+        if (!current) return;
+        conflicts.remove(id);
         pending.remove(id);
         if (!closed) await cache.save(pending.isEmpty ? null : pending);
       }
-      if (closed) return;
+      if (!current) return;
       final response = await repo.api.call('continuity');
+      if (!current) return;
+      failed = conflicts.isNotEmpty;
       renew = response['renew'];
       saved
         ..clear()
@@ -118,7 +140,7 @@ class Continuity extends ChangeNotifier {
     } finally {
       busy = false;
       if (!closed) {
-        if (pending.isNotEmpty) {
+        if (current && pending.keys.any((id) => !conflicts.containsKey(id))) {
           retry = Timer(const Duration(seconds: 30), refresh);
         }
         notifyListeners();

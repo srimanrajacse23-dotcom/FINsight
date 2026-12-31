@@ -13,6 +13,27 @@ class DeskRepository {
   String get path => 'desk/${profile.name}';
   PrivateCache get cache => PrivateCache(owner, 'desk.${profile.name}');
   PrivateCache get pending => PrivateCache(owner, 'pending.${profile.name}');
+  Future<List<Json>> queue() async {
+    check();
+    final local = await pending.read();
+    check();
+    if (local == null) return [];
+    return local['queue'] == null ? [local] : List<Json>.from(local['queue']);
+  }
+
+  Future<void> store(List<Json> rows) async {
+    check();
+    if (!await pending.save(rows.isEmpty ? null : {'queue': rows})) {
+      throw StateError('Device storage unavailable');
+    }
+  }
+
+  Future<void> discard(String key) async {
+    final rows = await queue();
+    rows.removeWhere((row) => row['key'] == key);
+    await store(rows);
+  }
+
   Future<void> draft(String kind, List<Object> values, int version) async {
     check();
     final random = Random.secure();
@@ -20,18 +41,12 @@ class DeskRepository {
       16,
       (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
-    if (await pending.read() != null) {
-      throw StateError('Review your existing draft first.');
+    final rows = await queue();
+    if (values.isEmpty || rows.length >= 20) {
+      throw StateError('Review existing drafts first.');
     }
-    check();
-    if (!await pending.save({
-      'kind': kind,
-      'values': values,
-      'version': version,
-      'key': key,
-    })) {
-      throw StateError('Device storage unavailable');
-    }
+    rows.add({'kind': kind, 'values': values, 'version': version, 'key': key});
+    await store(rows);
   }
 
   void check() {
@@ -40,25 +55,30 @@ class DeskRepository {
 
   Future<Json> read() async {
     check();
-    final draft = androidTools ? await pending.read() : null;
+    final drafts = androidTools ? await queue() : <Json>[];
+    Json merge(Json data) => {
+      ...data,
+      'draft': ?drafts.firstOrNull,
+      'queued': drafts.length,
+    };
     check();
     try {
       final data = await api.call(path);
       check();
       await cache.save(data);
-      if (draft != null &&
-          (data['rows'] as List).any((r) => r['draft'] == draft['key'])) {
-        check();
-        await pending.save(null);
-        return data;
+      if (drafts.isNotEmpty) {
+        final before = drafts.length;
+        final accepted = (data['rows'] as List).map((r) => r['draft']).toSet();
+        drafts.removeWhere((d) => accepted.contains(d['key']));
+        if (before != drafts.length) await store(drafts);
       }
-      return {...data, 'draft': ?draft};
+      return merge(data);
     } on ConnectionFailure {
       check();
       final data = await cache.read();
       if (data == null) rethrow;
       check();
-      return {...data, 'offline': true, 'draft': ?draft};
+      return merge({...data, 'offline': true});
     }
   }
 
@@ -85,7 +105,7 @@ class DeskRepository {
     );
     if (action == 'add' && key != null) {
       check();
-      await pending.save(null);
+      await discard(key);
     }
     await cache.save(null);
   }

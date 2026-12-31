@@ -443,3 +443,11 @@ Added shared startup readiness checks, recovery-code step-up authentication, rec
 Local checks passed for 223 Flutter tests, 142 backend tests, static analysis, Ruff, schema drift, Android ARM64 debug compilation and the cloud restore rehearsal. The isolated Chrome test injected a 502 before sign-in, verified one login and reconciled simulated payments across three accounts and all four profiles. The cloud rehearsal checked authenticator enforcement, recovery rotation, replay, revocation and email changes.
 
 No physical phones were connected. Independent review, physical acceptance and mailbox delivery remain open. Free hosting can still sleep. The installed app and hosted backend need a coordinated release to pick up these changes.
+
+## High-priority batch after the critical fixes · source only
+
+The connected app adds household invitations, scoped shared expenses, evidence-based Coach scenarios across four profiles, a 90-day commitments view and private payment case states. Android worksheets now queue up to 20 drafts per profile. Transaction draft conflicts no longer block later entries. Backup supervision and optional verified Android downloads are documented in README.
+
+Passed 230 Flutter and 151 backend tests, Flutter analysis, Ruff, migration drift, ARM64 debug build and mobile web compilation. Four isolated Chrome journeys exercised the Coach and profile navigation. Three concurrent Chrome sessions checked household sharing and revocation, four forecast requests, readiness retry, single payment settlement and reconnect. A disposable PostgreSQL rehearsal verified archive reuse, isolated restore, credential invalidation and detection of an altered archive.
+
+No hosted rollout, backup service activation or release publication in this batch. A live signed APK download and physical Android acceptance remain unverified. See the high-priority roadmap table for the exact limits. Continue using fictional data.

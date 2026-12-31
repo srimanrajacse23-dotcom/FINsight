@@ -34,3 +34,23 @@ Future<int?> goldTarget() async {
     return null;
   }
 }
+
+Future<String> downloadUpdate(
+  String version,
+  int build,
+  String hash, {
+  bool automatic = false,
+}) async {
+  if (!androidTools) return 'unsupported';
+  try {
+    return await _channel.invokeMethod<String>('downloadUpdate', {
+          'version': version,
+          'build': build,
+          'hash': hash,
+          'automatic': automatic,
+        }) ??
+        'failed';
+  } on Exception {
+    return 'failed';
+  }
+}

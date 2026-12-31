@@ -93,6 +93,23 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(engine.dartExecutor.binaryMessenger, "finsight/android").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
+                    "updatePreference" -> {
+                        val prefs = getSharedPreferences("updates", MODE_PRIVATE)
+                        call.argument<Boolean>("enabled")?.let { prefs.edit().putBoolean("enabled",it).apply() }
+                        result.success(prefs.getBoolean("enabled",false))
+                    }
+                    "downloadUpdate" -> {
+                        val version = call.argument<String>("version")!!
+                        val build = call.argument<Int>("build")!!
+                        val hash = call.argument<String>("hash")!!
+                        val automatic = call.argument<Boolean>("automatic")!!
+                        Thread {
+                            val status = try {
+                                ApkUpdate.download(applicationContext,version,build,hash,automatic)
+                            } catch (_:Exception) { "failed" }
+                            runOnUiThread { result.success(status) }
+                        }.start()
+                    }
                     "listen" -> {
                         if (dictation != null || Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
                             result.success("")

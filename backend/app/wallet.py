@@ -609,6 +609,7 @@ def update_limits(body: Limits, s: Store = Depends()):
 
 
 class Issue(Input):
+    action: Literal["open", "review", "resolve", "reopen"] | None = None
     note: Name
     version: int = Field(strict=True, ge=0)
 
@@ -623,14 +624,23 @@ def issue(key: str, body: Issue, s: Store = Depends()):
     require(payment.status == "successful", "Choose a successful payment")
     history = issues(s, key)
     require(
-        len(history) == body.version and len(history) < 2,
-        "Review changed or already closed",
+        len(history) == body.version and len(history) < 50,
+        "Review changed or reached its history limit",
     )
+    last = history[0].details["status"] if history else "New"
+    action = body.action or ("resolve" if history else "open")
+    stage = {
+        "New": {"open": "Flagged"},
+        "Flagged": {"review": "Investigating", "resolve": "Resolved"},
+        "Investigating": {"resolve": "Resolved"},
+        "Resolved": {"reopen": "Flagged"},
+    }[last].get(action)
+    require(stage, "Check the latest issue status")
     events(
         s,
         "issue",
         payment=key,
         note=body.note,
-        status="Resolved" if history else "Flagged",
+        status=stage,
     )
     return s.save({"ok": True})

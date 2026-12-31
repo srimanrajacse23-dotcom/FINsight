@@ -157,3 +157,16 @@ Android 1.6.0 build 8 packages this follow-up. The remaining boundaries above st
 - Harden the existing one-time recovery flow. Mailbox verification and email resets still require an approved sender. Treat all email addresses as unverified. Do not enable email resets on an address without first establishing ownership.
 
 Keep high and medium work separate. The deployed 1.6.0 client cannot supply an authenticator code when issuing a recovery code. Coordinate the new client and backend release and test that update before rollout.
+
+## High-priority batch after the critical fixes
+
+| Workstream | Source implementation | Remaining release work |
+| --- | --- | --- |
+| Hosted Coach | Built-in question classifier, profile-specific evidence and interactive income and cost stress tests | Generative conversation requires a configured provider. Validate forecast accuracy on representative histories. |
+| Offline synchronization | Independent draft retries, conflict reasons and ordered Android worksheet queues | General offline ledger edits and automatic transaction posting remain outside the draft workflow. |
+| Collaborative family finance | Monthly shared envelope, member approval and departure, manual expenses, access revocation and undo | Rehearse on physical devices. No joint accounts or automatic import of private transactions. |
+| Recurring payments and disputes | 7, 30 and 90-day schedule projections plus private investigation, resolution and reopening | No unattended debits, external disputes or refund execution. |
+| Backups and recovery | Daily backup checks with isolated restore verification, checksums and stale archive detection | Requires a supervised process with durable storage, PostgreSQL access and an operator alert destination. |
+| APK delivery | Device opt-in, release checksum gating, package and signature checks, Android Downloads | Requires a new signed client and accessible versioned release asset. Check delivery and installation on a physical device. |
+
+See the README for operating instructions. The medium-priority work remains separate.

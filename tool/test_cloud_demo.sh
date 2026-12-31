@@ -180,7 +180,12 @@ with TestClient(app,base_url=os.environ["WEB_ORIGIN"]) as c:
     assert len(owners)==3 and tokens["user"]["id"] not in owners
 print("Existing database refused, three accounts verified after repeat startup")
 PY
-archive=$(python backup.py backup fsphones_cloud "$tmp/archives")
+python backup_watch.py run fsphones_cloud "$tmp/archives"
+python backup_watch.py run fsphones_cloud "$tmp/archives"
+python backup_watch.py status fsphones_cloud "$tmp/archives"
+archives=("$tmp/archives/"*.dump)
+test "${#archives[@]}" = 1
+archive=${archives[0]}
 restored=$(python backup.py restore "$archive")
 [[ $restored =~ ^fs_restore_[0-9a-f]{32}$ ]]
 for table in users profiles phone_demo.gold_daily; do
@@ -193,3 +198,6 @@ for table in sessions phone_demo.recovery phone_demo.invites; do
   test "$(psql -XAt -d "$restored" -c "SELECT count(*) FROM $table")" = 0
 done
 echo 'Restore verified with accounts and observed prices preserved, sessions and recovery codes invalidated'
+printf 'test-corruption' >> "$archive"
+if python backup_watch.py status fsphones_cloud "$tmp/archives"; then exit 1; fi
+echo 'Altered disposable archive detected'

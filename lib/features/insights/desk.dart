@@ -320,7 +320,7 @@ class _DeskState extends ConsumerState<_Desk> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Unsynced · ${draft["kind"]}',
+                              'Review 1 of ${d["queued"]} · ${draft["kind"]}',
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             for (final (i, f)
@@ -371,7 +371,7 @@ class _DeskState extends ConsumerState<_Desk> {
                                             ),
                                           );
                                           if (ok == true && mounted) {
-                                            await repo.pending.save(null);
+                                            await repo.discard(draft['key']);
                                             if (mounted) load();
                                           }
                                         },
@@ -385,7 +385,7 @@ class _DeskState extends ConsumerState<_Desk> {
                     ),
                   if (offline)
                     const Text(
-                      'Offline · Save one draft on this phone. Refresh when connected to review and add it. Signing out clears drafts.',
+                      'Offline · Queue up to 20 drafts for this profile. Refresh when connected to review and add it. Signing out clears drafts.',
                     ),
                   Card(
                     color: Theme.of(context).colorScheme.primaryContainer,
@@ -429,7 +429,8 @@ class _DeskState extends ConsumerState<_Desk> {
                             spacing: 6,
                             children: [
                               FilledButton.icon(
-                                onPressed: busy || (offline && draft != null)
+                                onPressed:
+                                    busy || (offline && d['queued'] >= 20)
                                     ? null
                                     : () => add(d, kind, fields),
                                 icon: const Icon(Icons.add),

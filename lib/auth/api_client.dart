@@ -26,6 +26,10 @@ class NativeCredentials implements Credentials {
       : storage.write(key: key, value: value);
 }
 
+class DraftConflict extends StateError {
+  DraftConflict(super.message);
+}
+
 class ConnectionFailure extends StateError {
   ConnectionFailure(super.message);
 }
@@ -296,7 +300,21 @@ class ApiClient {
     String method = 'GET',
     Json? body,
     List<Json>? bodyList,
-  }) async => _decode(await _authorized(path, method, bodyList ?? body));
+  }) async {
+    final response = await _authorized(path, method, bodyList ?? body);
+    if (path == 'continuity/drafts' &&
+        method == 'POST' &&
+        [404, 409, 422].contains(response.statusCode)) {
+      final detail = response.statusCode == 409
+          ? jsonDecode(response.body)['detail']
+          : null;
+      throw DraftConflict(
+        detail is String ? detail : 'Check the account and draft details.',
+      );
+    }
+    return _decode(response);
+  }
+
   Future<Uint8List> attachment(String key) async {
     final response = await _authorized('insurance/$key/document', 'GET', null);
     if (response.statusCode != 200) {

@@ -11,6 +11,7 @@ import 'package:local_auth/local_auth.dart';
 
 import 'download_stub.dart' if (dart.library.js_interop) 'download_web.dart';
 import 'guide.dart';
+import '../features/insights/household.dart';
 import 'android_profile.dart';
 import '../features/insights/desk.dart';
 import '../features/insights/team.dart';
@@ -42,7 +43,14 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
   @override
   void initState() {
     super.initState();
+    if (phoneDemo && androidTools) updatePreference();
     name.text = ref.read(sessionProvider).value?['name'] as String? ?? '';
+  }
+
+  bool? autoDownload;
+  Future<void> updatePreference([bool? enabled]) async {
+    final value = await deviceAction('updatePreference', {'enabled': ?enabled});
+    if (mounted) setState(() => autoDownload = value);
   }
 
   late final available = checkBiometrics();
@@ -502,7 +510,36 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                   if (phoneDemo && androidTools && !demo && session != null)
                     AndroidProfile(session['id']),
                   Guide(demo),
+                  if (phoneDemo &&
+                      androidTools &&
+                      !demo &&
+                      autoDownload != null)
+                    SwitchListTile(
+                      title: const Text('Download updates automatically'),
+                      subtitle: const Text(
+                        'On Android 10+ this phone can save verified APKs to Downloads on unmetered networks while FINsight is open. You install each update.',
+                      ),
+                      value: autoDownload!,
+                      onChanged: updatePreference,
+                    ),
                   if (phoneDemo) DeskLink(widget.profile),
+                  if (phoneDemo && widget.profile == ProfileType.personal)
+                    for (final calendar in [false, true])
+                      ListTile(
+                        leading: Icon(
+                          calendar ? Icons.event_note : Icons.groups_outlined,
+                        ),
+                        title: Text(
+                          calendar ? 'Bills & reviews' : 'Family budget',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => HouseholdPage(calendar: calendar),
+                          ),
+                        ),
+                      ),
                   if (phoneDemo && widget.profile != ProfileType.personal)
                     TeamLink(widget.profile),
                   if (DeviceLock.of(context) case final lock?)

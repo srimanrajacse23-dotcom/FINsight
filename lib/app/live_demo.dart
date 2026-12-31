@@ -1,5 +1,6 @@
 import '../shared/widgets/fin_feedback.dart';
 import 'router.dart';
+import 'android_tools.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -32,7 +33,42 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
   bool loginAlert = false;
   String? revision;
   String? version;
-  String? newer;
+  String? newer, hash, attempted;
+  int nextBuild = 0;
+  bool downloading = false, saved = false;
+  Future<void> fetchUpdate(bool automatic) async {
+    if (downloading || newer == null || hash == null) return;
+    final digest = hash!;
+    setState(() => downloading = true);
+    final result = await downloadUpdate(
+      newer!,
+      nextBuild,
+      digest,
+      automatic: automatic,
+    );
+    if (!mounted) return;
+    setState(() {
+      downloading = false;
+      if (hash == digest) saved = result == 'saved';
+    });
+    if (!automatic && !saved) {
+      final context = ref
+          .read(goRouterProvider)
+          .routerDelegate
+          .navigatorKey
+          .currentContext;
+      if (context != null && context.mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not verify or save the update. Request the signed APK from your organiser.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   static const installed = int.fromEnvironment('ANDROID_BUILD');
   bool update = false;
   String status = 'Connecting…';
@@ -77,6 +113,11 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
         newer = installed > 0 && pulse.androidBuild > installed
             ? pulse.androidVersion
             : null;
+        if (hash != pulse.apkSha256) {
+          saved = false;
+        }
+        hash = pulse.apkSha256;
+        nextBuild = pulse.androidBuild;
         update = kIsWeb && pulse.build.isNotEmpty && pulse.build != version;
         if (changed && pulse.count > previous) {
           status =
@@ -85,6 +126,14 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
           status = 'Connected';
         }
       });
+      if (androidTools &&
+          newer != null &&
+          hash != null &&
+          attempted != hash &&
+          !downloading) {
+        attempted = hash;
+        fetchUpdate(true);
+      }
     });
     return Column(
       children: [
@@ -127,7 +176,11 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                           ),
                         if (newer != null)
                           Text(
-                            'FINsight $newer is available. Get the signed APK from your demo organiser and install it over your current version.',
+                            saved
+                                ? 'FINsight $newer is saved. Open the APK in Downloads to install it.'
+                                : hash == null
+                                ? 'FINsight $newer is available. Get the signed APK from your demo organiser and install it over your current version.'
+                                : 'FINsight $newer is available. Download the signed APK from GitHub. Data charges may apply.',
                           ),
                         if (update)
                           const Text(
@@ -158,6 +211,18 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                         onPressed: () => Navigator.pop(ctx),
                         child: const Text('Close'),
                       ),
+                      if (newer != null && androidTools && hash != null)
+                        FilledButton(
+                          onPressed: downloading
+                              ? null
+                              : () {
+                                  Navigator.pop(ctx);
+                                  fetchUpdate(false);
+                                },
+                          child: Text(
+                            saved ? 'Download again' : 'Download APK',
+                          ),
+                        ),
                       if (update)
                         FilledButton(
                           onPressed: reloadDemo,
@@ -176,7 +241,11 @@ class _LiveDemoState extends ConsumerState<LiveDemo> {
                     loginAlert
                         ? 'New sign-in · Tap to review'
                         : newer != null
-                        ? 'Update available · $newer'
+                        ? (saved
+                              ? 'Update saved · Open Downloads'
+                              : downloading
+                              ? 'Verifying update…'
+                              : 'Update available · $newer')
                         : update
                         ? 'Demo · Update available · Tap to reload'
                         : widget.simulation

@@ -2,6 +2,7 @@ import '../../app/preferences.dart';
 import '../../auth/api_client.dart';
 import '../../shared/widgets/fin_motion.dart';
 import 'work_coach.dart';
+import 'household.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -252,6 +253,12 @@ class _Coach extends StatelessWidget {
     spacing: 12,
     children: [
       Text('Financial Coach', style: AppTypography.headline.onSurface(context)),
+      FilledButton.tonalIcon(
+        icon: const Icon(Icons.insights),
+        label: const Text('Coach scenarios'),
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => CoachLab(profile))),
+      ),
       if (profile != ProfileType.personal)
         FilledButton.icon(
           icon: const Icon(Icons.forum_outlined),

@@ -312,7 +312,7 @@ Build with `bash tool/android_demo.sh 1.5.0 7`. Compare with `bash tool/verify_a
 
 ### Connected worksheet and demo tools after 1.5.0
 
-Run the matching backend and Flutter client together. Open Account settings and select the worksheet entry in each profile. Personal has 18 forms, Business and Freelancer have 7 each and Merchant has 6. On Android, load the worksheet online first to use a cached form offline. Review the pending draft after reconnecting before saving. Signing out clears private local drafts.
+Run the matching backend and Flutter client together. Open Account settings and select the worksheet entry in each profile. Personal has 18 forms, Business and Freelancer have 7 each and Merchant has 6. On Android, load the worksheet online first to use a cached form offline. Review pending drafts in order after reconnecting before saving. Signing out clears private local drafts.
 
 Use the payment receipt area to set optional limits or flag and resolve a successful simulated payment privately. Notes never initiate refunds. In Merchant, allocate stock from Main to a named location before assigning that stock to local operations. Use the same location name for the team member. In a simulation, open the guide for the four-profile walkthrough. See the [coverage and limitations](DEVELOPMENT_ROADMAP.md#sections-1430-follow-up-after-150).
 
@@ -339,3 +339,24 @@ Use three phones, three distinct fictional accounts and different networks on th
 5. Test a pending worksheet draft on a shared device. Explicitly sign out and verify the draft is absent after re-entry. Check a different account's local data remains isolated.
 
 The isolated Chrome launcher accepts `--cold-start` with `--isolated` to simulate a single 502 before the Personal login. This is a local rehearsal only.
+
+### High-priority connected features after 1.6.0
+
+- **Personal → Account settings → Family budget**. Set the recurring monthly limit, then invite another account using its household ID and an alias. The recipient can accept or decline. Members see this month's shared expenses, including entries from before they joined, and can log expenses under their assigned alias. The author or owner can undo the newest entry. Remove a member or leave to end access. Previously shared entries remain in the owner’s budget. Refresh manually or leave the page open for a 20-second refresh. The service retains up to 12 months with activity, 10 invited or active members and 300 entries per month. Shared entries never debit an account. Months use Indian local time.
+- **Personal → Account settings → Bills & reviews**. Inspect cumulative commitments through days 7, 30 and 90. Overdue bills count once until resolved. Use Plan to change schedules. Flag a successful payment from Receipts. Investigate, resolve or reopen the private case here. The receipt keeps its notes. Only fictional payments are supported. No bank dispute, automatic charge, notification to the recipient or refund is initiated.
+- **Money Centre → Coach → Coach scenarios**. In each profile, ask a supported question and apply a percentage income drop or extra monthly cost. The hosted API uses the built-in intent classifier. Recorded flows determine the answer. Projections require activity in each of three completed months and show the baseline, changed net and evidence. No remote generative provider is connected.
+- **Offline drafts**. A rejected Personal transaction draft stays in the queue with a reason while other valid drafts sync. Discarding the pending copy leaves any server copy intact. Android worksheets hold up to 20 drafts per profile, including a legacy single draft. Review and add them individually once online. Explicit logout clears pending worksheets. Ledger postings and shared changes still require a connection.
+
+To rehearse on loopback, run the isolated three-phone launcher with `--cold-start --household`. The extra checks use a fresh household, test invitation and revocation with three accounts, and request four profile forecasts. Use only disposable test data.
+
+### Direct Android update delivery
+
+The next signed client adds an opt-in device preference under Account settings. While open, the app checks its authenticated release pulse. On Android 10+, a newer published build can be downloaded to Downloads on an unmetered network. Manual download is also available from the update banner. The Android installer always requires a user action. An APK already on 1.6.0 needs a manual upgrade to acquire this feature.
+
+Release operators first verify the signed build against its predecessor with `tool/verify_android_update.sh`. For a public release, the expected GitHub Releases tag is `android-vX.Y.Z` and asset is `FINsight-X.Y.Z.apk` in the existing repository. Only advertise after checking anonymous asset access. Configure the matching 64-character lower-case checksum in `FINSIGHT_APK_<build number>_SHA256` on the backend. Unset it to suppress download offers. The client checks the SHA-256 digest, package, signing certificate, version and increasing build number before exposing the file. No GitHub token belongs on a phone. Without a published checksum, manual distribution remains available.
+
+### Backup supervision
+
+Use the backend virtual environment on a Unix PostgreSQL operator host with pg_dump, pg_restore, permission to create temporary databases, the correct ERASURE_DIR and a dedicated private directory on durable storage. Use a separate directory per source. Protect archives and the journal at rest and keep both outside Git. Archives are database dumps, not application-encrypted files. Only run against databases you administer.
+
+From backend, run `python backup_watch.py run DATABASE /absolute/private/directory` for one due check or use `watch` in place of `run` under a supervisor for hourly checks. After 24 hours the job takes another archive, restores it to a new transient database, checks the schema and revoked credentials, drops that temporary database and writes an atomic report. Existing rotation keeps dumps for 30 days. The `status` mode exits nonzero on a missing, changed or 30-hour-old verified archive. Connect exit status or supervisor logs to an operator alert. The demo container has no configured durable external backup target. The repository’s disposable rehearsal is `bash tool/test_cloud_demo.sh`.

@@ -32,11 +32,15 @@ class DraftShelf extends ConsumerWidget {
                     ? 'Saved on this device · Waiting to sync'
                     : 'Waiting to sync. Keep this session open.',
               ),
+            if (state.conflicts.isNotEmpty)
+              const Text(
+                'Some drafts need review. Other drafts sync separately. Retry after correcting the account or discard only the local copy.',
+              ),
             for (final entry in rows.entries)
               ListTile(
                 title: Text(entry.value['description']),
                 subtitle: Text(
-                  '${formatRupees(MonetaryAmount(entry.value["amount"]))} · ${state.pending.containsKey(entry.key) ? "Waiting" : "Synced"}',
+                  '${state.conflicts.containsKey(entry.key) ? "${state.conflicts[entry.key]} · " : ""}${formatRupees(MonetaryAmount(entry.value["amount"]))} · ${state.pending.containsKey(entry.key) ? "Waiting" : "Synced"}',
                 ),
                 onTap: state.busy || state.pending.containsKey(entry.key)
                     ? null
@@ -72,7 +76,11 @@ class DraftShelf extends ConsumerWidget {
                           final ok = await showDialog<bool>(
                             context: context,
                             builder: (c) => AlertDialog(
-                              title: const Text('Delete draft?'),
+                              title: Text(
+                                state.pending.containsKey(entry.key)
+                                    ? 'Discard only this local draft?'
+                                    : 'Delete synced draft?',
+                              ),
                               actions: [
                                 TextButton(
                                   onPressed: () => Navigator.pop(c),

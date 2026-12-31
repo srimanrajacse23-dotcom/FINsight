@@ -126,9 +126,24 @@ module.exports = async function exercise({p, profile, api}, origin) {
     await press('Back');
   }
   await press(/^Money centre · Calendar/);
-  await select(['Alerts','Search','Reports','Coach','Vault','Calendar']);
+  await select(['Alerts','Search','Reports','Coach']);
+  await press('Coach scenarios');
+  const forecast=p.waitForResponse(r=>r.url().endsWith('/household/coach/'+profile)&&r.ok());
+  await press('Ask Coach');
+  assert.equal((await (await forecast).json()).topic,'forecast');
+  await press('Back');
+  await select(['Vault','Calendar']);
   await press('Back');
   await press('Account settings');
+  if(profile==='personal'){
+    await press(/^Family budget/);
+    await control('button','Set limit').waitFor();
+    await press('Back');
+    await press(/^Bills & reviews/);
+    await control('button','Refresh').waitFor();
+    await press('Back');
+    console.log('Family budget and commitments opened');
+  }
   await press(/worksheets/i);
   await control('button','Add record').waitFor();
   const sheet=await api('desk/'+profile);

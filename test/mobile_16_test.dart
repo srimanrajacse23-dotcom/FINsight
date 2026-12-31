@@ -55,6 +55,12 @@ void main() {
       await r.draft('Break even', ['Sample', 100, 2, 1, 50], 1);
       expect((await r.read())['draft']['version'], 1);
       await expectLater(r.draft('Second', [], 1), throwsStateError);
+      await r.draft('Cash runway', ['Project', 200, 4, 6, 2, 3], 1);
+      final pending = await r.read();
+      expect(pending['queued'], 2);
+      expect(pending['draft']['kind'], 'Break even');
+      await r.discard(pending['draft']['key']);
+      expect((await r.read())['draft']['kind'], 'Cash runway');
       api.owner = 'b';
       await expectLater(r.read(), throwsStateError);
       expect(

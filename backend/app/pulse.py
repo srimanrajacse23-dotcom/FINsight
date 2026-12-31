@@ -1,6 +1,7 @@
 """Private payment changes and centrally published mobile build identity."""
 
 import os
+import re
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -14,6 +15,11 @@ ANDROID_BUILD = 8
 ANDROID_VERSION = "1.6.0"
 
 
+def published_hash():
+    digest = os.getenv(f"FINSIGHT_APK_{ANDROID_BUILD}_SHA256", "")
+    return digest if re.fullmatch("[a-f0-9]{64}", digest) else None
+
+
 @router.get("/release")
 def release():
     if os.getenv("FINSIGHT_PHONES") != "1":
@@ -22,6 +28,7 @@ def release():
     return {
         "androidBuild": ANDROID_BUILD,
         "androidVersion": ANDROID_VERSION,
+        "apkSha256": published_hash(),
         "commit": commit
         if len(commit) == 40 and all(x in "0123456789abcdef" for x in commit)
         else None,
@@ -51,6 +58,7 @@ def pulse(s: Store = Depends()):
         ),
         androidBuild=ANDROID_BUILD,
         androidVersion=ANDROID_VERSION,
+        apkSha256=published_hash(),
         count=row.total if row else 0,
         profile=row.details["profile"] if row else None,
     )

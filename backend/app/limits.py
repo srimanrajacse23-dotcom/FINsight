@@ -39,6 +39,11 @@ limits = {
     "receipts/extract": 30,
     "wallet/lookup": 45,
     "wallet/receive": 30,
+    "household": 40,
+    **{
+        f"household/coach/{p}": 30
+        for p in ("personal", "merchant", "business", "freelancer")
+    },
     "auth/login": 30,
     "auth/register": 30,
     "auth/recover": 5,
