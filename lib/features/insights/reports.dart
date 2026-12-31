@@ -1,3 +1,5 @@
+import '../../finance/domain/scenarios.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -66,6 +68,8 @@ class _ReportsState extends ConsumerState<ReportsPanel> {
         if (error != null)
           Text(error!, style: const TextStyle(color: AppColors.expense)),
         for (final r in reports) _ReportCard(r, expanded: comparison == null),
+        if (comparison == null)
+          _Explorer(widget.report, key: ValueKey(widget.report.profile)),
         if (canPrint)
           OutlinedButton.icon(
             icon: const Icon(Icons.print_outlined),
@@ -140,6 +144,81 @@ class _ReportCard extends StatelessWidget {
                 ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Explorer extends StatefulWidget {
+  const _Explorer(this.report, {super.key});
+  final ProfileReport report;
+  @override
+  State<_Explorer> createState() => _ExplorerState();
+}
+
+class _ExplorerState extends State<_Explorer> {
+  int income = 0, cost = 0;
+  Widget control(String label, int value, ValueChanged<int> update) => Column(
+    children: [
+      Text('$label  ${value > 0 ? "+" : ""}$value%'),
+      Slider(
+        min: -20,
+        max: 20,
+        divisions: 8,
+        value: value.toDouble(),
+        label: '$value%',
+        onChanged: (n) => setState(() => update(n.round())),
+      ),
+    ],
+  );
+  @override
+  Widget build(BuildContext context) {
+    final s = Scenario.from(widget.report.months);
+    if (s == null) return const SizedBox.shrink();
+    final net = s.net(income, cost);
+    return Card(
+      child: ExpansionTile(
+        title: const Text('Cash flow scenarios'),
+        subtitle: Text('Next month · ${workMoney(net)} net'),
+        childrenPadding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            '${s.method.label} estimate using the last three completed months. Changes here only affect this preview.',
+          ),
+          const SizedBox(height: 16),
+          control('Money in', income, (n) => income = n),
+          control('Money out', cost, (n) => cost = n),
+          Text(
+            'Three months at this pace · ${workMoney(3 * net)}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          TextButton(
+            onPressed: () => setState(() {
+              income = cost = 0;
+            }),
+            child: const Text('Reset changes'),
+          ),
+          const Divider(),
+          if (s.count == 0)
+            const Text('Using the mean until more history is available.')
+          else ...[
+            Text(
+              'Average absolute error in net cash flow across ${s.count} past month(s). Each estimate used only earlier months. A short history can be unreliable.',
+            ),
+            for (final e in s.errors.entries)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(e.key.label),
+                subtitle: Text(workMoney(e.value)),
+                trailing: e.key == s.method
+                    ? const Icon(
+                        Icons.check_circle_outline,
+                        semanticLabel: 'Selected',
+                      )
+                    : null,
+              ),
+          ],
         ],
       ),
     );

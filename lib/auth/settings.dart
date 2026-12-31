@@ -1,3 +1,4 @@
+import 'api_client.dart' show Json;
 import '../app/preferences.dart';
 import '../features/dashboard/personalise.dart';
 import '../finance/domain/profile.dart';
@@ -12,6 +13,7 @@ import 'download_stub.dart' if (dart.library.js_interop) 'download_web.dart';
 import 'guide.dart';
 import 'android_profile.dart';
 import '../features/insights/desk.dart';
+import '../features/insights/team.dart';
 import 'device_lock.dart';
 
 import 'package:flutter/material.dart';
@@ -19,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'session.dart';
 import 'recovery.dart';
+import 'factor.dart';
 import '../app/android_tools.dart';
 import '../finance/state/wallet.dart' show phoneDemo;
 import '../app/privacy.dart';
@@ -433,6 +436,8 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                     AndroidProfile(session['id']),
                   Guide(demo),
                   if (phoneDemo) DeskLink(widget.profile),
+                  if (phoneDemo && widget.profile != ProfileType.personal)
+                    TeamLink(widget.profile),
                   if (DeviceLock.of(context) case final lock?)
                     SwitchListTile(
                       title: const Text('Require device unlock'),
@@ -547,6 +552,33 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                           builder: (_) => const RecoveryDialog(),
                         ),
                       ),
+                    if (phoneDemo && androidTools && !demo)
+                      for (final change in [false, true])
+                        ListTile(
+                          leading: Icon(
+                            change
+                                ? Icons.alternate_email
+                                : Icons.security_outlined,
+                          ),
+                          title: Text(
+                            change ? 'Change login email' : 'Authenticator app',
+                          ),
+                          onTap: busy
+                              ? null
+                              : () async {
+                                  final result = await showDialog<Json>(
+                                    context: context,
+                                    barrierDismissible: false,
+                                    builder: (_) => FactorDialog(change),
+                                  );
+                                  if (result != null && mounted) {
+                                    await run(
+                                      () => account.changeEmail(result),
+                                      'Sign in with your new email',
+                                    );
+                                  }
+                                },
+                        ),
                     ExpansionTile(
                       title: const Text('Change password'),
                       children: [

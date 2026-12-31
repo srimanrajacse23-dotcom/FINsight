@@ -105,20 +105,20 @@ Before a public release, verify on real devices and networks, complete accessibi
 
 The closed pilot now has a clean build export, Linux startup validation, authenticated cross-profile load checks and a disposable two-worker outage rehearsal. Qualify the actual installation, signed clients, physical-device workflows and accessibility separately. Keep public registration closed until independent reviews and operational approvals are recorded.
 
-## Phases 17–25 · Android 1.3.0 delivery and open work
+## Phases 17–25 · Android 1.4.0 delivery and open work
 
 This release is an incremental demo build. Production approval, external integrations and device acceptance remain open.
 
 | Phase | Included in this build | Work remaining |
 | --- | --- | --- |
 | 17 | Private hosted simulations, native print/CSV/JSON, system review reminders, supported Android dictation, hosted question matching, group invitations and Android sharing | Physical-device acceptance |
-| 18 | Optional Android device unlock, credential-save prompt for personal signups, signup length feedback and domain checks, device photo and default profile, single-use recovery codes, individual session revocation, foreground sign-in alerts | Verified email ownership, email recovery and change, second factor, trusted devices |
-| 19 | Signed 1.3.0, build notices, local upgrade verifier and isolated database restore rehearsal | Durable hosted backups and restore, monitoring, automatic deployment and rollback, in-app download and installation |
+| 18 | Optional Android device unlock, credential-save prompt for personal signups, signup length feedback and domain checks, device photo and default profile, single-use recovery codes, individual session revocation, foreground sign-in alerts, optional authenticator codes and login address changes | Verified email ownership, email delivery for recovery, trusted devices |
+| 19 | Signed 1.4.0, build notices, local upgrade verifier and isolated database restore rehearsal | Durable hosted backups and restore, monitoring, automatic deployment and rollback, in-app download and installation |
 | 20 | Account revision polling for Store commits, received-payment counts, encrypted draft queue and saved preferences, cached worksheets, read-only offline monthly summaries and stale edit checks | Event delivery, full offline dashboards and posting, full conflict resolution and background payment push |
 | 21 | Daily spending allowance, gold cost basis and purity comparison, investment gains, subscriptions, cover and goals worksheets, monthly bill creation, observed daily gold history | Additional quote provider, background alerts, portfolio and insurance provider integrations |
-| 22 | Two-week invoice/payable outlook and Android printing, attendance, leave, purchase approvals and tax worksheets, linked payables for gross pay, approved purchases and tax | Delegated roles, payroll runs, purchasing lifecycle and statutory reporting |
-| 23 | Project receipts less expenses per logged hour, hours overruns and printable invoices, contracts, retainers, currency, pricing and pipeline worksheets, linked projects and converted receipt posting | Contract execution, recurring billing, live FX and sales workflow |
-| 24 | Replenishment shortfall after stored and incoming stock, printable receipts, loyalty, promotion, closing and reorder worksheets, stock-linked promotional sales | Bluetooth printers, loyalty checkout integration, enforced store and cashier roles |
-| 25 | Embedded read-only financial topic matching, previous-topic follow-ups and new ledger-derived answers, private saved replies and ratings, opt-in device history, selected multilingual questions and monthly replies | Hosted generative inference, full multilingual coverage and broader predictive modelling |
+| 22 | Two-week invoice/payable outlook and Android printing, attendance, leave, purchase approvals and tax worksheets, linked payables for gross pay, approved purchases and tax, delegated purchase and leave reviews | Payroll runs, purchasing lifecycle and statutory reporting |
+| 23 | Project receipts less expenses per logged hour, hours overruns and printable invoices, contracts, retainers, currency, pricing and pipeline worksheets, linked projects and converted receipt posting, project-specific delegated time entry | Contract execution, recurring billing, live FX and sales workflow |
+| 24 | Replenishment shortfall after stored and incoming stock, printable receipts, loyalty, promotion, closing and reorder worksheets, stock-linked promotional sales, restricted single-product cashier sales and alias points accrual | Bluetooth printers, loyalty redemption, multiple stores and inventory permissions |
+| 25 | Embedded read-only financial topic matching, previous-topic follow-ups and new ledger-derived answers, private saved replies and ratings, opt-in device history, selected multilingual questions and monthly replies, interactive cash flow scenarios with rolling error comparisons in all four reports | Hosted generative inference, full multilingual coverage and broader predictive modelling |
 
 Use synthetic data throughout. Signing an APK does not authorize handling real payments.

@@ -118,6 +118,20 @@ with TestClient(app,base_url=os.environ["WEB_ORIGIN"]) as c:
     def make_code():
         return c.post("/api/v1/auth/recovery-code",headers=private,json={"password":login["password"]}).json()["code"]
     old,code=make_code(),make_code()
+    import base64,time
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.twofactor.totp import TOTP
+    def factor(action,**args):
+        return c.post("/api/v1/auth/factor",headers=private,json=dict(password=login["password"],action=action,**args))
+    secret=base64.b32decode(factor("begin").json()["key"])
+    gen=TOTP(secret,6,hashes.SHA1(),30)
+    one=gen.generate(int(time.time())-30).decode()
+    assert factor("enable",code=one).status_code==200
+    assert c.post("/api/v1/auth/login",headers=native,json=login).status_code==409
+    otp=gen.generate(int(time.time())).decode()
+    assert c.post("/api/v1/auth/login",headers=native,json=dict(login,code=otp)).status_code==200
+    assert c.post("/api/v1/auth/login",headers=native,json=dict(login,code=otp)).status_code==409
+    print("Authenticator challenge and replay checks passed")
     replacement=secrets.token_hex(21)
     def recover(key):
         return c.post("/api/v1/auth/recover",headers=native,json=dict(email=login["email"],code=key,new_password=replacement)).status_code
@@ -128,6 +142,11 @@ with TestClient(app,base_url=os.environ["WEB_ORIGIN"]) as c:
     signed=c.post("/api/v1/auth/login",json=dict(login,password=replacement),headers=native).json()
     restored_headers={**native,"Authorization":"Bearer "+signed["access"]}
     assert c.post("/api/v1/auth/recovery-code",headers=restored_headers,json={"password":replacement}).status_code==200
+    updated=dict(login,email="changed@example.com",password=replacement)
+    assert c.post("/api/v1/auth/change-email",headers=restored_headers,json=updated).status_code==200
+    assert c.get("/api/v1/pulse",headers=restored_headers).status_code==401
+    signed=c.post("/api/v1/auth/login",json=updated,headers=native).json()
+    restored_headers={**native,"Authorization":"Bearer "+signed["access"]}
     from app import market
     from datetime import datetime,timezone
     market.quote=lambda:dict(status="recent",price=800000,asOf=datetime.now(timezone.utc))

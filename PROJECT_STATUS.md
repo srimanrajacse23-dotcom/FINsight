@@ -410,3 +410,9 @@ The Android app adds connection-time sign-in alerts, offline monthly summaries, 
 Local qualification passed 111 backend tests, 204 Flutter tests and a disposable hosted database restore. The Chrome release check reconciled four profile reviews, opened 20 destinations, read two archive pages and verified session refresh and mobile logout. The APK upgrade verifier matched the existing signer, accepted build 5 and rejected the downgrade fixture.
 
 Four isolated Chrome journeys passed, including worksheet access and sign-out. Three simultaneous sessions verified simulated settlement and reconnect. Android 1.3.0 installed over 1.2.0 on the emulator and opened the updated login screen.
+
+## Android 1.4.0 · build 6 · phases 17–25 follow-up
+
+- Hosted optional authenticator sign-in, replay protection, recovery and login address change. No mailbox verification. Keep the existing policy secret stable. Team access uses workspace-scoped profile preferences for three revocable roles, a 100-event history and merchant alias points. Four profiles have interactive scenarios and historical forecast comparisons.
+- Local checks passed for 114 backend tests, migration drift, hosted setup and restore rehearsal, static analysis, 206 Flutter tests and four extra Settings widget tests. Isolated Chrome covered all four profiles, 20 navigation destinations, archive paging, offline draft and reversal, three concurrent sessions, single settlement and reconnect. The hosted retry on build 5 also passed and removed its three synthetic accounts.
+- Signed update package and checksum checked against build 5. Use synthetic data only. Physical acceptance, production operations, remaining profile workflows and provider gaps are tracked in DEVELOPMENT_ROADMAP.md. No new service configured.

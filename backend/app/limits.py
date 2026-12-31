@@ -42,6 +42,8 @@ limits = {
     "auth/login": 30,
     "auth/register": 30,
     "auth/recover": 5,
+    "auth/factor": 8,
+    "auth/change-email": 5,
     "auth/recovery-code": 5,
     "auth/sessions/end": 10,
     "auth/erase": 5,

@@ -81,7 +81,7 @@ class _RecoveryState extends ConsumerState<RecoveryDialog> {
         children: [
           Text(
             reset
-                ? 'Use the private code generated in Settings. Resetting signs out all sessions.'
+                ? 'Use the private code generated in Settings. Resetting removes the authenticator and signs out all sessions.'
                 : 'Keep this code outside FINsight. Anyone with it and your email can reset your password. A new code or password replaces the previous code.',
           ),
           if (!done)

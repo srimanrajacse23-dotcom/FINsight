@@ -109,7 +109,8 @@ class _SignIn extends ConsumerStatefulWidget {
 }
 
 class _SignInState extends ConsumerState<_SignIn> {
-  final confirm = TextEditingController();
+  final confirm = TextEditingController(), otp = TextEditingController();
+  bool challenge = false;
   final email = TextEditingController(),
       password = TextEditingController(),
       name = TextEditingController();
@@ -118,6 +119,7 @@ class _SignInState extends ConsumerState<_SignIn> {
   @override
   void dispose() {
     confirm.dispose();
+    otp.dispose();
     email.dispose();
     password.dispose();
     name.dispose();
@@ -151,7 +153,12 @@ class _SignInState extends ConsumerState<_SignIn> {
     try {
       await ref
           .read(sessionProvider.notifier)
-          .login(email.text, password.text, register ? name.text : null);
+          .login(
+            email.text,
+            password.text,
+            register ? name.text : null,
+            code: challenge ? otp.text.trim() : null,
+          );
       TextInput.finishAutofillContext(
         shouldSave:
             !phoneDemo ||
@@ -161,6 +168,10 @@ class _SignInState extends ConsumerState<_SignIn> {
       if (mounted) {
         setState(() {
           busy = false;
+          if (e is StateError && e.message.contains('authenticator')) {
+            challenge = true;
+            otp.clear();
+          }
           error = e is StateError
               ? e.message
               : 'Could not sign in. Check your details.';
@@ -288,6 +299,20 @@ class _SignInState extends ConsumerState<_SignIn> {
                     autocorrect: false,
                     onSubmitted: (_) => submit(),
                   ),
+                if (challenge && !register)
+                  TextField(
+                    controller: otp,
+                    decoration: const InputDecoration(
+                      labelText: 'Authenticator code',
+                    ),
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(6),
+                    ],
+                    onSubmitted: (_) => submit(),
+                  ),
                 if (error != null)
                   Semantics(
                     liveRegion: true,
@@ -326,6 +351,8 @@ class _SignInState extends ConsumerState<_SignIn> {
                         : () => setState(() {
                             register = !register;
                             confirm.clear();
+                            otp.clear();
+                            challenge = false;
                             password.clear();
                             hidden = true;
                             error = null;

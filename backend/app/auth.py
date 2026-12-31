@@ -13,6 +13,7 @@ from fastapi.security import HTTPBearer
 from pydantic import EmailStr, Field
 from sqlalchemy import select, text
 
+from . import factors
 from .database import database
 from .models import profiles, sessions, users
 from .retention import erase_rows, record_request
@@ -98,6 +99,8 @@ def current(
         in {
             "/api/v1/auth/change-password",
             "/api/v1/auth/recovery-code",
+            "/api/v1/auth/factor",
+            "/api/v1/auth/change-email",
             "/api/v1/auth/sessions/end",
             "/api/v1/auth/erase",
             "/api/v1/auth/sessions/end-others",
@@ -183,8 +186,12 @@ def register(body: Register, db=Depends(database)):
     return dict(id=uid, email=body.email.lower(), name=body.name)
 
 
+class PhoneLogin(Login):
+    code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
+
+
 @router.post("/login", response_model=Tokens)
-def login(body: Login, request: Request, response: Response, db=Depends(database)):
+def login(body: PhoneLogin, request: Request, response: Response, db=Depends(database)):
     user = (
         db.execute(
             select(users)
@@ -197,6 +204,12 @@ def login(body: Login, request: Request, response: Response, db=Depends(database
     check(user.password_hash if user else dummy, body.password)
     if not user:
         denied()
+    from .demo_scope import room_enabled
+
+    if room_enabled():
+        row = factors.read(db, user.id)
+        if factors.active(row):
+            factors.verify(db, row, body.code)
     return issue(db, user, response, request.headers.get("x-client") == "native")
 
 
@@ -266,6 +279,16 @@ def change(
         .where(users.c.id == user.id)
         .values(password_hash=hasher.hash(body.new_password), updated=now())
     )
+    from .demo_scope import room_enabled
+
+    if room_enabled():
+        db.execute(
+            text("DELETE FROM phone_demo.recovery WHERE uid=:uid"), dict(uid=user.id)
+        )
+        db.execute(
+            text("DELETE FROM phone_demo.factors WHERE uid=:uid AND NOT enabled"),
+            dict(uid=user.id),
+        )
     return revoke(db, response, sessions.c.uid == user.id)
 
 
@@ -414,6 +437,7 @@ def recover(body: ResetWithCode, response: Response, db=Depends(database)):
         .where(users.c.id == user.id)
         .values(password_hash=hasher.hash(body.new_password), updated=now())
     )
+    factors.clear(db, user.id)
     return revoke(db, response, sessions.c.uid == user.id)
 
 
@@ -447,3 +471,67 @@ def end_session(
     )
     db.commit()
     return {"ok": True}
+
+
+class FactorAction(VerifyPassword):
+    action: Literal["begin", "enable", "disable"]
+    code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
+
+
+@router.get("/factor")
+def factor_status(user=Depends(current), db=Depends(database)):
+    recovery_enabled()
+    return {"enabled": factors.active(factors.read(db, user.id))}
+
+
+@router.post("/factor")
+def factor(
+    body: FactorAction, request: Request, user=Depends(current), db=Depends(database)
+):
+    recovery_enabled()
+    try:
+        check(user.password_hash, body.password)
+    except HTTPException as exc:
+        raise HTTPException(409, "Check your password.") from exc
+    if body.action == "begin":
+        return factors.begin(db, user)
+    row = factors.read(db, user.id)
+    if factors.active(row) != (body.action == "disable"):
+        raise HTTPException(409, "Settings changed. Reopen authenticator setup.")
+    factors.verify(db, row, body.code)
+    if body.action == "disable":
+        factors.clear(db, user.id)
+    db.execute(
+        sessions.update()
+        .where(sessions.c.uid == user.id, sessions.c.id != request.state.sid)
+        .values(status="revoked", updated=now())
+    )
+    db.commit()
+    return {"ok": True}
+
+
+class ChangeEmail(VerifyPassword):
+    email: EmailStr
+    code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
+
+
+@router.post("/change-email")
+def change_email(
+    body: ChangeEmail, response: Response, user=Depends(current), db=Depends(database)
+):
+    recovery_enabled()
+    try:
+        check(user.password_hash, body.password)
+    except HTTPException as exc:
+        raise HTTPException(409, "Check your password.") from exc
+    if body.email.lower() == user.email:
+        raise HTTPException(409, "Choose a different email.")
+    row = factors.read(db, user.id)
+    if factors.active(row):
+        factors.verify(db, row, body.code)
+    db.execute(
+        users.update()
+        .where(users.c.id == user.id)
+        .values(email=body.email.lower(), updated=now())
+    )
+    return revoke(db, response, sessions.c.uid == user.id)

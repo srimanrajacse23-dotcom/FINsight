@@ -165,7 +165,12 @@ class ApiClient {
     _selectUser(result['user'] as Json, result['demo'] as Json?);
   }
 
-  Future<void> login(String email, String password, {String? name}) async {
+  Future<void> login(
+    String email,
+    String password, {
+    String? name,
+    String? code,
+  }) async {
     final body = {'email': email.trim(), 'password': password};
     if (name != null) {
       final created = await _send('POST', 'auth/register', {
@@ -182,6 +187,7 @@ class ApiClient {
       }
       _decode(created);
     }
+    if (code != null && code.isNotEmpty) body['code'] = code;
     await _accept(_decode(await _send('POST', 'auth/login', body)));
   }
 
@@ -277,6 +283,11 @@ class ApiClient {
       method: 'POST',
       body: {'password': password, 'new_password': replacement},
     );
+    await _clear();
+  }
+
+  Future<void> changeEmail(Json details) async {
+    await call('auth/change-email', method: 'POST', body: details);
     await _clear();
   }
 

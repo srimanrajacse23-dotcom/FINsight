@@ -52,9 +52,14 @@ class Session extends AsyncNotifier<Json?> {
     return restored ? await launch(api) : null;
   }
 
-  Future<void> login(String email, String password, String? name) async {
+  Future<void> login(
+    String email,
+    String password,
+    String? name, {
+    String? code,
+  }) async {
     final api = ref.read(apiProvider);
-    await api.login(email, password, name: name);
+    await api.login(email, password, name: name, code: code);
     final identity = await launch(api);
     if (ref.mounted) state = AsyncData(identity);
   }
@@ -77,6 +82,11 @@ class Session extends AsyncNotifier<Json?> {
           : 'Demo cleared. Your original workspace is restored.';
       state = AsyncData(api.user);
     }
+  }
+
+  Future<void> changeEmail(Json details) async {
+    await ref.read(apiProvider).changeEmail(details);
+    if (ref.mounted) state = const AsyncData(null);
   }
 
   Future<void> rename(String name) async {

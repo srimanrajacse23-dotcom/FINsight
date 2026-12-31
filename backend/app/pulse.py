@@ -33,8 +33,8 @@ def pulse(s: Store = Depends()):
         lastLogin=s.db.scalar(
             select(func.max(sessions.c.created)).where(sessions.c.uid == s.uid)
         ),
-        androidBuild=5,
-        androidVersion="1.3.0",
+        androidBuild=6,
+        androidVersion="1.4.0",
         count=row.total if row else 0,
         profile=row.details["profile"] if row else None,
     )
