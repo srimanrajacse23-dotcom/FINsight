@@ -135,6 +135,14 @@ module.exports = async function exercise({p, profile, api}, origin) {
   await select(['Vault','Calendar']);
   await press('Back');
   await press('Account settings');
+  if(profile!=='merchant'){
+    const path={personal:'portfolio',business:'year/',freelancer:'contracts'}[profile];
+    const loaded=p.waitForResponse(r=>r.url().includes('/review-tools/'+path)&&r.ok());
+    await press({personal:/Portfolio & markets/,business:/Financial year & GST/,freelancer:/Contract signatures/}[profile]);
+    await loaded;
+    await press('Back');
+    console.log('Review opened',profile);
+  }
   if(profile==='personal'){
     await press(/^Family budget/);
     await control('button','Set limit').waitFor();

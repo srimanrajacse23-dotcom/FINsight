@@ -1,3 +1,4 @@
+import '../../app/android_tools.dart' show deviceAction, androidTools;
 import '../../shared/widgets/fin_motion.dart';
 import '../../shared/widgets/fin_feedback.dart';
 import '../payments/scanner.dart';
@@ -296,6 +297,24 @@ class _StudioState extends ConsumerState<StudioWorkspace> {
         ],
         if (retail && doc.due == 0 && !returned)
           button('Return sale', () => form('return', parent: doc)),
+        if (retail && androidTools)
+          button('Bluetooth receipt', () async {
+            final sent = await deviceAction('receipt', {
+              'lines': [
+                'FINsight - Simulation',
+                'Invoice $number - $status',
+                ...lines,
+                'Total ${workMoney(doc.n("amount"))}',
+                '${returned ? "Refund recorded" : "Paid"} ${workMoney(doc.n("paid"))}',
+                'Balance ${workMoney(doc.due)}',
+              ],
+            });
+            if (mounted) {
+              notify(
+                sent ? 'Receipt sent to printer' : 'Print unconfirmed. Check permission and paired Bluetooth printer before retrying.',
+              );
+            }
+          }),
         if (canPrint)
           button(
             'Print / PDF',

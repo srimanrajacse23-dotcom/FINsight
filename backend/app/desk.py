@@ -306,6 +306,18 @@ def edit(profile: Profile, b: Edit, s: Store = Depends()):
     else:
         row = next((r for r in rows if r["id"] == b.key and r["kind"] == b.kind), None)
         require(row, "Record no longer available")
+        if b.kind == "Contracts":
+            status = (
+                preferences(s, profile)
+                .get("agreements", {})
+                .get(b.key, {})
+                .get("status")
+            )
+            require(status != "pending", "Withdraw the offer first")
+            require(
+                status != "signed" or b.action in ("finish", "link"),
+                "Signed terms are locked",
+            )
         if b.action == "link":
             require(
                 row["status"] in ("Approved", "Saved", "Accepted", "Won"),

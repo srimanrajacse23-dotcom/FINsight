@@ -414,8 +414,13 @@ def record(profile: Profile, body: Command, s: Store = Depends()):
         for i in b["items"].values():
             if i != item:
                 require(
-                    i.get("sku") != body.sku
-                    and (not body.barcode or i.get("barcode") != body.barcode),
+                    {
+                        x.strip().casefold()
+                        for x in (i.get("sku"), i.get("barcode"))
+                        if x
+                    }.isdisjoint(
+                        x.strip().casefold() for x in (body.sku, body.barcode) if x
+                    ),
                     "SKU or barcode in use",
                 )
     if k in ("order", "damage", "adjust", "transfer", "restore"):

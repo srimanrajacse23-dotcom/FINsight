@@ -1,3 +1,4 @@
+import 'review_tools.dart';
 import '../../shared/widgets/fin_feedback.dart';
 
 import 'package:file_selector/file_selector.dart';
@@ -110,7 +111,21 @@ class _VaultState extends ConsumerState<VaultPanel> {
       animationStyle: finModalMotion(context),
       builder: (c) => Dialog.fullscreen(
         child: Scaffold(
-          appBar: AppBar(title: Text(doc.title)),
+          appBar: AppBar(
+            title: Text(doc.title),
+            actions: [
+              IconButton(
+                tooltip: heading(c, ProfileType.merchant),
+                icon: const Icon(Icons.document_scanner_outlined),
+                onPressed: () => Navigator.push(
+                  c,
+                  MaterialPageRoute(
+                    builder: (_) => ReviewTools(profile, document: doc.id),
+                  ),
+                ),
+              ),
+            ],
+          ),
           body: Center(
             child: InteractiveViewer(
               maxScale: 6,

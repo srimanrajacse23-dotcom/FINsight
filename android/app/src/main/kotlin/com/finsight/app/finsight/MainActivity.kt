@@ -93,6 +93,7 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(engine.dartExecutor.binaryMessenger, "finsight/android").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
+                    "receipt" -> printPaired(this, call.argument<List<String>>("lines").orEmpty(), result)
                     "updatePreference" -> {
                         val prefs = getSharedPreferences("updates", MODE_PRIVATE)
                         call.argument<Boolean>("enabled")?.let { prefs.edit().putBoolean("enabled",it).apply() }

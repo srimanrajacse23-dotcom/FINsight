@@ -134,3 +134,36 @@ List<({String month, int actual, int estimate})> rollingChecks(
   }
   return result;
 }
+
+({int income, int expenses, int net, int count})? combinedForecast(
+  Iterable<ProfileReport> reports,
+  int months,
+  int decline,
+) {
+  if (months < 1 || months > 12 || decline < 0 || decline > 100) return null;
+  var income = 0, expenses = 0, count = 0;
+  const limit = 9007199254740991;
+  for (final r in reports) {
+    if (r.forecastIncome == null || r.forecastExpenses == null) continue;
+    income += r.forecastIncome!;
+    expenses += r.forecastExpenses!;
+    if (income < 0 ||
+        expenses < 0 ||
+        income > limit ~/ months ||
+        expenses > limit ~/ months) {
+      return null;
+    }
+    count++;
+  }
+  if (count == 0) return null;
+  income *= months;
+  expenses *= months;
+  final factor = 100 - decline;
+  income = income ~/ 100 * factor + (income % 100 * factor + 50) ~/ 100;
+  return (
+    income: income,
+    expenses: expenses,
+    net: income - expenses,
+    count: count,
+  );
+}

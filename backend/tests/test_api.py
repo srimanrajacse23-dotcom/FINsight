@@ -1932,6 +1932,14 @@ def test_studio_catalog_adjustments_and_legacy_stock(user):
         add("badcode", "catalog", **dict(catalog, parent="q", sku="M101")).status_code
         == 409
     )
+    assert (
+        add(
+            "collision",
+            "catalog",
+            **dict(catalog, parent="q", sku="101", barcode="m100"),
+        ).status_code
+        == 409
+    )
     ok(add("in", "restock", parent="p", units=5))
     ok(add("adj", "adjust", parent="p", units=1, name="Count correction"))
     ok(add("lost", "damage", parent="p", units=2, name="Cracked"))

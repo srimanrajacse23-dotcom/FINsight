@@ -1,3 +1,4 @@
+import '../features/insights/review_tools.dart';
 import 'api_client.dart' show Json;
 import '../app/preferences.dart';
 import '../features/dashboard/personalise.dart';
@@ -522,6 +523,8 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                       value: autoDownload!,
                       onChanged: updatePreference,
                     ),
+                  if (phoneDemo && widget.profile != ProfileType.merchant)
+                    ReviewLink(widget.profile),
                   if (phoneDemo) DeskLink(widget.profile),
                   if (phoneDemo && widget.profile == ProfileType.personal)
                     for (final calendar in [false, true])

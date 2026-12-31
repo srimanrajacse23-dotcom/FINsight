@@ -118,4 +118,12 @@ def remove(profile: Profile, key: Key, s: Store = Depends()):
         vault.delete().where(*scope(s, profile), vault.c.id == key)
     ).rowcount:
         raise HTTPException(404, "Document not found")
+    from . import work
+    from .models import profiles
+
+    p = s.uid if profile == "personal" else profile
+    prefs = work.preferences(s, p).copy()
+    warranties = prefs.get("warranties", {}).copy()
+    if warranties.pop(key, None):
+        s.update(profiles, p, preferences=dict(prefs, warranties=warranties))
     return s.save(dict(removed=True))

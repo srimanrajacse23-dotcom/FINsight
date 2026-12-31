@@ -170,3 +170,9 @@ Keep high and medium work separate. The deployed 1.6.0 client cannot supply an a
 | APK delivery | Device opt-in, release checksum gating, package and signature checks, Android Downloads | Requires a new signed client and accessible versioned release asset. Check delivery and installation on a physical device. |
 
 See the README for operating instructions. The medium-priority work remains separate.
+
+### Medium-priority connected review tools
+
+Implemented portfolio concentration and observed gold ranges, April–March statement snapshots and worksheet GST summaries, account-based contract acceptance, exact product scans and Android paired receipt output, Vault extraction and warranty dates, selectable cross-profile cash scenarios and English/Malay review controls. See README for entry points and assumptions.
+
+Remaining acceptance work covers camera and physical printer tests on supported phones, assistive technology and translation review, deployment of matching client and server builds, and historical price coverage on the target host. Certified signing, statutory filings, hard ledger locks and live securities pricing are outside this simulation.

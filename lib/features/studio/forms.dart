@@ -572,6 +572,28 @@ class _CartState extends State<_Cart> {
     setState(() {
       filter.text = value.trim();
       query = filter.text.toLowerCase();
+      if (query.isEmpty) return;
+      final matches = widget.products.where(
+        (p) => [
+          p.text('sku'),
+          p.text('barcode'),
+        ].any((v) => v.trim().toLowerCase() == query),
+      );
+      String message = 'Check scan and select an item manually';
+      if (matches.length == 1) {
+        final item = matches.single;
+        final cart = widget.quantities;
+        final count = cart[item.id] ?? 0;
+        if (count < item.n('units') && (count > 0 || cart.length < 50)) {
+          cart[item.id] = count + 1;
+          message = 'Added ${item.name} · ${count + 1} in cart';
+        } else {
+          message = 'Stock or cart limit reached';
+        }
+      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     });
   }
 

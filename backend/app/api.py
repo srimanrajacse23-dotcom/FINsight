@@ -6,7 +6,7 @@ from fastapi import APIRouter, Body, Depends, Query, UploadFile
 from pydantic import AwareDatetime
 from sqlalchemy import case, func, or_, select
 
-from . import continuity, household
+from . import continuity, household, review_tools
 from . import history as pages
 from . import ledger as l
 from . import models as m
@@ -20,6 +20,7 @@ router = APIRouter()
 router.include_router(pages.router)
 router.include_router(continuity.router)
 router.include_router(household.router)
+router.include_router(review_tools.router)
 
 
 def budget_rows(s):

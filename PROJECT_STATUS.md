@@ -451,3 +451,11 @@ The connected app adds household invitations, scoped shared expenses, evidence-b
 Passed 230 Flutter and 151 backend tests, Flutter analysis, Ruff, migration drift, ARM64 debug build and mobile web compilation. Four isolated Chrome journeys exercised the Coach and profile navigation. Three concurrent Chrome sessions checked household sharing and revocation, four forecast requests, readiness retry, single payment settlement and reconnect. A disposable PostgreSQL rehearsal verified archive reuse, isolated restore, credential invalidation and detection of an altered archive.
 
 No hosted rollout, backup service activation or release publication in this batch. A live signed APK download and physical Android acceptance remain unverified. See the high-priority roadmap table for the exact limits. Continue using fictional data.
+
+### Medium-priority connected review tools after 1.6.0
+
+Portfolio analysis, business close snapshots and GST estimates, account-based contract acceptance, merchant scan and receipt tools, document warranties, forecast scenarios and Malay review labels are on the development branch. Data uses existing profile preferences, worksheets, journal and Vault records.
+
+Verification passed 234 Flutter tests and 157 backend tests, Flutter analysis, Ruff, an Android ARM64 debug build and a release web build. Four isolated Chrome journeys exercised the profiles on disposable local data. A separate three-account Chrome run verified settlement, refresh and reconnect. The narrow layout comparison control was moved above the forecast and covered by Flutter regression tests.
+
+No deployment or signed release in this batch. Physical barcode capture, paper output and assistive technology still need device testing. See README for operational limits.

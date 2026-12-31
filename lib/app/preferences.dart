@@ -12,6 +12,19 @@ import 'notify_stub.dart'
     as platform;
 
 const malay = {
+  'Combined cash forecast': 'Ramalan tunai gabungan',
+  'Monthly estimates held constant. Internal transfers may overlap.':
+      'Anggaran bulanan kekal. Pindahan dalaman mungkin bertindih.',
+  'month': 'bulan',
+  'months': 'bulan',
+  'Income reduction': 'Pengurangan pendapatan',
+  'Excluded for missing history': 'Dikecualikan kerana rekod tidak cukup',
+  'No usable forecast for this selection': 'Tiada ramalan untuk pilihan ini',
+  'Profiles included': 'Profil disertakan',
+  'Income': 'Pendapatan',
+  'Expenses': 'Perbelanjaan',
+  'Projected net': 'Unjuran bersih',
+
   'Home': 'Utama',
   'Pay': 'Bayar',
   'Track': 'Jejak',

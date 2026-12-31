@@ -1,4 +1,5 @@
 import '../../finance/domain/scenarios.dart';
+import '../../app/preferences.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
 import '../../finance/domain/centre.dart';
+import '../../finance/domain/profile.dart';
 import '../../finance/domain/work.dart';
 import '../../finance/state/centre.dart';
 import '../../shared/widgets/finsight_section_card.dart';
@@ -64,6 +66,7 @@ class _ReportsState extends ConsumerState<ReportsPanel> {
             onPressed: () => setState(() => comparison = null),
             child: Text('Show only ${widget.report.profile.title}'),
           ),
+          ForecastPanel(reports),
         ],
         if (error != null)
           Text(error!, style: const TextStyle(color: AppColors.expense)),
@@ -224,6 +227,103 @@ class _ScenarioExplorerState extends State<ScenarioExplorer> {
               ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class ForecastPanel extends StatefulWidget {
+  const ForecastPanel(this.rows, {super.key});
+  final List<ProfileReport> rows;
+  @override
+  State<ForecastPanel> createState() => _ForecastState();
+}
+
+class _ForecastState extends State<ForecastPanel> {
+  int months = 3, decline = 0;
+  final selected = ProfileType.values.toSet();
+  @override
+  Widget build(BuildContext context) {
+    String t(String label) => labelFor(context, label);
+    final result = combinedForecast(
+      widget.rows.where((r) => selected.contains(r.profile)),
+      months,
+      decline,
+    );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                t('Combined cash forecast'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            Text(
+              t(
+                'Monthly estimates held constant. Internal transfers may overlap.',
+              ),
+            ),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final r in widget.rows)
+                  FilterChip(
+                    label: Text(t(r.profile.title)),
+                    selected: selected.contains(r.profile),
+                    onSelected: (v) => setState(() {
+                      if (v) {
+                        selected.add(r.profile);
+                      } else {
+                        selected.remove(r.profile);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final n in [1, 3, 6, 12])
+                  ChoiceChip(
+                    label: Text('$n ${t(n == 1 ? "month" : "months")}'),
+                    selected: n == months,
+                    onSelected: (_) => setState(() => months = n),
+                  ),
+              ],
+            ),
+            Text('${t("Income reduction")} · $decline%'),
+            Semantics(
+              label: t('Income reduction'),
+              child: Slider(
+                value: decline.toDouble(),
+                max: 100,
+                divisions: 20,
+                semanticFormatterCallback: (v) => '${v.round()}%',
+                onChanged: (v) => setState(() => decline = v.round()),
+              ),
+            ),
+            for (final r in widget.rows)
+              if (selected.contains(r.profile) &&
+                  (r.forecastIncome == null || r.forecastExpenses == null))
+                Text(
+                  '${t("Excluded for missing history")} — ${t(r.profile.title)}',
+                ),
+            if (result == null)
+              Text(t('No usable forecast for this selection'))
+            else
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  '${result.count} · ${t("Profiles included")}\n${t("Income")}  ${workMoney(result.income)}\n${t("Expenses")}  ${workMoney(result.expenses)}\n${t("Projected net")}  ${workMoney(result.net)}',
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

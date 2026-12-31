@@ -486,6 +486,15 @@ def overview(profile: Profile, s: Store = Depends()):
             else retail_view(book, today, calendar, alerts)
         )
     prefs = work.preferences(s, preferences_key(profile, s))
+    if prefs.get("warranties"):
+        for doc in listing(profile, s)["items"]:
+            expiry = prefs["warranties"].get(doc["id"])
+            if expiry:
+                calendar.append(
+                    event(
+                        doc["id"], expiry, "warranty", doc["title"], "Warranty expiry"
+                    )
+                )
     for r in prefs.get("desk", {}).get("rows", []):
         if r["status"] not in {"Saved", "Accepted", "Sent"}:
             continue
