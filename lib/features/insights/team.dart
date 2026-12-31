@@ -322,10 +322,11 @@ class _TeamState extends ConsumerState<_Team> {
                 onPressed: busy ? null : () => form(d),
                 child: Text('Assign ${d["role"]}'),
               ),
+              if (d['inventory'] != null) _Locations(d, busy, send),
               if ((d['outlets'] as Map? ?? {}).isNotEmpty)
                 ExpansionTile(
                   title: const Text('Sales by location'),
-                  subtitle: const Text('Team activity · shared inventory'),
+                  subtitle: const Text('Delegated sales and stock receipts'),
                   children: [
                     for (final e in (d['outlets'] as Map).entries)
                       ListTile(
@@ -343,7 +344,9 @@ class _TeamState extends ConsumerState<_Team> {
                     for (final e in rewards.entries)
                       ListTile(
                         title: Text(e.key),
-                        subtitle: Text('${e.value} pts'),
+                        subtitle: Text(
+                          customerSummary(e.value, d['customers']?[e.key]),
+                        ),
                         trailing: TextButton(
                           onPressed: busy || e.value == 0
                               ? null
@@ -562,6 +565,157 @@ class _Form extends State<_TeamForm> {
                 ),
           child: Text(grant ? 'Grant access' : 'Confirm'),
         ),
+      ],
+    );
+  }
+}
+
+String customerSummary(int points, Json? info) {
+  if (info == null) return '$points pts';
+  return '$points pts · ${info["tier"]}\n${info["visits"]} purchases · ${workMoney(info["spend"])}\nLast purchase ${info["last"]}';
+}
+
+class _Locations extends StatelessWidget {
+  const _Locations(this.data, this.busy, this.send);
+  final Json data;
+  final bool busy;
+  final Future<void> Function(String, Json) send;
+  @override
+  Widget build(BuildContext context) {
+    final inv = data['inventory'] as Json;
+    final bins = inv['bins'] as Json;
+    final names = ['main', ...bins.keys];
+    return ExpansionTile(
+      title: const Text('Stock by location'),
+      subtitle: Text('${names.length} locations · Transfer units'),
+      children: [
+        const Text(
+          'Main holds available stock. A transfer to a new location reserves its units. Cashiers with that location name will use only its stock, including when empty. Unassigned locations use Main.',
+        ),
+        for (final Json product in data['choices'])
+          ListTile(
+            title: Text(product['name']),
+            subtitle: Text(
+              [
+                for (final n in names)
+                  '${n == "main" ? "Main" : n} · ${n == "main" ? inv["main"][product["id"]] : bins[n][product["id"]] ?? 0}',
+              ].join('\n'),
+            ),
+            trailing: IconButton(
+              tooltip: 'Transfer stock',
+              icon: const Icon(Icons.swap_horiz),
+              onPressed: busy
+                  ? null
+                  : () async {
+                      String from = 'main', to = '';
+                      int selection = 0;
+                      int? units;
+                      final result = await showDialog<Json>(
+                        context: context,
+                        builder: (ctx) => StatefulBuilder(
+                          builder: (ctx, update) {
+                            final available =
+                                (from == 'main'
+                                        ? inv['main'][product['id']]
+                                        : bins[from][product['id']] ?? 0)
+                                    as int;
+                            final valid =
+                                to.isNotEmpty &&
+                                to != from &&
+                                (units ?? 0) > 0 &&
+                                units! <= available &&
+                                units! <= 1000000;
+                            return AlertDialog(
+                              scrollable: true,
+                              title: Text('Move ${product["name"]}'),
+                              content: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  DropdownButtonFormField<String>(
+                                    initialValue: from,
+                                    isExpanded: true,
+                                    decoration: const InputDecoration(
+                                      labelText: 'From',
+                                    ),
+                                    items: [
+                                      for (final n in names)
+                                        DropdownMenuItem(
+                                          value: n,
+                                          child: Text(n),
+                                        ),
+                                    ],
+                                    onChanged: (v) => update(() => from = v!),
+                                  ),
+                                  Text('$available available'),
+                                  Wrap(
+                                    children: [
+                                      for (final n in names.where(
+                                        (n) => n != from,
+                                      ))
+                                        ChoiceChip(
+                                          label: Text(n),
+                                          selected: to == n,
+                                          onSelected: (_) => update(() {
+                                            to = n;
+                                            selection++;
+                                          }),
+                                        ),
+                                    ],
+                                  ),
+                                  TextFormField(
+                                    key: ValueKey(selection),
+                                    initialValue: to,
+                                    maxLength: 48,
+                                    decoration: const InputDecoration(
+                                      labelText: 'To location or new name',
+                                    ),
+                                    onFieldSubmitted: (v) => update(
+                                      () => to = v.trim().toLowerCase(),
+                                    ),
+                                    onChanged: (v) => update(
+                                      () => to = v.trim().toLowerCase(),
+                                    ),
+                                  ),
+                                  TextField(
+                                    keyboardType: TextInputType.number,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Units',
+                                    ),
+                                    onChanged: (v) =>
+                                        update(() => units = int.tryParse(v)),
+                                  ),
+                                ],
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  child: const Text('Cancel'),
+                                ),
+                                FilledButton(
+                                  onPressed: !valid
+                                      ? null
+                                      : () => Navigator.pop(ctx, {
+                                          'source': from,
+                                          'destination': to,
+                                          'item': product['id'],
+                                          'units': units,
+                                          'expected':
+                                              inv['main'][product['id']],
+                                          'version': inv['version'],
+                                        }),
+                                  child: const Text('Move stock'),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      );
+                      if (result != null && context.mounted) {
+                        await send('transfer', result);
+                      }
+                    },
+            ),
+          ),
       ],
     );
   }

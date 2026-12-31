@@ -274,6 +274,16 @@ def freelance_view(book, calendar):
         f"{book['people'][key]['name']} · {money(paid)}"
         for key, paid in clients.most_common(5)
     ]
+    concentration = []
+    if clients and sum(clients.values()) > 0:
+        key, top = clients.most_common(1)[0]
+        concentration.append(
+            answer(
+                "How concentrated are my receipts?",
+                f"{book['people'][key]['name']} accounts for {top * 100 // sum(clients.values())}% of assigned receipts.",
+                "All client-linked project receipts. Unassigned receipts are excluded.",
+            )
+        )
     ranked_projects = [
         f"{name} · {money(net)} ({money(paid)} less {money(cost)})"
         for net, name, paid, cost in sorted(projects, reverse=True)[:5]
@@ -293,6 +303,7 @@ def freelance_view(book, calendar):
             "All-time project receipts less recorded expenses, excluding unpaid invoices.",
             *ranked_projects[1:],
         ),
+        *concentration,
     ]
 
 
@@ -323,7 +334,7 @@ def retail_view(book, today, calendar, alerts):
     for order in book["orders"].values():
         if not order["received"]:
             ordered[order["parent"]] += order["remaining"]
-    margins, needs = [], []
+    margins, needs, idle, depletion = [], [], [], []
     for key, p in book["items"].items():
         held = p["units"] + p["stored"]
         if p.get("day") and held:
@@ -332,6 +343,10 @@ def retail_view(book, today, calendar, alerts):
                     key, p["day"], "expiry", p["name"], f"Stock expiry · {held} units"
                 )
             )
+        if held and not demand[key]:
+            idle.append((held * p["cost"], p["name"]))
+        if demand[key] > 0:
+            depletion.append((30 * held // demand[key], p["name"]))
         qty = demand[key] + p.get("minimum", 0) - held - ordered[key]
         if qty > 0:
             needs.append((qty, p["name"]))
@@ -368,7 +383,84 @@ def retail_view(book, today, calendar, alerts):
             "Unit margin at list price before discounts and tax, using recorded unit cost.",
             *margin[1:],
         ),
+        *(
+            [
+                answer(
+                    "Which products have no recent sales?",
+                    f"{len(idle)} stocked products · {money(sum(x[0] for x in idle))} in recorded cost.",
+                    "No observed sales over 30 days, including newly stocked products.",
+                    *[f"{n} · {money(v)}" for v, n in sorted(idle, reverse=True)[:5]],
+                )
+            ]
+            if idle
+            else []
+        ),
+        *(
+            [
+                answer(
+                    "What could run out first?",
+                    f"{min(depletion)[1]} · {min(depletion)[0]} full days at the recent pace.",
+                    "All held units divided by average daily sales over 30 days, excluding pending deliveries.",
+                    *[f"{n} · {d} days" for d, n in sorted(depletion)[1:5]],
+                )
+            ]
+            if depletion
+            else []
+        ),
     ]
+
+
+def diagnostics(profile, months, today, alerts):
+    prior = months[1:4]
+    if len(prior) < 3 or not all(x["income"] or x["expenses"] for x in prior):
+        return []
+    income = [x["income"] for x in prior]
+    costs = [x["expenses"] for x in prior]
+    typical = sorted(costs)[1]
+    current = months[0]
+    answers = []
+    if typical and current["expenses"] * 4 > typical * 5:
+        alerts.append(
+            event(
+                current["month"],
+                str(today),
+                "insight",
+                "Unusually high outflows",
+                "Already more than 25% above the median of three completed months.",
+                current["expenses"] - typical,
+            )
+        )
+    evidence = [
+        f"{x['month']} · in {money(x['income'])}, out {money(x['expenses'])}"
+        for x in prior
+    ]
+    if profile == "freelancer" and max(income) > 0:
+        score = min(income) * 100 // max(income)
+        answers.append(
+            answer(
+                "How stable were my earnings?",
+                f"Income stability {score}/100. The lowest month brought in {money(min(income))}.",
+                "Lowest divided by highest receipts across three completed months. Low scores indicate greater variation.",
+                *evidence,
+            )
+        )
+    shock = min(income) - max(costs)
+    answers.append(
+        answer(
+            {
+                "business": "Could a slow month cover operating outflows?",
+                "freelancer": "How much buffer would a slow month need?",
+                "merchant": "Could lower collections cover a high-cost month?",
+                "personal": "How much would cover a difficult month?",
+            }[profile],
+            f"Shortfall of {money(-shock)} in this scenario."
+            if shock < 0
+            else f"Surplus of {money(shock)} in this scenario.",
+            "Combines the smallest inflow with the largest outflow from three completed months. Excludes opening balances. This combination may never have occurred.",
+            *evidence,
+        )
+    )
+    return answers
 
 
 def preferences_key(profile, s):
@@ -393,6 +485,41 @@ def overview(profile: Profile, s: Store = Depends()):
             if profile == "freelancer"
             else retail_view(book, today, calendar, alerts)
         )
+    prefs = work.preferences(s, preferences_key(profile, s))
+    for r in prefs.get("desk", {}).get("rows", []):
+        if r["status"] not in {"Saved", "Accepted", "Sent"}:
+            continue
+        values = r["values"]
+        schedule = {
+            "Warranty": (2, "Warranty expiry"),
+            "Financial milestone": (3, "Savings target"),
+            "Subscriptions": (2, "Subscription renewal"),
+            "Pipeline": (3, "Proposal decision"),
+            "Contracts": (2, "Contract end"),
+        }
+        if r["kind"] == "Financial milestone" and r["metrics"]["Remaining"] == 0:
+            continue
+        if r["kind"] in schedule:
+            index, detail = schedule[r["kind"]]
+            calendar.append(
+                event(r["id"], values[index], "worksheet", values[0], detail)
+            )
+    coach.extend(diagnostics(profile, result["months"], today, alerts))
+    if profile == "merchant":
+        customers = prefs.get("customers", {})
+        if customers:
+            repeat = sum(c["visits"] > 1 for c in customers.values())
+            inactive = sum(
+                (today - date.fromisoformat(c["last"])).days >= 30
+                for c in customers.values()
+            )
+            coach.append(
+                answer(
+                    "How many customers returned?",
+                    f"{repeat} of {len(customers)} have repeat purchases. {inactive} have been inactive for at least 30 days.",
+                    "Includes only named rewards purchases tracked since customer analytics began.",
+                )
+            )
     calendar.sort(key=lambda item: (item["day"], item["id"]))
     soon = (today + timedelta(days=7)).isoformat()
     for item in calendar:

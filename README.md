@@ -309,3 +309,9 @@ Build with `bash tool/android_demo.sh 1.5.0 7`. Compare with `bash tool/verify_a
 - **Freelancer → Retainers**. The run lists the next eligible cycle per retainer including overage. Issue up to 20 invoices with a common due date. Insufficient budget rolls back the run. Review any older outstanding cycles before running another batch.
 - **Merchant → Team access**. Set a location and optionally permit stock receipts for a cashier's assigned product. Location summaries count delegated activity against shared stock. Owners redeem non-cash rewards by alias, points and description. Redemptions update the rewards register without changing receipt totals.
 - **Release verification**. Run `backend/.venv/bin/python tool/watch_release.py 7 --commit "$(git rev-parse HEAD)"` after deployment. Add `--samples 5` to check once per minute for five samples. Any failed readiness, health, version or sign-in boundary check yields a nonzero exit. This tool schedules no recurring hosted jobs.
+
+### Connected worksheet and demo tools after 1.5.0
+
+Run the matching backend and Flutter client together. Open Account settings and select the worksheet entry in each profile. Personal has 18 forms, Business and Freelancer have 7 each and Merchant has 6. On Android, load the worksheet online first to use a cached form offline. Review the pending draft after reconnecting before saving. Signing out clears private local drafts.
+
+Use the payment receipt area to set optional limits or flag and resolve a successful simulated payment privately. Notes never initiate refunds. In Merchant, allocate stock from Main to a named location before assigning that stock to local operations. Use the same location name for the team member. In a simulation, open the guide for the four-profile walkthrough. See the [coverage and limitations](DEVELOPMENT_ROADMAP.md#sections-1430-follow-up-after-150).

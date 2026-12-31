@@ -197,6 +197,17 @@ def resolve(s, key, cancel=False):
         return p
     if cancel:
         return transition(s, key, "cancelled")
+    from .wallet import limits
+
+    caps = limits(s)
+    require(
+        not caps["single"] or p.amount <= caps["single"],
+        "Payment exceeds your single payment limit",
+    )
+    require(
+        not caps["daily"] or p.amount + caps["spent"] <= caps["daily"],
+        "Daily payment limit reached",
+    )
     account = s.active(accounts, p.account)
     b = s.one(bills, p.bill) if p.bill else None
     if account.balance < p.amount or (

@@ -428,6 +428,16 @@ def record(profile: Profile, body: Command, s: Store = Depends()):
                 body.units <= item["stored" if k == "restore" else "units"],
                 "Insufficient stock",
             )
+    if k == "restore":
+        from .work import preferences
+
+        held = sum(
+            v.get(p, 0) for v in preferences(s, "merchant").get("bins", {}).values()
+        )
+        require(
+            item["stored"] - body.units >= held,
+            "Move reserved stock back through Team access",
+        )
     if k in ("receive", "cancel_order"):
         order = b["orders"].get(p)
         require(order and order["remaining"], "Order closed")

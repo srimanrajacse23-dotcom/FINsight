@@ -6,6 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 from pydantic import Field
 
+from . import scenarios
 from .auth import new_id, now
 from .insights import Profile, preferences_key
 from .repository import Store, require
@@ -82,6 +83,9 @@ counts = {
     "On hand",
     "On order",
 }
+for profile_name, additions in scenarios.extra.items():
+    forms[profile_name].update(additions)
+counts.update(scenarios.counts)
 texts = {"Currency", "Cashier"}
 approval = {"Leave requests", "Purchase approvals"}
 dated = {"Attendance", "Store closing"}
@@ -171,7 +175,7 @@ def calculate(kind, v):
             "Projected units": demand,
             "Units to order": max(0, demand - v[4] - v[5]),
         }
-    raise ValueError(kind)
+    return scenarios.calculate(kind, v)
 
 
 def validate(labels, values):
@@ -208,7 +212,22 @@ class Edit(Input):
     version: int = Field(ge=0, strict=True)
     kind: Name
     action: Literal[
-        "add", "remove", "approve", "decline", "link", "order", "receive", "close"
+        "add",
+        "remove",
+        "approve",
+        "decline",
+        "link",
+        "order",
+        "receive",
+        "close",
+        "return",
+        "submit",
+        "accept",
+        "finish",
+        "cancel",
+        "share",
+        "pause",
+        "resume",
     ]
     due: date | None = None
     hours: int | None = Field(default=None, strict=True, gt=0, le=1000000)
@@ -226,6 +245,7 @@ def records(s, p):
 def get(profile: Profile, s: Store = Depends()):
     return dict(
         **records(s, profile),
+        scenarios=list(scenarios.extra[profile]),
         products=destinations(profile, s),
         forms={
             k: [
@@ -240,6 +260,14 @@ def get(profile: Profile, s: Store = Depends()):
 @router.post("/{profile}")
 def edit(profile: Profile, b: Edit, s: Store = Depends()):
     desk = records(s, profile)
+    if b.action == "add" and b.key:
+        existing = next((r for r in desk["rows"] if r.get("draft") == b.key), None)
+        if existing:
+            require(
+                existing["kind"] == b.kind and existing["values"] == b.values,
+                "Draft changed",
+            )
+            return {"ok": True}
     require(
         b.version == desk["version"],
         "Another device saved changes. Refresh before editing.",
@@ -267,6 +295,7 @@ def edit(profile: Profile, b: Edit, s: Store = Depends()):
             0,
             dict(
                 id=new_id(),
+                draft=b.key,
                 kind=b.kind,
                 values=b.values,
                 metrics=metrics,
@@ -279,13 +308,94 @@ def edit(profile: Profile, b: Edit, s: Store = Depends()):
         require(row, "Record no longer available")
         if b.action == "link":
             require(
-                row["status"] in ("Approved", "Saved"), "Already linked or not approved"
+                row["status"] in ("Approved", "Saved", "Accepted", "Won"),
+                "Already linked or not approved",
             )
             rows[rows.index(row)] = convert(s, profile, row, b)
-        elif b.action in ("order", "receive", "close"):
+        elif b.action == "share":
+            require(
+                b.kind == "Group split"
+                and b.quantity
+                and b.quantity <= row["values"][2]
+                and row["status"] == "Saved",
+                "Choose an open participant",
+            )
+            paid = row.get("paid", [])
+            require(b.quantity not in paid, "Already settled")
+            remaining = row["values"][2] - len(paid) - 1
+            rows[rows.index(row)] = dict(
+                row,
+                paid=paid + [b.quantity],
+                status="Saved" if remaining else "Settled",
+            )
+        elif b.action in {"receive", "return"}:
+            require(
+                row["kind"] == "Purchase approvals"
+                and row["status"] in ("Ordered", "Received", "Partial"),
+                "Check the order stage",
+            )
+            total = row["values"][1]
+            delivered = row.get(
+                "delivered", total if row["status"] == "Received" else 0
+            )
+            qty = b.quantity or (total - delivered if b.action == "receive" else 0)
+            history = row.get("deliveries", [])
+            require(
+                qty > 0 and len(history) < 200,
+                "Enter a positive quantity within the order",
+            )
+            delivered += qty if b.action == "receive" else -qty
+            require(
+                0 <= delivered <= total,
+                "Quantity exceeds outstanding or received units",
+            )
+            stage = (
+                "Received"
+                if delivered == total
+                else "Partial"
+                if delivered
+                else "Ordered"
+            )
+            rows[rows.index(row)] = dict(
+                row,
+                status=stage,
+                delivered=delivered,
+                deliveries=history
+                + [dict(action=b.action, quantity=qty, at=now().isoformat())],
+            )
+        elif b.action in {
+            "submit",
+            "accept",
+            "finish",
+            "cancel",
+            "pause",
+            "resume",
+        }:
+            transitions = {
+                "Contracts": {
+                    "Saved": {"submit": "Sent"},
+                    "Sent": {"accept": "Accepted", "cancel": "Cancelled"},
+                    "Accepted": {"finish": "Completed", "cancel": "Cancelled"},
+                },
+                "Pipeline": {
+                    "Saved": {"submit": "Sent"},
+                    "Sent": {"accept": "Won", "cancel": "Lost"},
+                },
+                "Subscriptions": {
+                    "Saved": {"pause": "Paused", "cancel": "Cancelled"},
+                    "Paused": {"resume": "Saved", "cancel": "Cancelled"},
+                },
+            }
+            stage = transitions.get(b.kind, {}).get(row["status"], {}).get(b.action)
+            require(stage, "Check the current stage")
+            rows[rows.index(row)] = dict(
+                row,
+                status=stage,
+                stages={**row.get("stages", {}), stage: now().isoformat()},
+            )
+        elif b.action in ("order", "close"):
             before, after = {
                 "order": ("Linked", "Ordered"),
-                "receive": ("Ordered", "Received"),
                 "close": ("Received", "Closed"),
             }[b.action]
             require(

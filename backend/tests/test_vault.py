@@ -34,6 +34,7 @@ def test_vault_is_private_and_sanitised():
         == 403
     )
     key = ok(c.post(path, json=body))["id"]
+    assert c.post(path, json=body).status_code == 409
     item = f"{path}/{key}"
     for actor, prefix in [(other, path), (c, "vault/business")]:
         assert not ok(actor.get(prefix))["items"]

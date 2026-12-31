@@ -423,3 +423,11 @@ Four isolated Chrome journeys passed, including worksheet access and sign-out. T
 - Added reviewed base payroll and retainer invoice runs, purchasing stages, location-level activity, delegated stock receipt permission and non-cash points redemption. Existing plan, worksheet and profile records remain authoritative. Hosted startup creates phone_demo.trusted with session deletion cascades.
 - Passed Flutter analysis and 215 Flutter tests, 117 backend tests, Ruff, migration drift, monitor fault checks, disposable cloud startup and restore, four isolated mobile Chrome journeys, 20 navigation checks, settlement and reconnect across three sessions. Verified signing identity, checksum and emulator upgrade from build 6 to build 7 with sign-in screen launch.
 - Physical Android background scheduling, actual delivery on three phones and full device acceptance remain unverified. See DEVELOPMENT_ROADMAP.md for outstanding workflows, provider limitations and operational gaps. Use only fictional records.
+
+## Connected app follow-up to 1.5.0
+
+See [sections 14–30](DEVELOPMENT_ROADMAP.md#sections-1430-follow-up-after-150) for the scope and gaps. This source update adds 21 projections and trackers across four profiles, receipt reviews, payment caps, location stock controls, loyalty history, worksheet transitions, vault image checks and a simulation walkthrough. Existing tables hold scoped events and versioned profile preferences. No schema upgrade or new provider is required. Old servers lack the new routes. Deploy the matching server before distributing a new client.
+
+Local verification used synthetic data. All 142 backend and 218 Flutter tests passed. Ruff, Flutter analysis and Alembic drift checks passed. The web release opened 20 destinations and reconciled each profile. The local cloud rehearsal checked shared QR activity and database restoration. No hosted rollout or physical phone certification is included.
+
+Four isolated mobile Chrome journeys checked worksheet availability, profile navigation and settings. Three concurrent Chrome sessions verified single settlement on retry for Merchant, Business and Freelancer, automatic refresh and Merchant reconnect. An ARM64 debug build compiled against a loopback test URL with JDK 21. It is for build verification only.

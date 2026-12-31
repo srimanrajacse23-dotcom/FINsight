@@ -47,6 +47,8 @@ class PrivateCache {
       for (final profile in ['personal', 'business', 'merchant', 'freelancer'])
         'overview.$profile',
       'drafts',
+      for (final p in ['personal', 'business', 'freelancer', 'merchant'])
+        'pending.$p',
       'desk.personal',
       'desk.business',
       'desk.merchant',

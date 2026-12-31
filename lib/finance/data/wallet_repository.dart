@@ -41,6 +41,7 @@ typedef Receipt = ({
   String? entry,
   String? reference,
   List<String> timeline,
+  List<String> issues,
 });
 typedef HistoryPage = ({List<Receipt> items, bool more});
 
@@ -239,11 +240,16 @@ class WalletRepository {
     account: d['account'] as String?,
     entry: d['entry'] as String?,
     reference: d['reference'] as String?,
+    issues: [
+      for (final e in d['issues'] ?? [])
+        '${e["status"]} · ${stamp(e["date"])} · ${e["note"]}',
+    ],
     timeline: [
       for (final e in d['timeline'] ?? [])
         '${e["status"]} · ${stamp(e["date"])}',
     ],
   );
+  Future<Json> caps() => api.call('wallet/limits');
   Future<Receipt> receipt(String id) async =>
       readReceipt(await api.call('wallet/receipt/$id'));
   Future<HistoryPage> history(String term, String status, int page) async {

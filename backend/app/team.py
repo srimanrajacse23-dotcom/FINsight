@@ -99,6 +99,8 @@ def overview(p: work.Profile, s: Store = Depends()):
                     )
         assignments.append(dict(owner=r.uid, name=r.name, grant=g, pending=pending))
     return dict(
+        inventory=inventory(s) if p == "merchant" else None,
+        customers=work.preferences(s, p).get("customers", {}),
         member=s.uid,
         role=roles[p],
         choices=choices(s, p),
@@ -199,6 +201,9 @@ def act(p: work.Profile, b: Command, s: Store = Depends()):
             planner.Movement(id=key, kind="restock", parent=g["item"], units=b.amount),
             owner,
         )
+        outlet = (g.get("outlet") or "main").casefold()
+        if outlet in work.preferences(owner, p).get("bins", {}):
+            move(owner, g["item"], "main", outlet, b.amount)
         details = dict(record=key, description=f"{g['product']} +{b.amount} units")
     elif p == "merchant":
         require(
@@ -209,6 +214,9 @@ def act(p: work.Profile, b: Command, s: Store = Depends()):
             "Enter 1–100 units within sale limits",
         )
         total = b.amount * g["price"]
+        outlet = (g.get("outlet") or "main").casefold()
+        if outlet in work.preferences(owner, p).get("bins", {}):
+            move(owner, g["item"], outlet, "main", b.amount)
         planner.record(
             p,
             planner.Movement(
@@ -226,7 +234,20 @@ def act(p: work.Profile, b: Command, s: Store = Depends()):
             require(customer in rewards or len(rewards) < 200, "Reward register full")
             points = total * g["rate"] // 10000
             rewards[customer] = rewards.get(customer, 0) + points
-            work.change(owner, p, teamRewards=rewards)
+            customers = work.preferences(owner, p).get("customers", {}).copy()
+            old = customers.get(customer, {})
+            spend = old.get("spend", 0) + total
+            customers[customer] = dict(
+                spend=spend,
+                visits=old.get("visits", 0) + 1,
+                last=now().date().isoformat(),
+                tier="Gold"
+                if spend >= 500000
+                else "Silver"
+                if spend >= 100000
+                else "Member",
+            )
+            work.change(owner, p, teamRewards=rewards, customers=customers)
             details.update(points=points, customer=customer)
     else:
         require(b.action == "time" and b.amount, "Enter minutes")
@@ -285,4 +306,87 @@ def redeem(b: Redemption, s: Store = Depends()):
         description=b.benefit,
         customer=k,
         points=-b.points,
+    )
+
+
+class Transfer(Input):
+    item: Key
+    source: Name
+    destination: Name
+    units: int = Field(strict=True, ge=1, le=1000000)
+    version: int = Field(strict=True, ge=0)
+    expected: int = Field(strict=True, ge=0)
+
+
+def inventory(s):
+    prefs = work.preferences(s, "merchant")
+    bins = prefs.get("bins", {})
+    return dict(
+        version=prefs.get("stockVersion", 0),
+        bins=bins,
+        main={
+            k: v["units"]
+            for k, v in studio.project(planner.records(s, "merchant"))["items"].items()
+        },
+    )
+
+
+def move(owner, key, source, destination, qty):
+    p = "merchant"
+    data = inventory(owner)
+    require(
+        key in data["main"] and source != destination,
+        "Choose a product and two different stores",
+    )
+    bins = {k: v.copy() for k, v in data["bins"].items()}
+    if source != "main":
+        require(
+            bins.get(source, {}).get(key, 0) >= qty,
+            "Insufficient stock at this location",
+        )
+        bins[source][key] -= qty
+    if destination != "main":
+        require(destination in bins or len(bins) < 50, "Maximum 50 stores")
+        stock = bins.setdefault(destination, {})
+        stock[key] = stock.get(key, 0) + qty
+    if destination == "main":
+        work.change(owner, p, bins=bins, stockVersion=data["version"] + 1)
+    if "main" in (source, destination):
+        studio.record(
+            p,
+            studio.Command(
+                id=new_id(),
+                kind="transfer" if source == "main" else "restore",
+                parent=key,
+                units=qty,
+            ),
+            owner,
+        )
+    if destination != "main":
+        work.change(owner, p, bins=bins, stockVersion=data["version"] + 1)
+
+
+@router.post("/merchant/transfer")
+def transfer(b: Transfer, s: Store = Depends()):
+    owner = locked(s, s.uid)
+    source, destination = b.source.casefold(), b.destination.casefold()
+    data = inventory(owner)
+    require(
+        data["version"] == b.version and data["main"].get(b.item) == b.expected,
+        "Refresh stock before moving items",
+    )
+    require(
+        all(n.isprintable() and len(n) <= 48 for n in (source, destination)),
+        "Check store names",
+    )
+    move(owner, b.item, source, destination, b.units)
+    name = next(v["name"] for v in choices(owner, "merchant") if v["id"] == b.item)
+    return log(
+        s,
+        "merchant",
+        team(owner, "merchant"),
+        "Transfer",
+        {"label": "Owner"},
+        description=f"{name} × {b.units} · {source} → {destination}",
+        record=b.item,
     )

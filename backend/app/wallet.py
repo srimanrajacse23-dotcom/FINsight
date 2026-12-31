@@ -521,6 +521,10 @@ def receipt(key: str, s: Store = Depends()):
         handle=public.get("handle"),
         reference=public.get("reference"),
         timeline=timeline,
+        issues=[
+            dict(status=x.details["status"], note=x.details["note"], date=x.created)
+            for x in reversed(issues(s, key))
+        ],
     )
 
 
@@ -551,3 +555,82 @@ def request_state(key: Key, s: Store = Depends()):
         return {"state": "paid"}
     expired = datetime.fromisoformat(row.details["expires"]) <= now()
     return {"state": "expired" if expired else "pending"}
+
+
+class Limits(Input):
+    single: Amount | None = None
+    daily: Amount | None = None
+    revision: int = Field(strict=True, ge=0)
+
+
+@router.get("/limits")
+def limits(s: Store = Depends()):
+    from sqlalchemy import func
+
+    from .ledger import zone
+
+    latest = (
+        s.db.execute(
+            s.query(wallet)
+            .where(c.kind == "limits")
+            .order_by(c.created.desc(), c.id)
+            .limit(1)
+        )
+        .mappings()
+        .first()
+    )
+    caps = latest.details if latest else dict(single=None, daily=None, revision=0)
+    start = now().astimezone(zone).replace(hour=0, minute=0, second=0, microsecond=0)
+    spent = s.db.scalar(
+        select(func.sum(payments.c.amount)).where(
+            payments.c.uid == s.uid,
+            payments.c.status == "successful",
+            payments.c.updated >= start,
+            payments.c.updated < start + timedelta(days=1),
+        )
+    )
+    return dict(**caps, spent=int(spent or 0))
+
+
+@router.post("/limits")
+def update_limits(body: Limits, s: Store = Depends()):
+    require(
+        body.revision == limits(s)["revision"],
+        "Payment limits changed. Reopen settings.",
+    )
+    require(
+        not body.single or not body.daily or body.single <= body.daily,
+        "Single limit exceeds daily limit",
+    )
+    events(
+        s, "limits", single=body.single, daily=body.daily, revision=body.revision + 1
+    )
+    return s.save({"ok": True})
+
+
+class Issue(Input):
+    note: Name
+    version: int = Field(strict=True, ge=0)
+
+
+def issues(s, key):
+    return s.rows(wallet, c.kind == "issue", c.details["payment"].astext == key)
+
+
+@router.post("/issue/{key}")
+def issue(key: str, body: Issue, s: Store = Depends()):
+    payment = s.one(payments, key)
+    require(payment.status == "successful", "Choose a successful payment")
+    history = issues(s, key)
+    require(
+        len(history) == body.version and len(history) < 2,
+        "Review changed or already closed",
+    )
+    events(
+        s,
+        "issue",
+        payment=key,
+        note=body.note,
+        status="Resolved" if history else "Flagged",
+    )
+    return s.save({"ok": True})

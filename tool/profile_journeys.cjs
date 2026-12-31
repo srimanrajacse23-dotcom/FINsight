@@ -132,8 +132,15 @@ module.exports = async function exercise({p, profile, api}, origin) {
   await press(/worksheets/i);
   await control('button','Add record').waitFor();
   const sheet=await api('desk/'+profile);
-  assert.equal(Object.keys(sheet.forms).length,profile==='freelancer'?5:4);
+  assert.equal(Object.keys(sheet.forms).length,{personal:18,business:7,freelancer:7,merchant:6}[profile]);
   await press('Back');
+  assert.deepEqual(sheet.scenarios, {
+    personal:['Net worth','Investment benchmark','Gold accumulation','Warranty','Financial milestone','Life change','Group split','Emergency reserve','Household budget','Savings challenge','Credit usage','Recurring investment','Retirement','Debt strategies'],
+    business:['Break even','Cash runway','Working capital'],
+    freelancer:['Client risk','Capacity'],
+    merchant:['Supplier comparison','Price change']
+  }[profile]);
+  for (const kind of sheet.scenarios) assert.ok(sheet.forms[kind]?.length > 1,kind);
   console.log(profile,'planning worksheets loaded');
   await press(/^Personalise/);
   await press('Move down');

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'session.dart';
+import 'presentation.dart';
 
 class Guide extends ConsumerWidget {
   const Guide(this.demo, {super.key});
@@ -12,6 +13,15 @@ class Guide extends ConsumerWidget {
     leading: const Icon(Icons.explore_outlined),
     title: Text(demo ? 'Demo guide & health check' : 'Explore FINsight'),
     children: [
+      if (demo)
+        FilledButton.icon(
+          icon: const Icon(Icons.slideshow),
+          label: const Text('Present all four profiles'),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const DemoPresentation()),
+          ),
+        ),
       if (demo)
         ref
             .watch(demoCheckProvider)

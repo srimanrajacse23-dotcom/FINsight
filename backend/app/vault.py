@@ -82,6 +82,13 @@ def upload(profile: Profile, body: Upload, s: Store = Depends()):
     clean = storage.validate(
         raw, "image/png" if raw.startswith(b"\x89PNG") else "image/jpeg"
     )
+    for row in s.db.execute(
+        select(vault.c.id, vault.c.image).where(*scope(s, profile))
+    ).yield_per(1):
+        require(
+            unseal(row.image, f"{s.uid}/{profile}/{row.id}/image") != clean,
+            "This image is already saved in this profile",
+        )
     key = new_id()
     context = f"{s.uid}/{profile}/{key}/"
     s.add(

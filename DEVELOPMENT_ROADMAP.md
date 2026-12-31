@@ -122,3 +122,27 @@ This release is an incremental demo build. Production approval, external integra
 | 25 | Embedded read-only financial topic matching, previous-topic follow-ups and new ledger-derived answers, private saved replies and ratings, opt-in device history, selected multilingual questions and monthly replies, interactive cash flow scenarios with rolling error comparisons, trend fitting and shortfall stress tests in all four reports | Hosted generative inference, full multilingual coverage and broader predictive modelling |
 
 Use synthetic data throughout. Signing an APK does not authorize handling real payments.
+
+## Sections 14–30 follow-up after 1.5.0
+
+The pasted feature specification ends at 13. This maps the subsequent gap review to the connected app. It describes source coverage, not hosted availability. All amounts are simulated. A worksheet records inputs and computes results without moving money.
+
+| Section | Available scope | Remaining boundary |
+| --- | --- | --- |
+| 14 Payments | Group shares reconcile to the last paise, individual settlement markers, optional daily and single caps, receipt issue history | No group collection, automated dispute processing or bank scheduler. Review beneficiary and failed recurring payment flows separately. |
+| 15 Personal | Net worth, emergency reserve, household budget, credit use, savings challenges, retirement, debt payoff comparison, milestones and subscription states | Household inputs are private. No collaborative family ledger, bureau feed or automatic portfolio import. Pausing a worksheet does not cancel a linked bill. |
+| 16 Investments | Benchmark comparison, recurring investment projections and gold accumulation at user-entered prices | No market execution, diversified securities feed or verified background delivery on a phone. |
+| 17 Business | Partial purchase receipts and returns, working capital, cash runway and break-even | Quantities track approvals. No automatic supplier credits, statutory filings or full accounting close. |
+| 18 Freelancer | Contract and opportunity states, client exposure, capacity and remaining work estimates | No signature service, automatic FX feed or validated payment reliability model. |
+| 19 Merchant | Location allocations and transfers, sales history by customer alias, loyalty tiers, stock indicators, price and supplier comparisons | Unallocated locations use shared stock. Printer and barcode workflows need hardware qualification. |
+| 20 Teams | Location stock checks on delegated operations | No paid entitlement service or full multi-organisation administration. |
+| 21 Documents | Duplicate image checks within a vault, dated warranty records | Warranty entries are manual. No external sharing or automated warranty extraction. |
+| 22 Offline | One pending Android worksheet per account, workspace and profile with review and retry | No general offline ledger merge or disconnected payments. |
+| 23 Identity | Existing trust and session controls, private payment controls | Email delivery, recovery by email and independent privacy review remain open. |
+| 24 Demo | Seeded worksheets and a masked four-profile walkthrough in simulation | Linked screens can show demo amounts. Use fictional data. |
+| 25 Operations | Local release, database and restore rehearsals | Managed monitoring, automatic rollback and physical upgrade rehearsal remain open. |
+| 26 Intelligence | Cash extremes, spending comparisons, income stability and profile-specific indicators | Rule-based estimates. No hosted generative model. |
+| 27 Evidence | Deterministic calculations with explicit inputs and regression cases | No independent model validation or drift review. |
+| 28 Scenarios | Income loss, new costs, investment, debt, capacity and pricing projections | Independent inputs. No combined multi-profile stress model. |
+| 29 Experience | Guided presentation, reduced-motion transition and masked totals | Full accessibility, translation and physical device review remain open. |
+| 30 Integrity | Integer paise, revision checks, draft replay protection and share reconciliation | Requires broader concurrency, reconciliation and independent release review before real use. |

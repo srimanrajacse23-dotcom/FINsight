@@ -868,6 +868,15 @@ def worksheets(s, today):
             "Reorder plan": ["Assam tea", 86, 30, 7, 8, 5],
         },
     }
+    from .scenarios import examples as samples
+    from .scenarios import extra
+
+    samples = {
+        **samples,
+        "Warranty": ["Monitor", day, later, 1800000],
+        "Financial milestone": ["Travel", 5000000, 2000000, later],
+    }
     for p, items in examples.items():
+        items.update({kind: samples[kind] for kind in extra[p]})
         for version, (kind, values) in enumerate(items.items()):
             edit(p, Edit(version=version, kind=kind, action="add", values=values), s)

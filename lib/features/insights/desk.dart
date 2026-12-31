@@ -11,6 +11,13 @@ import '../business/print_stub.dart'
     if (dart.library.js_interop) '../business/print_web.dart';
 
 const units = {
+  'Milligrams',
+  'People paying one extra paise',
+  'Snowball months',
+  'Avalanche months',
+  'Full months covered',
+  'Weeks required',
+  'Break-even units',
   'Months',
   'Minutes',
   'Calendar days',
@@ -18,8 +25,11 @@ const units = {
   'Projected units',
   'Units to order',
 };
-String display(String label, int value) =>
-    units.contains(label) ? '$value' : workMoney(value);
+String display(String label, int value) => label.endsWith('%')
+    ? '${value ~/ 100}.${(value % 100).toString().padLeft(2, '0')}%'
+    : units.contains(label)
+    ? '$value'
+    : workMoney(value);
 
 Object? deskInput(String type, String raw) {
   final s = raw.trim();
@@ -57,8 +67,8 @@ class DeskLink extends StatelessWidget {
     leading: const Icon(Icons.fact_check_outlined),
     title: Text('${profile.title} worksheets'),
     subtitle: Text(switch (profile) {
-      ProfileType.personal => 'Investments, subscriptions, cover and savings',
-      ProfileType.business => 'Attendance, leave, purchases and tax',
+      ProfileType.personal => 'Split bills, investments, debt and retirement',
+      ProfileType.business => 'Payroll inputs, orders, cash runway and tax',
       ProfileType.freelancer =>
         'Contracts, retainers, quotes, currency and pipeline',
       ProfileType.merchant => 'Rewards, offers, store closing and reorders',
@@ -133,7 +143,44 @@ class _DeskState extends ConsumerState<_Desk> {
       context: context,
       builder: (_) => _Form(kind, fields),
     );
-    if (mounted && values != null) await save(d, kind, 'add', values: values);
+    if (!mounted || values == null) return;
+    if (d['offline'] == true) {
+      try {
+        await repo.draft(kind, values, d['version']);
+        if (mounted) load();
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Could not save this draft. Check device storage or refresh.',
+              ),
+            ),
+          );
+        }
+      }
+    } else {
+      await save(d, kind, 'add', values: values);
+    }
+  }
+
+  Future<void> delivery(Json d, Json row, String action) async {
+    final result = await showDialog<List<Object>>(
+      context: context,
+      builder: (_) =>
+          _Form(action == 'return' ? 'Return to supplier' : 'Record receipt', [
+            {'label': 'Units', 'type': 'count'},
+          ]),
+    );
+    if (result != null && mounted) {
+      await save(
+        d,
+        row['kind'],
+        action,
+        key: row['id'],
+        link: {'quantity': result.first},
+      );
+    }
   }
 
   Future<void> confirm(Json d, Json row, String action) async {
@@ -195,20 +242,36 @@ class _DeskState extends ConsumerState<_Desk> {
               }
               final d = s.requireData;
               final forms = d['forms'] as Json;
-              final kind = selected ?? forms.keys.first;
+              final draft = d['draft'] as Json?;
+              final kind = selected ?? draft?['kind'] ?? forms.keys.first;
               final fields = (forms[kind] as List).cast<Json>();
               final rows = (d['rows'] as List)
                   .cast<Json>()
                   .where((r) => r['kind'] == kind)
                   .toList();
               final offline = d['offline'] == true;
+              final scenario = (d['scenarios'] as List? ?? []).contains(kind);
               final totals = <String, int>{};
               for (final r in rows) {
-                if (r['status'] == 'Declined') continue;
+                if (scenario ||
+                    [
+                      'Declined',
+                      'Lost',
+                      'Paused',
+                      'Cancelled',
+                    ].contains(r['status'])) {
+                  continue;
+                }
                 (r['metrics'] as Json).forEach((k, v) {
                   if (!{
                     'Annual cost per ₹1 lakh',
                     'Sale price',
+                    'People paying one extra paise',
+                    'Snowball months',
+                    'Avalanche months',
+                    'Full months covered',
+                    'Weeks required',
+                    'Break-even units',
                     'Months',
                   }.contains(k)) {
                     totals[k] = (totals[k] ?? 0) + (v as int);
@@ -218,6 +281,10 @@ class _DeskState extends ConsumerState<_Desk> {
               List<String> details(Json r) => [
                 for (final (i, f) in fields.indexed)
                   fieldText(f, r['values'][i]),
+                if (r['delivered'] != null)
+                  'Received · ${r["delivered"]} of ${r["values"][1]} units',
+                for (final x in r['deliveries'] ?? [])
+                  '${x["at"].substring(0, 10)} · ${x["action"]} ${x["quantity"]} units',
                 for (final e in (r['metrics'] as Json).entries)
                   '${e.key} · ${display(e.key, e.value)}',
               ];
@@ -245,9 +312,80 @@ class _DeskState extends ConsumerState<_Desk> {
                     ],
                   ),
                   const SizedBox(height: 14),
+                  if (draft != null)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Unsynced · ${draft["kind"]}',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            for (final (i, f)
+                                in (forms[draft['kind']] as List).indexed)
+                              Text(fieldText(f, draft['values'][i])),
+                            if (draft['version'] != d['version'])
+                              const Text(
+                                'Records changed since you saved this draft. Check for duplicates before adding it.',
+                              ),
+                            Wrap(
+                              children: [
+                                FilledButton(
+                                  onPressed: busy || offline
+                                      ? null
+                                      : () => save(
+                                          d,
+                                          draft['kind'],
+                                          'add',
+                                          key: draft['key'],
+                                          values: List<Object>.from(
+                                            draft['values'],
+                                          ),
+                                        ),
+                                  child: const Text('Add to latest records'),
+                                ),
+                                TextButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () async {
+                                          final ok = await showDialog<bool>(
+                                            context: context,
+                                            builder: (c) => AlertDialog(
+                                              title: const Text(
+                                                'Discard device draft?',
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      Navigator.pop(c),
+                                                  child: const Text('Keep'),
+                                                ),
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      Navigator.pop(c, true),
+                                                  child: const Text('Discard'),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                          if (ok == true && mounted) {
+                                            await repo.pending.save(null);
+                                            if (mounted) load();
+                                          }
+                                        },
+                                  child: const Text('Discard draft'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   if (offline)
                     const Text(
-                      'Offline · Last saved copy. Reconnect to change records.',
+                      'Offline · Save one draft on this phone. Refresh when connected to review and add it. Signing out clears drafts.',
                     ),
                   Card(
                     color: Theme.of(context).colorScheme.primaryContainer,
@@ -264,6 +402,18 @@ class _DeskState extends ConsumerState<_Desk> {
                           Text(
                             '${rows.length} records · Review linked actions before confirming.',
                           ),
+                          if (scenario)
+                            Text(switch (kind) {
+                              'Debt strategies' => 'Both plans cover interest first, then direct the balance to the smallest debt or highest APR. Fixed rates and no fees.',
+                              'Retirement' || 'Recurring investment' => 'Monthly compounding, end-of-month deposits and annual inflation. Constant assumptions exclude fees and taxes.',
+                              'Group split' => 'Divide equally including the payer. Allocate leftover paise to the first participants. Settlement is a record only.',
+                              'Client risk' => 'Estimate cash flow after losing this client. Use only remaining monthly income.',
+                              _ => 'Compare saved scenarios. Estimates leave your balances unchanged.',
+                            }),
+                          if (kind == 'Purchase approvals')
+                            const Text(
+                              'Receipts and returns track units only. Reconcile any supplier credits separately.',
+                            ),
                           for (final e in totals.entries)
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
@@ -279,11 +429,13 @@ class _DeskState extends ConsumerState<_Desk> {
                             spacing: 6,
                             children: [
                               FilledButton.icon(
-                                onPressed: busy || offline
+                                onPressed: busy || (offline && draft != null)
                                     ? null
                                     : () => add(d, kind, fields),
                                 icon: const Icon(Icons.add),
-                                label: const Text('Add record'),
+                                label: Text(
+                                  offline ? 'Save offline draft' : 'Add record',
+                                ),
                               ),
                               if (canPrint && rows.isNotEmpty)
                                 IconButton(
@@ -326,6 +478,85 @@ class _DeskState extends ConsumerState<_Desk> {
                         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           for (final line in details(row)) Text(line),
+                          if (kind == 'Group split')
+                            for (int n = 1; n <= row['values'][2]; n++)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  n == 1
+                                      ? 'Participant 1 · payer'
+                                      : 'Participant $n',
+                                ),
+                                subtitle: Text(
+                                  workMoney(
+                                    (row['values'][1] as int) ~/
+                                            (row['values'][2] as int) +
+                                        (n <=
+                                                row['values'][1] %
+                                                    row['values'][2]
+                                            ? 1
+                                            : 0),
+                                  ),
+                                ),
+                                trailing:
+                                    row['status'] == 'Settled' ||
+                                        (row['paid'] as List? ?? []).contains(n)
+                                    ? const Icon(
+                                        Icons.check_circle_outline,
+                                        semanticLabel: 'Settled',
+                                      )
+                                    : TextButton(
+                                        onPressed: busy || offline
+                                            ? null
+                                            : () async {
+                                                final confirmed =
+                                                    await showDialog<bool>(
+                                                      context: context,
+                                                      builder: (ctx) => AlertDialog(
+                                                        title: Text(
+                                                          'Mark participant $n settled?',
+                                                        ),
+                                                        content: const Text(
+                                                          'This records a share only. No money moves.',
+                                                        ),
+                                                        actions: [
+                                                          TextButton(
+                                                            onPressed: () =>
+                                                                Navigator.pop(
+                                                                  ctx,
+                                                                ),
+                                                            child: const Text(
+                                                              'Cancel',
+                                                            ),
+                                                          ),
+                                                          FilledButton(
+                                                            onPressed: () =>
+                                                                Navigator.pop(
+                                                                  ctx,
+                                                                  true,
+                                                                ),
+                                                            child: const Text(
+                                                              'Confirm',
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    );
+                                                if (confirmed == true &&
+                                                    mounted) {
+                                                  await save(
+                                                    d,
+                                                    kind,
+                                                    'share',
+                                                    key: row['id'],
+                                                    link: {'quantity': n},
+                                                  );
+                                                }
+                                              },
+                                        child: const Text('Settle'),
+                                      ),
+                              ),
+
                           for (final e in (row['stages'] as Map? ?? {}).entries)
                             Text(
                               '${e.key} · ${e.value.toString().substring(0, 10)}',
@@ -336,7 +567,12 @@ class _DeskState extends ConsumerState<_Desk> {
                             ),
                           if (!offline &&
                               actionsByKind.containsKey(kind) &&
-                              ['Saved', 'Approved'].contains(row['status']))
+                              [
+                                'Saved',
+                                'Approved',
+                                'Accepted',
+                                'Won',
+                              ].contains(row['status']))
                             FilledButton.tonal(
                               onPressed: busy
                                   ? null
@@ -371,15 +607,55 @@ class _DeskState extends ConsumerState<_Desk> {
                                   ],
                                   if (kind == 'Purchase approvals') ...[
                                     if (row['status'] == 'Linked') 'order',
-                                    if (row['status'] == 'Ordered') 'receive',
+                                    if ([
+                                      'Ordered',
+                                      'Partial',
+                                    ].contains(row['status']))
+                                      'receive',
+                                    if ([
+                                      'Received',
+                                      'Partial',
+                                    ].contains(row['status']))
+                                      'return',
                                     if (row['status'] == 'Received') 'close',
+                                  ],
+                                  if ([
+                                    'Contracts',
+                                    'Pipeline',
+                                  ].contains(kind)) ...[
+                                    if (row['status'] == 'Saved') 'submit',
+                                    if (row['status'] == 'Sent') ...[
+                                      'accept',
+                                      'cancel',
+                                    ],
+                                    if (row['status'] == 'Accepted') ...[
+                                      'finish',
+                                      'cancel',
+                                    ],
+                                  ],
+
+                                  if (kind == 'Subscriptions') ...[
+                                    if (row['status'] == 'Saved') ...[
+                                      'pause',
+                                      'cancel',
+                                    ],
+                                    if (row['status'] == 'Paused') ...[
+                                      'resume',
+                                      'cancel',
+                                    ],
                                   ],
                                   'remove',
                                 ])
                                   TextButton(
                                     onPressed: busy
                                         ? null
-                                        : () => confirm(d, row, action),
+                                        : () =>
+                                              [
+                                                'receive',
+                                                'return',
+                                              ].contains(action)
+                                              ? delivery(d, row, action)
+                                              : confirm(d, row, action),
                                     child: Text(
                                       '${action[0].toUpperCase()}${action.substring(1)}',
                                     ),

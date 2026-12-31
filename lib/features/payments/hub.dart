@@ -11,6 +11,7 @@ import '../../finance/data/wallet_repository.dart';
 import '../../finance/domain/repositories.dart';
 import '../../finance/domain/planning.dart';
 import '../../finance/domain/work.dart';
+import '../../finance/domain/money.dart';
 import '../../finance/state/finance.dart';
 import '../../finance/state/wallet.dart';
 import '../personal/plan/editor.dart';
@@ -500,6 +501,77 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
         ),
     ],
   );
+  Future<void> limits() async {
+    final data = await repo.caps();
+    if (!mounted) return;
+    String value(int? v) =>
+        v == null ? '' : '${v ~/ 100}.${(v % 100).toString().padLeft(2, '0')}';
+    String single = value(data['single']), daily = value(data['daily']);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) {
+          final valid = [
+            single,
+            daily,
+          ].every((v) => v.isEmpty || parseAmount(v) != null);
+          return AlertDialog(
+            scrollable: true,
+            title: const Text('Payment limits'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Successful payments today · ${workMoney(data["spent"])}. Applies to payment confirmations across this workspace. Resets at midnight India time. Leave blank to remove a limit.',
+                ),
+                TextFormField(
+                  initialValue: single,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Per payment · INR',
+                  ),
+                  onChanged: (v) => set(() => single = v.trim()),
+                ),
+                TextFormField(
+                  initialValue: daily,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(labelText: 'Per day · INR'),
+                  onChanged: (v) => set(() => daily = v.trim()),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: valid ? () => Navigator.pop(c, true) : null,
+                child: const Text('Save limits'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (ok == true && mounted) {
+      await repo.post('limits', {
+        'single': parseAmount(single)?.minor,
+        'daily': parseAmount(daily)?.minor,
+        'revision': data['revision'],
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Payment limits updated')));
+      }
+    }
+  }
+
   Future<void> details(Receipt item) async {
     final d = await repo.receipt(item.id);
     if (!mounted) return;
@@ -510,13 +582,20 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
         scrollable: true,
         title: Text('Payment · ${d.status}'),
         content: SelectableText(
-          '${workMoney(d.amount)}\n${d.name}\n${d.note}\nFrom ${d.account}\nReference · ${d.id}\n${d.reference ?? ""}\n${d.timeline.join("\n")}\nSimulation only',
+          '${workMoney(d.amount)}\n${d.name}\n${d.note}\nFrom ${d.account}\nReference · ${d.id}\n${d.reference ?? ""}\n${[...d.timeline, ...d.issues].join("\n")}\nSimulation only',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
             child: const Text('Close'),
           ),
+          if (d.status == 'successful' && d.issues.length < 2)
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(
+                d.issues.isEmpty ? 'Flag an issue' : 'Record resolution',
+              ),
+            ),
           if (d.status == 'pending')
             FilledButton(
               onPressed: () => Navigator.pop(c, true),
@@ -525,6 +604,51 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
         ],
       ),
     );
+    if (resume == false && mounted) {
+      String note = '';
+      final save = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          scrollable: true,
+          title: Text(d.issues.isEmpty ? 'Flag an issue' : 'Record resolution'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'This saves a private review note. No refund is issued and nobody is contacted.',
+              ),
+              TextField(
+                maxLength: 100,
+                decoration: const InputDecoration(labelText: 'Review note'),
+                onChanged: (v) => note = v.trim(),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Save note'),
+            ),
+          ],
+        ),
+      );
+      if (save == true && mounted) {
+        if (note.isEmpty) throw StateError('Enter a review note');
+        await repo.post('issue/${d.id}', {
+          'version': d.issues.length,
+          'note': note,
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Review saved to receipt')),
+          );
+        }
+      }
+    }
     if (resume == true && mounted) {
       final p = await (ref.read(
         financeRepositoryProvider,
@@ -542,6 +666,11 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
         onPressed: () => incoming(context, false),
         icon: const Icon(Icons.south_west),
         label: const Text('Received payments'),
+      ),
+      OutlinedButton.icon(
+        onPressed: busy ? null : () => run(limits),
+        icon: const Icon(Icons.tune),
+        label: const Text('Payment limits'),
       ),
       TextField(
         controller: input,

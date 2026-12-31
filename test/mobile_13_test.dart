@@ -99,7 +99,12 @@ void main() {
     phone(t);
     await t.pumpWidget(screen(const DeskLink(ProfileType.personal)));
     Future<void> tap(String label) async {
-      final target = find.text(label);
+      final target = label == 'Cancel'
+          ? find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.text(label),
+            )
+          : find.text(label);
       await t.ensureVisible(target);
       await t.pumpAndSettle();
       await t.tap(target);
