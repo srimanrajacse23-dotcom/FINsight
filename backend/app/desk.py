@@ -207,7 +207,9 @@ def validate(labels, values):
 class Edit(Input):
     version: int = Field(ge=0, strict=True)
     kind: Name
-    action: Literal["add", "remove", "approve", "decline", "link"]
+    action: Literal[
+        "add", "remove", "approve", "decline", "link", "order", "receive", "close"
+    ]
     due: date | None = None
     hours: int | None = Field(default=None, strict=True, gt=0, le=1000000)
     product: Key | None = None
@@ -280,6 +282,21 @@ def edit(profile: Profile, b: Edit, s: Store = Depends()):
                 row["status"] in ("Approved", "Saved"), "Already linked or not approved"
             )
             rows[rows.index(row)] = convert(s, profile, row, b)
+        elif b.action in ("order", "receive", "close"):
+            before, after = {
+                "order": ("Linked", "Ordered"),
+                "receive": ("Ordered", "Received"),
+                "close": ("Received", "Closed"),
+            }[b.action]
+            require(
+                row["kind"] == "Purchase approvals" and row["status"] == before,
+                "Check the purchase stage",
+            )
+            rows[rows.index(row)] = dict(
+                row,
+                status=after,
+                stages={**row.get("stages", {}), after: now().isoformat()},
+            )
         elif b.action == "remove":
             rows.remove(row)
         else:

@@ -43,6 +43,7 @@ limits = {
     "auth/register": 30,
     "auth/recover": 5,
     "auth/factor": 8,
+    "auth/trust": 6,
     "auth/change-email": 5,
     "auth/recovery-code": 5,
     "auth/sessions/end": 10,

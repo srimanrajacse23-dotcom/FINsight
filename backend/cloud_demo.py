@@ -104,6 +104,11 @@ def prepare(engine, passwords):
                 secret bytea NOT NULL,created timestamptz NOT NULL DEFAULT now(),
                 enabled boolean NOT NULL DEFAULT false,last_step bigint NOT NULL DEFAULT -1)""")
                 )
+                conn.execute(
+                    text("""CREATE TABLE IF NOT EXISTS phone_demo.trusted(
+                uid text NOT NULL,sid text NOT NULL,label text NOT NULL,
+                PRIMARY KEY(uid,sid), FOREIGN KEY(uid,sid) REFERENCES public.sessions(uid,id) ON DELETE CASCADE)""")
+                )
                 if not conn.scalar(text("SELECT count(*) FROM phone_demo.bootstrap")):
                     seed(conn, passwords)
                     conn.execute(

@@ -116,6 +116,59 @@ class _TeamState extends ConsumerState<_Team> {
     }
   }
 
+  Future<void> redeem(String alias, int balance, int version) async {
+    int? points;
+    String benefit = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, update) => AlertDialog(
+          scrollable: true,
+          title: Text('Redeem · $alias'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '$balance points available. This logs a non-cash reward and deducts points. It does not change a receipt.',
+              ),
+              TextField(
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Points to use'),
+                onChanged: (v) => update(() => points = int.tryParse(v)),
+              ),
+              TextField(
+                maxLength: 100,
+                decoration: const InputDecoration(labelText: 'Reward given'),
+                onChanged: (v) => update(() => benefit = v.trim()),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed:
+                  (points ?? 0) > 0 && points! <= balance && benefit.isNotEmpty
+                  ? () => Navigator.pop(c, true)
+                  : null,
+              child: const Text('Redeem points'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && mounted) {
+      await send('redeem', {
+        'customer': alias,
+        'points': points,
+        'version': version,
+        'benefit': benefit,
+      });
+    }
+  }
+
   Widget task(Json d, Json a) {
     final g = a['grant'] as Json;
     return Card(
@@ -164,7 +217,9 @@ class _TeamState extends ConsumerState<_Team> {
                 onPressed: busy ? null : () => form(d, a),
                 child: Text(
                   widget.profile == ProfileType.merchant
-                      ? 'Record sale'
+                      ? (g['restock'] == true
+                            ? 'Sale or stock receipt'
+                            : 'Record sale')
                       : 'Log billable time',
                 ),
               ),
@@ -267,6 +322,20 @@ class _TeamState extends ConsumerState<_Team> {
                 onPressed: busy ? null : () => form(d),
                 child: Text('Assign ${d["role"]}'),
               ),
+              if ((d['outlets'] as Map? ?? {}).isNotEmpty)
+                ExpansionTile(
+                  title: const Text('Sales by location'),
+                  subtitle: const Text('Team activity · shared inventory'),
+                  children: [
+                    for (final e in (d['outlets'] as Map).entries)
+                      ListTile(
+                        title: Text(e.key),
+                        subtitle: Text(
+                          '${workMoney(e.value["sales"])} · ${e.value["sold"]} sold · ${e.value["received"]} received',
+                        ),
+                      ),
+                  ],
+                ),
               if (rewards.isNotEmpty)
                 ExpansionTile(
                   title: const Text('Customer rewards'),
@@ -274,7 +343,14 @@ class _TeamState extends ConsumerState<_Team> {
                     for (final e in rewards.entries)
                       ListTile(
                         title: Text(e.key),
-                        trailing: Text('${e.value} pts'),
+                        subtitle: Text('${e.value} pts'),
+                        trailing: TextButton(
+                          onPressed: busy || e.value == 0
+                              ? null
+                              : () =>
+                                    redeem(e.key, e.value, d['rewardVersion']),
+                          child: const Text('Redeem'),
+                        ),
                       ),
                   ],
                 ),
@@ -291,10 +367,11 @@ class _TeamState extends ConsumerState<_Team> {
                               .toLocal()
                               .toString()
                               .substring(0, 16),
+                          e['outlet'],
                           e['description'],
                           if (e['total'] != null) workMoney(e['total']),
                           if (e['customer'] != null)
-                            '${e["customer"]} +${e["points"]} points',
+                            '${e["customer"]} ${e["points"]} points',
                         ].whereType<String>().join(' · '),
                       ),
                     ),
@@ -320,6 +397,8 @@ class _TeamForm extends StatefulWidget {
 class _Form extends State<_TeamForm> {
   String member = '', label = '', customer = '';
   String? item;
+  String outlet = '';
+  bool restock = false;
   int? units, price, rate = 0;
   @override
   Widget build(BuildContext context) {
@@ -362,7 +441,7 @@ class _Form extends State<_TeamForm> {
         grant
             ? 'Assign ${widget.data["role"]}'
             : shop
-            ? 'Record sale'
+            ? (g!['restock'] == true ? 'Sale or stock receipt' : 'Record sale')
             : 'Log time',
       ),
       content: Column(
@@ -405,6 +484,12 @@ class _Form extends State<_TeamForm> {
                   }),
                 ),
             if (shop) ...[
+              field('Location (optional)', (v) => outlet = v, length: 48),
+              CheckboxListTile(
+                title: const Text('Also allow stock receipts'),
+                value: restock,
+                onChanged: (v) => setState(() => restock = v == true),
+              ),
               field(
                 'Unit price in INR',
                 (v) => price = deskInput('amount', v) as int?,
@@ -426,10 +511,18 @@ class _Form extends State<_TeamForm> {
               length: 4,
             ),
             if (shop) ...[
-              if (g['rate'] > 0)
+              if (g['restock'] == true)
+                CheckboxListTile(
+                  title: const Text('Receive stock instead of selling'),
+                  value: restock,
+                  onChanged: (v) => setState(() => restock = v == true),
+                ),
+              if (!restock && g['rate'] > 0)
                 field('Customer alias (optional)', (v) => customer = v),
               Text(
-                'Simulated sale · ${workMoney((units ?? 0) * (g["price"] as int))}. Stock is deducted immediately.',
+                restock
+                    ? 'Adds units to shared stock. No money moves.'
+                    : 'Simulated sale · ${workMoney((units ?? 0) * (g["price"] as int))}. Stock is deducted immediately.',
               ),
             ],
           ],
@@ -452,14 +545,19 @@ class _Form extends State<_TeamForm> {
                           'item': ?item,
                           'price': ?price,
                           'rate': rate,
+                          if (shop) 'restock': restock,
+                          if (shop && outlet.isNotEmpty) 'outlet': outlet,
                         }
                       : {
                           'owner': a['owner'],
                           'grant': g!['id'],
                           'revision': g['revision'],
-                          'action': shop ? 'sale' : 'time',
+                          'action': shop
+                              ? (restock ? 'restock' : 'sale')
+                              : 'time',
                           'amount': units,
-                          if (customer.isNotEmpty) 'customer': customer,
+                          if (!restock && customer.isNotEmpty)
+                            'customer': customer,
                         },
                 ),
           child: Text(grant ? 'Grant access' : 'Confirm'),

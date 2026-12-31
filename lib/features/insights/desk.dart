@@ -326,7 +326,11 @@ class _DeskState extends ConsumerState<_Desk> {
                         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           for (final line in details(row)) Text(line),
-                          if (row['status'] == 'Linked')
+                          for (final e in (row['stages'] as Map? ?? {}).entries)
+                            Text(
+                              '${e.key} · ${e.value.toString().substring(0, 10)}',
+                            ),
+                          if (row['linkedAt'] != null)
                             Text(
                               'Linked on ${row["linkedAt"].toString().substring(0, 10)} · ${row["linked"]}',
                             ),
@@ -364,6 +368,11 @@ class _DeskState extends ConsumerState<_Desk> {
                                   if (row['status'] == 'Pending') ...[
                                     'approve',
                                     'decline',
+                                  ],
+                                  if (kind == 'Purchase approvals') ...[
+                                    if (row['status'] == 'Linked') 'order',
+                                    if (row['status'] == 'Ordered') 'receive',
+                                    if (row['status'] == 'Received') 'close',
                                   ],
                                   'remove',
                                 ])

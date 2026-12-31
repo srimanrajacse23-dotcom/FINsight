@@ -171,6 +171,42 @@ class _CentreState extends ConsumerState<MoneyCentre> {
                                       Text(
                                         'Offline · Read only · Saved ${snapshot.saved}',
                                       ),
+                                      for (final group in [
+                                        ('Alerts', snapshot.alerts),
+                                        ('Calendar', snapshot.calendar),
+                                      ])
+                                        if (group.$2.isNotEmpty)
+                                          ExpansionTile(
+                                            title: Text(
+                                              '${group.$1} · ${group.$2.length} saved',
+                                            ),
+                                            children: [
+                                              for (final n in group.$2)
+                                                ListTile(
+                                                  title: Text(n.title),
+                                                  subtitle: Text(
+                                                    '${n.day} · ${n.detail}${n.amount == null ? "" : " · ${workMoney(n.amount!)}"}',
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                      if (snapshot.coach.isNotEmpty)
+                                        ExpansionTile(
+                                          title: const Text(
+                                            'Saved coach insights',
+                                          ),
+                                          children: [
+                                            for (final a in snapshot.coach)
+                                              ListTile(
+                                                title: Text(a.question),
+                                                subtitle: Text(a.answer),
+                                              ),
+                                          ],
+                                        ),
+                                      ScenarioExplorer(
+                                        snapshot.report,
+                                        key: ValueKey(profile),
+                                      ),
                                       for (final m
                                           in snapshot.report.months.reversed)
                                         Card(

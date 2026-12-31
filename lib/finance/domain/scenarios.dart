@@ -3,13 +3,16 @@ import 'work.dart';
 enum Estimate {
   average('Mean'),
   recent('Recent weighted'),
-  median('Median');
+  median('Median'),
+  trend('Linear trend');
 
   const Estimate(this.label);
   final String label;
   int fit(int a, int b, int c) => switch (this) {
     average => (a + b + c + 1) ~/ 3,
     recent => (3 * a + 2 * b + c + 3) ~/ 6,
+    // Least-squares extrapolation one step beyond the last three months.
+    trend => ((4 * a + b - 2 * c + 1) ~/ 3).clamp(0, 9007199254740991).toInt(),
     median => ([a, b, c]..sort())[1],
   };
 }
@@ -25,9 +28,12 @@ class Scenario {
   final int incoming, outgoing, count;
   final Estimate method;
   final Map<Estimate, int> errors;
-  int net(int revenueChange, int spendingChange) =>
-      (incoming * (100 + revenueChange) + 50) ~/ 100 -
-      (outgoing * (100 + spendingChange) + 50) ~/ 100;
+  int net(int revenueChange, int spendingChange) {
+    int adjust(int value, int change) =>
+        value ~/ 100 * (100 + change) +
+        (value % 100 * (100 + change) + 50) ~/ 100;
+    return adjust(incoming, revenueChange) - adjust(outgoing, spendingChange);
+  }
 
   // Newest first. Index zero is still in progress.
   static Scenario? from(List<MonthFlow> rows) {

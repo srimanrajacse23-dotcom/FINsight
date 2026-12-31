@@ -111,7 +111,14 @@ with TestClient(app,base_url=os.environ["WEB_ORIGIN"]) as c:
     assert not c.get("/api/v1/snapshot",headers=private).json()["transactions"]
     other_token=c.post("/api/v1/auth/login",json=login,headers=native).json()["access"]
     extra={**native,"Authorization":"Bearer "+other_token}
+    def trust(h,action):
+        return c.post("/api/v1/auth/trust",headers=h,json=dict(action=action,label="Test phone",password=login["password"]))
+    assert trust(extra,"trust").status_code==200
+    assert trust(private,"endUnknown").status_code==200
+    assert c.get("/api/v1/release").json()["androidBuild"]==c.get("/api/v1/pulse",headers=private).json()["androidBuild"]
     active=c.get("/api/v1/auth/sessions",headers=private).json()["items"]
+    assert any(i.get("trusted")=="Test phone" for i in active)
+    assert trust(extra,"forget").status_code==200
     key=next(i["key"] for i in active if not i["current"])
     assert c.post("/api/v1/auth/sessions/end",headers=private,json=dict(key=key)).status_code==200
     assert c.get("/api/v1/pulse",headers=extra).status_code==401

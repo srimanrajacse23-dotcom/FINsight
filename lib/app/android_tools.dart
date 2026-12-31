@@ -26,3 +26,11 @@ void printDocument(String title, List<String> lines) {
     'content': [title, 'Simulated financial activity', '', ...lines].join('\n'),
   });
 }
+
+Future<int?> goldTarget() async {
+  try {
+    return await _channel.invokeMethod<int>('goldTarget');
+  } on Exception {
+    return null;
+  }
+}

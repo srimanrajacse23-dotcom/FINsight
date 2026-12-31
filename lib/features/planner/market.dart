@@ -1,4 +1,5 @@
 import '../../app/preferences.dart';
+import '../../app/android_tools.dart';
 import '../../finance/domain/money.dart';
 
 import 'package:flutter/material.dart';
@@ -33,6 +34,7 @@ class _MarketState extends ConsumerState<GoldMarket> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
+          if (androidTools) const _Watch(),
           if (data.isLoading)
             const LinearProgressIndicator()
           else if (quote == null || price == null)
@@ -249,4 +251,80 @@ class _PriceToolsState extends ConsumerState<_PriceTools> {
       ],
     );
   }
+}
+
+class _Watch extends StatefulWidget {
+  const _Watch();
+  @override
+  State<_Watch> createState() => _WatchState();
+}
+
+class _WatchState extends State<_Watch> {
+  bool above = true, busy = false;
+  int? target;
+  late Future<int?> current = goldTarget();
+  Future<void> setTarget(int value) async {
+    setState(() => busy = true);
+    final ok =
+        (value == 0 || await deviceAction('enable')) &&
+        await deviceAction('goldWatch', {'target': value, 'above': above});
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      current = goldTarget();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? (value == 0 ? 'Alert cleared' : 'Price alert scheduled') : 'Check notification permission. Alerts require Android 8 or later.',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    onExpansionChanged: (open) {
+      if (open) setState(() => current = goldTarget());
+    },
+    title: const Text('Gold price alert'),
+    subtitle: FutureBuilder<int?>(
+      future: current,
+      builder: (c, s) {
+        final v = s.data ?? 0;
+        return Text(
+          v == 0
+              ? 'One-time alert on this phone'
+              : '${v > 0 ? "At or above" : "At or below"} ${workMoney(v.abs())} / g',
+        );
+      },
+    ),
+    children: [
+      const Text(
+        'Device-wide, even after sign-out. Android checks Gold API directly about every 30 minutes for fresh 24K quotes. Checks can be delayed or miss brief changes. Ends after notification, cancellation or reboot.',
+      ),
+      SwitchListTile(
+        title: Text(above ? 'At or above' : 'At or below'),
+        value: above,
+        onChanged: (v) => setState(() => above = v),
+      ),
+      TextField(
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: const InputDecoration(labelText: 'Target INR per gram'),
+        onChanged: (v) => setState(() => target = parseAmount(v)?.minor),
+      ),
+      Wrap(
+        children: [
+          FilledButton.tonal(
+            onPressed: busy || target == null ? null : () => setTarget(target!),
+            child: const Text('Set or replace alert'),
+          ),
+          TextButton(
+            onPressed: busy ? null : () => setTarget(0),
+            child: const Text('Clear alert'),
+          ),
+        ],
+      ),
+    ],
+  );
 }

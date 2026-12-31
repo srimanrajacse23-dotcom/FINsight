@@ -173,3 +173,50 @@ def test_projects(ops):
     ok(send(p, "reserve", amount="2000", tax="1000"))
     ok(send(p, "follow", "h", status="Contacted", note="Discussed", day=day))
     assert "Discussed" in str(ok(c.get("operations/freelancer")))
+
+
+def test_salary_batch(ops):
+    c, send = ops
+    p = "business"
+    for name in ("A", "B"):
+        ok(send(p, "employee", name=name, department="Sales", base="20000"))
+    day = ok(c.get("operations/business"))["today"]
+    ok(send(p, "batch", due=day))
+    assert send(p, "batch", due=day).status_code == 409
+    data = ok(c.get("operations/business"))
+    assert len([r for r in data["cards"] if r["title"].startswith("Pay ")]) == 2
+    assert not ok(c.get("business/books"))["documents"]
+
+
+@pytest.mark.parametrize("shortfall", [False, True])
+def test_invoice_batch(ops, shortfall):
+    c, send = ops
+    p = "freelancer"
+    lead = ok(send(p, "lead", name="Example", contact="Sample"))["id"]
+    ok(send(p, "convert", lead))
+    path = "studio/freelancer"
+    b = ok(c.get(path))
+    (client_id,) = b["people"]
+    day = b["today"]
+    for n in ("Design", "Print"):
+        proposal = ok(
+            send(
+                p,
+                "proposal",
+                client_id,
+                name=n,
+                amount="2000" if shortfall and n == "Print" else "20000",
+                hours="3",
+                due=day,
+            )
+        )["id"]
+        ok(send(p, "approve", proposal))
+        key = next(k for k, i in ok(c.get(path))["items"].items() if i["name"] == n)
+        ok(send(p, "retainer", key, amount="5000", hours="1", rate="1000", due=day))
+    if shortfall:
+        assert send(p, "batch", due=day).status_code == 409
+        assert not ok(c.get(path))["docs"]
+        return
+    ok(send(p, "batch", due=day))
+    assert send(p, "batch", due=day).status_code == 409
+    assert len(ok(c.get(path))["docs"]) == 2

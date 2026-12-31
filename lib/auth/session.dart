@@ -21,6 +21,7 @@ typedef SessionInfo = ({
   bool current,
   String start,
   String expiry,
+  String? trusted,
 });
 
 class Session extends AsyncNotifier<Json?> {
@@ -115,6 +116,7 @@ class Session extends AsyncNotifier<Json?> {
           current: row['current'] as bool,
           start: local(row['created']),
           expiry: local(row['expires']),
+          trusted: row['trusted'] as String?,
         ),
     ];
   }

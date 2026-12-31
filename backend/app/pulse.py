@@ -10,6 +10,22 @@ from .models import sessions, users, wallet
 from .repository import Store
 
 router = APIRouter()
+ANDROID_BUILD = 7
+ANDROID_VERSION = "1.5.0"
+
+
+@router.get("/release")
+def release():
+    if os.getenv("FINSIGHT_PHONES") != "1":
+        raise HTTPException(404)
+    commit = os.getenv("RENDER_GIT_COMMIT", "")
+    return {
+        "androidBuild": ANDROID_BUILD,
+        "androidVersion": ANDROID_VERSION,
+        "commit": commit
+        if len(commit) == 40 and all(x in "0123456789abcdef" for x in commit)
+        else None,
+    }
 
 
 @router.get("/pulse")
@@ -33,8 +49,8 @@ def pulse(s: Store = Depends()):
         lastLogin=s.db.scalar(
             select(func.max(sessions.c.created)).where(sessions.c.uid == s.uid)
         ),
-        androidBuild=6,
-        androidVersion="1.4.0",
+        androidBuild=ANDROID_BUILD,
+        androidVersion=ANDROID_VERSION,
         count=row.total if row else 0,
         profile=row.details["profile"] if row else None,
     )

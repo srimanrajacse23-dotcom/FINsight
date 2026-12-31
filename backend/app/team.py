@@ -26,6 +26,8 @@ class Grant(Input):
     label: Name
     item: Key | None = None
     price: Amount | None = None
+    outlet: Name | None = None
+    restock: bool = Field(default=False, strict=True)
     rate: int = Field(default=0, ge=0, le=100, strict=True)
 
 
@@ -33,7 +35,7 @@ class Command(Input):
     owner: Key
     grant: Key
     revision: int = Field(ge=0, strict=True)
-    action: Literal["approve", "decline", "sale", "time", "revoke"]
+    action: Literal["approve", "decline", "sale", "restock", "time", "revoke"]
     request: Key | None = None
     amount: int | None = Field(default=None, ge=1, le=1440, strict=True)
     customer: Name | None = None
@@ -59,6 +61,8 @@ def history(s, p):
 
 
 def log(s, p, group, title, g, **extra):
+    if g.get("outlet"):
+        extra["outlet"] = g["outlet"]
     entry = dict(
         at=now().isoformat(), title=title, role=roles[p], label=g["label"], **extra
     )
@@ -101,6 +105,8 @@ def overview(p: work.Profile, s: Store = Depends()):
         grants=list(team(s, p).values()),
         assignments=assignments,
         events=history(s, p),
+        outlets=work.preferences(s, p).get("outlets", {}),
+        rewardVersion=work.preferences(s, p).get("rewardVersion", 0),
         rewards=work.preferences(s, p).get("teamRewards", {}),
     )
 
@@ -127,6 +133,7 @@ def assign(p: work.Profile, b: Grant, s: Store = Depends()):
         ),
         "Use a teammate ID from this workspace",
     )
+    require(p == "merchant" or not (b.outlet or b.restock))
     group = team(owner, p).copy()
     require(
         len(group) < 20 and b.member not in group, "Revoke an existing assignment first"
@@ -182,6 +189,17 @@ def act(p: work.Profile, b: Command, s: Store = Depends()):
         details = dict(
             record=b.request, description=row["kind"] + " · " + row["values"][0]
         )
+    elif p == "merchant" and b.action == "restock":
+        require(
+            g.get("restock") and b.amount and b.amount <= 100 and not b.customer,
+            "Stock access required",
+        )
+        planner.record(
+            p,
+            planner.Movement(id=key, kind="restock", parent=g["item"], units=b.amount),
+            owner,
+        )
+        details = dict(record=key, description=f"{g['product']} +{b.amount} units")
     elif p == "merchant":
         require(
             b.action == "sale"
@@ -225,5 +243,46 @@ def act(p: work.Profile, b: Command, s: Store = Depends()):
             owner,
         )
         details = dict(record=key, description=f"{g['product']} · {b.amount} min")
+    if p == "merchant" and g.get("outlet"):
+        outlets = work.preferences(owner, p).get("outlets", {}).copy()
+        k = g["outlet"].casefold()
+        require(k in outlets or len(outlets) < 100, "Location register full")
+        totals = outlets.get(k, dict(sales=0, sold=0, received=0)).copy()
+        totals["sales"] += details.get("total", 0)
+        totals["sold" if b.action == "sale" else "received"] += b.amount
+        outlets[k] = totals
+        work.change(owner, p, outlets=outlets)
     group[s.uid] = dict(g, revision=g["revision"] + 1)
     return log(target, p, group, b.action.capitalize(), g, **details)
+
+
+class Redemption(Input):
+    customer: Name
+    points: int = Field(strict=True, ge=1, le=999999999999)
+    version: int = Field(strict=True, ge=0)
+    benefit: Name
+
+
+@router.post("/merchant/redeem")
+def redeem(b: Redemption, s: Store = Depends()):
+    p = "merchant"
+    owner = locked(s, s.uid)
+    prefs = work.preferences(owner, p)
+    rewards = prefs.get("teamRewards", {}).copy()
+    k = b.customer.casefold()
+    require(
+        b.version == prefs.get("rewardVersion", 0) and rewards.get(k, 0) >= b.points,
+        "Refresh and check the points balance",
+    )
+    rewards[k] -= b.points
+    work.change(owner, p, teamRewards=rewards, rewardVersion=b.version + 1)
+    return log(
+        s,
+        p,
+        team(owner, p),
+        "Redeemed",
+        {"label": "Owner"},
+        description=b.benefit,
+        customer=k,
+        points=-b.points,
+    )

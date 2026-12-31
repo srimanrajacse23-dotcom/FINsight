@@ -100,6 +100,7 @@ def current(
             "/api/v1/auth/change-password",
             "/api/v1/auth/recovery-code",
             "/api/v1/auth/factor",
+            "/api/v1/auth/trust",
             "/api/v1/auth/change-email",
             "/api/v1/auth/sessions/end",
             "/api/v1/auth/erase",
@@ -316,6 +317,16 @@ def erase(body: Erase, response: Response, user=Depends(current), db=Depends(dat
 
 @router.get("/sessions")
 def list_sessions(request: Request, user=Depends(current), db=Depends(database)):
+    from .demo_scope import room_enabled
+
+    trusted = {}
+    if room_enabled():
+        trusted = dict(
+            db.execute(
+                text("SELECT sid,label FROM phone_demo.trusted WHERE uid=:u"),
+                dict(u=user.id),
+            ).all()
+        )
     c = sessions.c
     active = db.execute(
         select(c.id, c.created, c.updated, c.expires)
@@ -327,6 +338,7 @@ def list_sessions(request: Request, user=Depends(current), db=Depends(database))
             dict(
                 key=digest(r.id),
                 current=r.id == request.state.sid,
+                **(dict(trusted=trusted[r.id]) if r.id in trusted else {}),
                 created=r.created,
                 updated=r.updated,
                 expires=r.expires,
@@ -535,3 +547,42 @@ def change_email(
         .values(email=body.email.lower(), updated=now())
     )
     return revoke(db, response, sessions.c.uid == user.id)
+
+
+class Trust(VerifyPassword):
+    label: str = Field(default="", max_length=48)
+    code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
+    action: Literal["trust", "forget", "endUnknown"]
+
+
+@router.post("/trust")
+def trust(body: Trust, request: Request, user=Depends(current), db=Depends(database)):
+    recovery_enabled()
+    try:
+        check(user.password_hash, body.password)
+    except HTTPException as exc:
+        raise HTTPException(409, "Check your password.") from exc
+    factor = factors.read(db, user.id)
+    if factors.active(factor):
+        factors.verify(db, factor, body.code)
+    args = dict(u=user.id, s=request.state.sid)
+    if body.action == "trust":
+        label = body.label.strip()
+        if not label or not label.isprintable():
+            raise HTTPException(409, "Enter a short device name.")
+        db.execute(
+            text("""INSERT INTO phone_demo.trusted(uid,sid,label) VALUES(:u,:s,:label)
+              ON CONFLICT(uid,sid) DO UPDATE SET label=excluded.label"""),
+            dict(args, label=label),
+        )
+    elif body.action == "forget":
+        db.execute(text("DELETE FROM phone_demo.trusted WHERE uid=:u AND sid=:s"), args)
+    else:
+        db.execute(
+            text("""UPDATE public.sessions SET status='revoked',updated=now()
+            WHERE uid=:u AND id<>:s AND status='active' AND id NOT IN
+            (SELECT sid FROM phone_demo.trusted WHERE uid=:u)"""),
+            args,
+        )
+    db.commit()
+    return {"ok": True}

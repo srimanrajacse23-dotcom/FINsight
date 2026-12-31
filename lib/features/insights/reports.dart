@@ -69,7 +69,7 @@ class _ReportsState extends ConsumerState<ReportsPanel> {
           Text(error!, style: const TextStyle(color: AppColors.expense)),
         for (final r in reports) _ReportCard(r, expanded: comparison == null),
         if (comparison == null)
-          _Explorer(widget.report, key: ValueKey(widget.report.profile)),
+          ScenarioExplorer(widget.report, key: ValueKey(widget.report.profile)),
         if (canPrint)
           OutlinedButton.icon(
             icon: const Icon(Icons.print_outlined),
@@ -150,14 +150,14 @@ class _ReportCard extends StatelessWidget {
   }
 }
 
-class _Explorer extends StatefulWidget {
-  const _Explorer(this.report, {super.key});
+class ScenarioExplorer extends StatefulWidget {
+  const ScenarioExplorer(this.report, {super.key});
   final ProfileReport report;
   @override
-  State<_Explorer> createState() => _ExplorerState();
+  State<ScenarioExplorer> createState() => _ScenarioExplorerState();
 }
 
-class _ExplorerState extends State<_Explorer> {
+class _ScenarioExplorerState extends State<ScenarioExplorer> {
   int income = 0, cost = 0;
   Widget control(String label, int value, ValueChanged<int> update) => Column(
     children: [
@@ -186,6 +186,10 @@ class _ExplorerState extends State<_Explorer> {
           Text(
             '${s.method.label} estimate using the last three completed months. Changes here only affect this preview.',
           ),
+          if (s.count > 0)
+            Text(
+              'Net after a shortfall equal to the past average error · ${workMoney(net - s.errors[s.method]!)}. This stress test uses past errors.',
+            ),
           const SizedBox(height: 16),
           control('Money in', income, (n) => income = n),
           control('Money out', cost, (n) => cost = n),

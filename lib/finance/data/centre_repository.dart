@@ -38,9 +38,16 @@ ProfileReport _report(Json data) => (
 class CentreRepository {
   CentreRepository(this._api);
   final ApiClient _api;
-  Future<({String saved, ProfileReport report})?> cached(
-    ProfileType profile,
-  ) async {
+  Future<
+    ({
+      String saved,
+      ProfileReport report,
+      List<Notice> alerts,
+      List<Notice> calendar,
+      List<Answer> coach,
+    })?
+  >
+  cached(ProfileType profile) async {
     if (!androidTools) return null;
     final id = _api.user?['id'];
     if (id == null) return null;
@@ -53,6 +60,16 @@ class CentreRepository {
     return (
       saved: (data['saved'] as String).substring(0, 16).replaceFirst('T', ' '),
       report: _report(data),
+      alerts: _entries(data['alerts'] ?? []),
+      calendar: _entries(data['calendar'] ?? []),
+      coach: <Answer>[
+        for (final Json row in data['coach'] ?? [])
+          (
+            question: row['question'] as String,
+            answer: row['answer'] as String,
+            evidence: List<String>.from(row['evidence']),
+          ),
+      ],
     );
   }
 
@@ -65,6 +82,8 @@ class CentreRepository {
       await PrivateCache(id, 'overview.${profile.name}').save({
         'saved': DateTime.now().toIso8601String(),
         'months': data['months'],
+        for (final name in ['alerts', 'calendar', 'coach'])
+          name: (data[name] as List).take(40).toList(),
         'profile': profile.name,
         'totals': data['totals'],
       });

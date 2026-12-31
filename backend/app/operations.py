@@ -86,6 +86,28 @@ def parse(fields, values):
     return out
 
 
+def due_batch(p, ops, today, schedule, book=None):
+    period = str(today)[:7]
+    declined = {r.details["parent"] for r in ops if r.kind == "reject"}
+    prepared = {
+        r.details["parent"]
+        for r in ops
+        if r.kind == "payroll"
+        and r.id not in declined
+        and r.details["period"][:7] == period
+    }
+    for r in ops:
+        d = r.details
+        if p == "business" and r.kind == "employee" and r.id not in prepared:
+            yield (r, period, d["base"], d["name"])
+        if p == "freelancer" and r.kind == "retainer":
+            cycle = schedule(r)
+            if cycle and cycle <= today:
+                item = book["items"][d["parent"]]
+                total = retainer(book, item["id"], d, cycle)[1]
+                yield (r, str(cycle)[:7], total, item["name"])
+
+
 def state(s, p):
     today = studio.today()
     rows = records(s, p)
@@ -619,6 +641,30 @@ def state(s, p):
                 )
             ],
         )
+    batch = list(due_batch(p, ops, today, schedule, b))[:20]
+    if batch:
+        payroll = p == "business"
+        card(
+            "Payroll" if payroll else "Retainers",
+            "Monthly payroll run" if payroll else "Recurring invoice run",
+            [
+                "Base salaries only. Each draft still needs approval."
+                if payroll
+                else "One due cycle per retainer. Check the project budgets before issuing.",
+                "Up to 20 at a time · " + money(sum(x[2] for x in batch)),
+                *[
+                    f"{label} · {period} · {money(value)}"
+                    for _, period, value, label in batch
+                ],
+            ],
+            [
+                action(
+                    "batch",
+                    "Prepare pay drafts" if payroll else "Issue due invoices",
+                    due,
+                )
+            ],
+        )
     count = s.db.scalar(
         select(func.count())
         .select_from(work_entries)
@@ -702,7 +748,37 @@ def submit(profile: Profile, body: Request, s: Store = Depends()):
         )
         d["linked"] = key
 
-    if k == "employee":
+    if k == "batch":
+        from types import SimpleNamespace
+
+        from .desk import LinkedStore
+
+        require(d["due"] >= str(page["today"]), "Choose today or a later due date")
+        book = studio.project(rows) if profile == "freelancer" else None
+        batch = list(due_batch(profile, ops, page["today"], schedule, book))[:20]
+        require(
+            batch and len(ops) + len(batch) < 5000, "Run unavailable or register full"
+        )
+        linked = LinkedStore(SimpleNamespace(id=s.uid), s.db)
+        ids = []
+        for r, period, _, _ in batch:
+            values = {"due": d["due"]}
+            if profile == "business":
+                values.update(
+                    period=period + "-01", bonus="0", deduction="0", advance="0"
+                )
+            child = Request(
+                id=new_id(),
+                version=state(linked, profile)[0]["version"],
+                kind="payroll" if profile == "business" else "bill",
+                parent=r.id,
+                values=values,
+            )
+            submit(profile, child, linked)
+            ids.append(child.id)
+        d["children"] = ids
+        ops = records(s, ns)
+    elif k == "employee":
         require(
             not any(
                 r.kind == "employee"

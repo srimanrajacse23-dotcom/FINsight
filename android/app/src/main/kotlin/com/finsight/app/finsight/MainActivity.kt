@@ -139,6 +139,8 @@ class MainActivity : FlutterFragmentActivity() {
                         view.loadDataWithBaseURL(null, "<meta charset=utf-8><style>body{font:14px sans-serif;color:#123e33;margin:6%}div{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}</style><h1>FINsight</h1><div>$body</div>", "text/html", "UTF-8", null)
                         result.success(null)
                     }
+                    "goldTarget" -> result.success(GoldWatch.current(this))
+                    "goldWatch" -> result.success(GoldWatch.schedule(this,call.argument<Number>("target")!!.toLong(),call.argument<Boolean>("above") == true))
                     "enable" -> {
                         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                             if (permission != null) result.success(false)

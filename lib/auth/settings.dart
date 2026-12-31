@@ -97,6 +97,73 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
     }
   }
 
+  Future<void> trust(String action, String title) async {
+    String password = '', label = '', code = '';
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        scrollable: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              action == 'endUnknown'
+                  ? 'This phone and all trusted sessions will stay signed in. Other sessions will end.'
+                  : 'Trust lasts until this session ends. Sign-in still requires your usual checks.',
+            ),
+            if (action == 'trust')
+              TextField(
+                maxLength: 48,
+                decoration: const InputDecoration(labelText: 'Device name'),
+                onChanged: (v) => label = v,
+              ),
+            TextField(
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: const InputDecoration(labelText: 'Current password'),
+              onChanged: (v) => password = v,
+            ),
+            TextField(
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Authenticator code if enabled',
+              ),
+              onChanged: (v) => code = v.trim(),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
+    if (result == true && mounted) {
+      await run(() async {
+        await ref
+            .read(apiProvider)
+            .call(
+              'auth/trust',
+              method: 'POST',
+              body: {
+                'password': password,
+                'action': action,
+                'label': label,
+                if (code.isNotEmpty) 'code': code,
+              },
+            );
+      }, 'Session settings updated');
+    }
+  }
+
   Future<void> export(bool demo) async {
     final yes = await showDialog<bool>(
       context: context,
@@ -670,9 +737,46 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
                                       : 'Other session',
                                 ),
                                 subtitle: Text(
-                                  'Started ${item.start}\nExpires ${item.expiry}',
+                                  '${item.trusted == null ? "" : "Trusted · ${item.trusted}\n"}Started ${item.start}\nExpires ${item.expiry}',
                                 ),
                               ),
+                            if (phoneDemo && androidTools && !demo)
+                              for (final item in s.requireData.where(
+                                (v) => v.current,
+                              )) ...[
+                                TextButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () => item.trusted == null
+                                            ? trust(
+                                                'trust',
+                                                'Trust this device',
+                                              )
+                                            : trust(
+                                                'forget',
+                                                'Remove device trust',
+                                              ),
+                                  child: Text(
+                                    item.trusted == null
+                                        ? 'Trust this device'
+                                        : 'Remove device trust',
+                                  ),
+                                ),
+                                if (s.requireData.any(
+                                  (v) => !v.current && v.trusted == null,
+                                ))
+                                  TextButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => trust(
+                                            'endUnknown',
+                                            'Sign out untrusted devices',
+                                          ),
+                                    child: const Text(
+                                      'Sign out untrusted devices',
+                                    ),
+                                  ),
+                              ],
                             if (s.requireData.length > 1)
                               OutlinedButton(
                                 onPressed: busy
