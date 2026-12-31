@@ -431,3 +431,7 @@ See [sections 14–30](DEVELOPMENT_ROADMAP.md#sections-1430-follow-up-after-150)
 Local verification used synthetic data. All 142 backend and 218 Flutter tests passed. Ruff, Flutter analysis and Alembic drift checks passed. The web release opened 20 destinations and reconciled each profile. The local cloud rehearsal checked shared QR activity and database restoration. No hosted rollout or physical phone certification is included.
 
 Four isolated mobile Chrome journeys checked worksheet availability, profile navigation and settings. Three concurrent Chrome sessions verified single settlement on retry for Merchant, Business and Freelancer, automatic refresh and Merchant reconnect. An ARM64 debug build compiled against a loopback test URL with JDK 21. It is for build verification only.
+
+## Android 1.6.0 · build 8
+
+Packages the connected worksheet update. The release endpoint, authenticated pulse, Flutter app version and guide identify build 8. Continue to use fictional data only.

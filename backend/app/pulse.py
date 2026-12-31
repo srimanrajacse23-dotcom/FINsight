@@ -10,8 +10,8 @@ from .models import sessions, users, wallet
 from .repository import Store
 
 router = APIRouter()
-ANDROID_BUILD = 7
-ANDROID_VERSION = "1.5.0"
+ANDROID_BUILD = 8
+ANDROID_VERSION = "1.6.0"
 
 
 @router.get("/release")

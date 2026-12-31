@@ -315,3 +315,7 @@ Build with `bash tool/android_demo.sh 1.5.0 7`. Compare with `bash tool/verify_a
 Run the matching backend and Flutter client together. Open Account settings and select the worksheet entry in each profile. Personal has 18 forms, Business and Freelancer have 7 each and Merchant has 6. On Android, load the worksheet online first to use a cached form offline. Review the pending draft after reconnecting before saving. Signing out clears private local drafts.
 
 Use the payment receipt area to set optional limits or flag and resolve a successful simulated payment privately. Notes never initiate refunds. In Merchant, allocate stock from Main to a named location before assigning that stock to local operations. Use the same location name for the team member. In a simulation, open the guide for the four-profile walkthrough. See the [coverage and limitations](DEVELOPMENT_ROADMAP.md#sections-1430-follow-up-after-150).
+
+### Android 1.6.0 · build 8
+
+Build with `bash tool/android_demo.sh 1.6.0 8`. Verify upgrade compatibility with `bash tool/verify_android_update.sh ../FINsight-APK/FINsight-1.5.0.apk ../FINsight-APK/FINsight-1.6.0.apk`. Check the matching deployment with `python tool/watch_release.py 8 --commit "$(git rev-parse HEAD)"` from this release commit using the backend environment.

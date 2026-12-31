@@ -146,3 +146,5 @@ The pasted feature specification ends at 13. This maps the subsequent gap review
 | 28 Scenarios | Income loss, new costs, investment, debt, capacity and pricing projections | Independent inputs. No combined multi-profile stress model. |
 | 29 Experience | Guided presentation, reduced-motion transition and masked totals | Full accessibility, translation and physical device review remain open. |
 | 30 Integrity | Integer paise, revision checks, draft replay protection and share reconciliation | Requires broader concurrency, reconciliation and independent release review before real use. |
+
+Android 1.6.0 build 8 packages this follow-up. The remaining boundaries above still apply.
