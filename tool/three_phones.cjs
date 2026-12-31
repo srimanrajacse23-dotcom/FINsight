@@ -18,6 +18,17 @@ async function phone(user,index){
   const p=await browser.newPage({viewport:{width:1200,height:820}});
   p.on('pageerror',e=>errors.push(e.name));
   p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('Failed to load resource'))errors.push(m.text().slice(0,90))});
+  const coldStart = process.argv.includes('--cold-start') && index === 0;
+  let probes=0, logins=0;
+  if(coldStart){
+    await p.route(origin+'/ready', async route=>{
+      assert.equal(route.request().method(),'GET');
+      assert.equal(route.request().headers().authorization,undefined);
+      if(++probes===1) return route.fulfill({status:502,body:'Sleeping instance'});
+      return route.continue();
+    });
+    p.on('request',r=>{if(r.url()===origin+'/api/v1/auth/login')logins++;});
+  }
   await p.goto(origin);
   await p.waitForResponse(r=>r.url().endsWith('/auth/refresh'),{timeout:8000}).catch(()=>{});
   await wait(1700);
@@ -30,6 +41,11 @@ async function phone(user,index){
   const auth=await (await login).json();
   assert.equal(auth.user.id,user.uid);
   await pulse;
+  if(coldStart){
+    assert.ok(probes>=2,'Readiness must recover before login');
+    assert.equal(logins,1,'Do not replay a login');
+    console.log('Gateway recovery and single login verified');
+  }
   const api=async(path,body,status=200)=>{
     const result=await p.evaluate(async({token,path,body})=>{
       const res=await fetch('/api/v1/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});

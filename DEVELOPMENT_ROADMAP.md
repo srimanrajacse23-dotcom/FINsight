@@ -148,3 +148,12 @@ The pasted feature specification ends at 13. This maps the subsequent gap review
 | 30 Integrity | Integer paise, revision checks, draft replay protection and share reconciliation | Requires broader concurrency, reconciliation and independent release review before real use. |
 
 Android 1.6.0 build 8 packages this follow-up. The remaining boundaries above still apply.
+
+## Critical work before high and medium priorities
+
+- Mitigate free-host startup failures with bounded readiness checks. The free instance still sleeps. Record cold-start timings during device acceptance.
+- Verify three physical Android phones using the [acceptance checklist](README.md#physical-android-acceptance-checklist). Separate Chrome sessions cover the software rehearsal only.
+- Obtain independent security and privacy review of authentication, account boundaries, retention, backups and deployment settings. Internal regression tests are supporting evidence.
+- Harden the existing one-time recovery flow. Mailbox verification and email resets still require an approved sender. Treat all email addresses as unverified. Do not enable email resets on an address without first establishing ownership.
+
+Keep high and medium work separate. The deployed 1.6.0 client cannot supply an authenticator code when issuing a recovery code. Coordinate the new client and backend release and test that update before rollout.

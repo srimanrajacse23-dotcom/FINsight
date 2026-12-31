@@ -85,7 +85,20 @@ class AuthGate extends ConsumerWidget {
               child: SafeArea(
                 child: Center(
                   child: session.when(
-                    loading: () => const CircularProgressIndicator(),
+                    loading: () => const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(),
+                        if (phoneDemo)
+                          Padding(
+                            padding: EdgeInsets.all(20),
+                            child: Text(
+                              'Restoring your session… After inactivity this can take about a minute.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                      ],
+                    ),
                     error: (_, _) => FilledButton(
                       onPressed: () => ref.invalidate(sessionProvider),
                       child: const Text('Could not restore session · Retry'),
@@ -115,6 +128,14 @@ class _SignInState extends ConsumerState<_SignIn> {
       password = TextEditingController(),
       name = TextEditingController();
   bool register = false, busy = false, hidden = true;
+  @override
+  void initState() {
+    super.initState();
+    if (phoneDemo) {
+      ref.read(apiProvider).ensureReady().catchError((Object _) {});
+    }
+  }
+
   String? error;
   @override
   void dispose() {
@@ -323,7 +344,14 @@ class _SignInState extends ConsumerState<_SignIn> {
                       ),
                     ),
                   ),
-                if (busy) const LinearProgressIndicator(),
+                if (busy) ...[
+                  const LinearProgressIndicator(),
+                  if (phoneDemo)
+                    const Text(
+                      'Connecting securely… After inactivity the server can take about a minute to wake up.',
+                      textAlign: TextAlign.center,
+                    ),
+                ],
                 FilledButton(
                   onPressed: busy ? null : submit,
                   child: Text(register ? 'Sign up' : 'Log in'),

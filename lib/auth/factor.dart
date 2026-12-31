@@ -19,6 +19,7 @@ class _FactorState extends ConsumerState<FactorDialog> {
       confirm = TextEditingController();
   bool busy = true, enabled = false, done = false;
   String? secret, error;
+  bool? recoveryAvailable;
   @override
   void initState() {
     super.initState();
@@ -29,6 +30,7 @@ class _FactorState extends ConsumerState<FactorDialog> {
     try {
       final d = await ref.read(apiProvider).call('auth/factor');
       enabled = d['enabled'] == true;
+      recoveryAvailable = d['recoveryAvailable'] as bool?;
     } catch (_) {
       done = true;
       error = 'Could not load account security. Close and retry.';
@@ -123,9 +125,13 @@ class _FactorState extends ConsumerState<FactorDialog> {
                 'Authenticator ${enabled ? "enabled" : "disabled"}. Other sessions were signed out.',
               ),
             if (!done && !busy) ...[
+              if (recoveryAvailable != null)
+                Text(
+                  recoveryAvailable! ? 'A one-time recovery code is active.' : 'No recovery code saved. Generate one in Settings before you lose access.',
+                ),
               if (widget.change) ...[
                 const Text(
-                  'This changes your sign-in address and signs out all devices. The demo cannot verify mailbox ownership.',
+                  'Changing your email signs out all devices and cancels your recovery code. Generate a new one after signing in. The demo cannot verify mailbox ownership.',
                 ),
                 for (final (c, h) in [
                   (email, 'New email'),

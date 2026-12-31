@@ -37,22 +37,24 @@ class PrivateCache {
     return ok;
   }
 
+  static Future<void> clearWorkspaceViews(String owner) async {
+    if (!androidTools) return;
+    for (final profile in ['personal', 'business', 'merchant', 'freelancer']) {
+      for (final section in ['pending', 'overview', 'desk']) {
+        await PrivateCache(owner, '$section.$profile').save(null);
+      }
+    }
+  }
+
   static Future<void> purge(String? owner) async {
     if (owner == null) return;
+    await clearWorkspaceViews(owner);
     for (final s in [
       'preferences',
       'identity',
       for (final profile in ['personal', 'business', 'merchant', 'freelancer'])
         'coach.$profile',
-      for (final profile in ['personal', 'business', 'merchant', 'freelancer'])
-        'overview.$profile',
       'drafts',
-      for (final p in ['personal', 'business', 'freelancer', 'merchant'])
-        'pending.$p',
-      'desk.personal',
-      'desk.business',
-      'desk.merchant',
-      'desk.freelancer',
     ]) {
       await PrivateCache(owner, s).save(null);
     }

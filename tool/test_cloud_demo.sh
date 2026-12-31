@@ -124,7 +124,7 @@ with TestClient(app,base_url=os.environ["WEB_ORIGIN"]) as c:
     assert c.get("/api/v1/pulse",headers=extra).status_code==401
     def make_code():
         return c.post("/api/v1/auth/recovery-code",headers=private,json={"password":login["password"]}).json()["code"]
-    old,code=make_code(),make_code()
+    old=make_code()
     import base64,time
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.twofactor.totp import TOTP
@@ -138,7 +138,12 @@ with TestClient(app,base_url=os.environ["WEB_ORIGIN"]) as c:
     otp=gen.generate(int(time.time())).decode()
     assert c.post("/api/v1/auth/login",headers=native,json=dict(login,code=otp)).status_code==200
     assert c.post("/api/v1/auth/login",headers=native,json=dict(login,code=otp)).status_code==409
-    print("Authenticator challenge and replay checks passed")
+    assert c.post("/api/v1/auth/recovery-code",headers=private,json=dict(password=login["password"])).status_code==409
+    assert c.get("/api/v1/auth/factor",headers=private).json()["recoveryAvailable"] is True
+    fresh=gen.generate(int(time.time())+30).decode()
+    code=c.post("/api/v1/auth/recovery-code",headers=private,json=dict(password=login["password"],code=fresh)).json()["code"]
+    assert code!=old
+    print("Authenticator challenge, protected recovery code rotation and replay checks passed")
     replacement=secrets.token_hex(21)
     def recover(key):
         return c.post("/api/v1/auth/recover",headers=native,json=dict(email=login["email"],code=key,new_password=replacement)).status_code
@@ -148,12 +153,16 @@ with TestClient(app,base_url=os.environ["WEB_ORIGIN"]) as c:
     print("Session revocation, recovery, rotation and replay checked")
     signed=c.post("/api/v1/auth/login",json=dict(login,password=replacement),headers=native).json()
     restored_headers={**native,"Authorization":"Bearer "+signed["access"]}
-    assert c.post("/api/v1/auth/recovery-code",headers=restored_headers,json={"password":replacement}).status_code==200
+    assert c.get("/api/v1/auth/factor",headers=restored_headers).json()["recoveryAvailable"] is False
+    before_change=c.post("/api/v1/auth/recovery-code",headers=restored_headers,json={"password":replacement}).json()["code"]
     updated=dict(login,email="changed@example.com",password=replacement)
     assert c.post("/api/v1/auth/change-email",headers=restored_headers,json=updated).status_code==200
     assert c.get("/api/v1/pulse",headers=restored_headers).status_code==401
+    assert c.post("/api/v1/auth/recover",headers=native,json=dict(email=updated["email"],code=before_change,new_password=secrets.token_hex(20))).status_code==401
     signed=c.post("/api/v1/auth/login",json=updated,headers=native).json()
     restored_headers={**native,"Authorization":"Bearer "+signed["access"]}
+    assert c.post("/api/v1/auth/recovery-code",headers=restored_headers,json={"password":replacement}).status_code==200
+    assert c.get("/api/v1/auth/factor",headers=restored_headers).json()["recoveryAvailable"] is True
     from app import market
     from datetime import datetime,timezone
     market.quote=lambda:dict(status="recent",price=800000,asOf=datetime.now(timezone.utc))

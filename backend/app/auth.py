@@ -408,13 +408,20 @@ def recovery_enabled():
         raise HTTPException(404, "Recovery unavailable")
 
 
+class RecoveryRequest(VerifyPassword):
+    code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
+
+
 @router.post("/recovery-code")
-def issue_recovery(body: VerifyPassword, user=Depends(current), db=Depends(database)):
+def issue_recovery(body: RecoveryRequest, user=Depends(current), db=Depends(database)):
     recovery_enabled()
     try:
         check(user.password_hash, body.password)
     except HTTPException as exc:
         raise HTTPException(409, "Check your current password.") from exc
+    row = factors.read(db, user.id)
+    if factors.active(row):
+        factors.verify(db, row, body.code)
     code = secrets.token_hex(20)
     db.execute(
         text("""INSERT INTO phone_demo.recovery(uid,token) VALUES(:uid,:token)
@@ -493,7 +500,15 @@ class FactorAction(VerifyPassword):
 @router.get("/factor")
 def factor_status(user=Depends(current), db=Depends(database)):
     recovery_enabled()
-    return {"enabled": factors.active(factors.read(db, user.id))}
+    return {
+        "enabled": factors.active(factors.read(db, user.id)),
+        "recoveryAvailable": bool(
+            db.scalar(
+                text("SELECT 1 FROM phone_demo.recovery WHERE uid=:uid"),
+                dict(uid=user.id),
+            )
+        ),
+    }
 
 
 @router.post("/factor")
@@ -541,6 +556,9 @@ def change_email(
     row = factors.read(db, user.id)
     if factors.active(row):
         factors.verify(db, row, body.code)
+    db.execute(
+        text("DELETE FROM phone_demo.recovery WHERE uid=:uid"), dict(uid=user.id)
+    )
     db.execute(
         users.update()
         .where(users.c.id == user.id)

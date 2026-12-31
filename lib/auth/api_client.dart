@@ -31,8 +31,13 @@ class ConnectionFailure extends StateError {
 }
 
 class ApiClient {
-  ApiClient(this.base, {http.Client? client, this.credentials})
-    : _client = client ?? http.Client();
+  ApiClient(
+    this.base, {
+    http.Client? client,
+    this.credentials,
+    this.waitForHost = false,
+    this.retryDelay = const Duration(seconds: 4),
+  }) : _client = client ?? http.Client();
   factory ApiClient.configured() {
     const url = String.fromEnvironment('API_URL');
     final base = url.isEmpty && kIsWeb ? Uri.base.origin : url;
@@ -45,6 +50,7 @@ class ApiClient {
     }
     return ApiClient(
       base,
+      waitForHost: const bool.fromEnvironment('LIVE_DEMO'),
       credentials: kIsWeb ? null : NativeCredentials('finsight.refresh.$base'),
     );
   }
@@ -98,6 +104,50 @@ class ApiClient {
   VoidCallback? expired;
   Future<bool>? _refresh;
 
+  final bool waitForHost;
+  final Duration retryDelay;
+  Future<void>? _warming;
+  bool _closed = false;
+  final Stopwatch _readyAge = Stopwatch();
+
+  // Only retry anonymous readiness reads. Never replay a submitted form.
+  Future<void> ensureReady() {
+    if (!waitForHost ||
+        (_readyAge.isRunning &&
+            _readyAge.elapsed < const Duration(seconds: 30))) {
+      return Future.value();
+    }
+    return _warming ??= _probe().whenComplete(() => _warming = null);
+  }
+
+  Future<void> _probe() async {
+    final elapsed = Stopwatch()..start();
+    for (var attempt = 0; attempt < 20 && !_closed; attempt++) {
+      if (attempt > 0) await Future<void>.delayed(retryDelay);
+      if (_closed || elapsed.elapsed >= const Duration(seconds: 84)) break;
+      try {
+        final response = await _client
+            .get(Uri.parse('$base/ready'))
+            .timeout(const Duration(seconds: 8));
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+          if (data is Map && data['status'] == 'ready') {
+            _readyAge.reset();
+            _readyAge.start();
+            return;
+          }
+        } else if (![502, 503, 504].contains(response.statusCode)) {
+          break;
+        }
+      } on Exception {
+        // A sleeping instance may time out or return a gateway page.
+      }
+    }
+    throw ConnectionFailure(
+      'FINsight is unavailable. Your request was not sent. Check your connection and try again.',
+    );
+  }
+
   Future<http.Response> _send(String method, String path, Object? body) async {
     final req = http.Request(method, Uri.parse('$base/api/v1/$path'))
       ..headers.addAll({
@@ -116,6 +166,7 @@ class ApiClient {
               seconds: switch (path) {
                 'demo/start' ||
                 'demo/join' ||
+                'auth/recover' ||
                 'auth/register' ||
                 'auth/login' ||
                 'auth/refresh' => 90,
@@ -134,6 +185,7 @@ class ApiClient {
     if (response.statusCode == 502 ||
         response.statusCode == 503 ||
         response.statusCode == 504) {
+      _readyAge.stop();
       throw ConnectionFailure(
         'FINsight is waking up or unavailable. Wait a minute and try again.',
       );
@@ -171,6 +223,7 @@ class ApiClient {
     String? name,
     String? code,
   }) async {
+    await ensureReady();
     final body = {'email': email.trim(), 'password': password};
     if (name != null) {
       final created = await _send('POST', 'auth/register', {
@@ -192,6 +245,7 @@ class ApiClient {
   }
 
   Future<void> recover(String email, String code, String password) async {
+    await ensureReady();
     _decode(
       await _send('POST', 'auth/recover', {
         'email': email,
@@ -214,6 +268,11 @@ class ApiClient {
   Future<bool> _rotate() async {
     final token = await credentials?.read();
     if (credentials != null && token == null) return false;
+    await ensureReady();
+    if (_closed ||
+        (credentials != null && token != await credentials!.read())) {
+      return false;
+    }
     final response = await _send('POST', 'auth/refresh', {'refresh': ?token});
     if (response.statusCode == 401 || response.statusCode == 204) {
       await _clear();
@@ -301,9 +360,14 @@ class ApiClient {
   }
 
   Future<void> logout() async {
+    final workspace = user?['id'] as String?;
     await call('auth/logout', method: 'POST');
     await _clear();
+    if (workspace != null) await PrivateCache.clearWorkspaceViews(workspace);
   }
 
-  void close() => _client.close();
+  void close() {
+    _closed = true;
+    _client.close();
+  }
 }

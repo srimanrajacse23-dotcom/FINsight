@@ -435,3 +435,11 @@ Four isolated mobile Chrome journeys checked worksheet availability, profile nav
 ## Android 1.6.0 · build 8
 
 Packages the connected worksheet update. The release endpoint, authenticated pulse, Flutter app version and guide identify build 8. Continue to use fictional data only.
+
+## Critical batch after Android 1.6.0 · source only
+
+Added shared startup readiness checks, recovery-code step-up authentication, recovery status and invalidation on email change. Explicit Android logout clears current workspace worksheet drafts and cached worksheet and overview data. Only the existing services were used.
+
+Local checks passed for 223 Flutter tests, 142 backend tests, static analysis, Ruff, schema drift, Android ARM64 debug compilation and the cloud restore rehearsal. The isolated Chrome test injected a 502 before sign-in, verified one login and reconciled simulated payments across three accounts and all four profiles. The cloud rehearsal checked authenticator enforcement, recovery rotation, replay, revocation and email changes.
+
+No physical phones were connected. Independent review, physical acceptance and mailbox delivery remain open. Free hosting can still sleep. The installed app and hosted backend need a coordinated release to pick up these changes.

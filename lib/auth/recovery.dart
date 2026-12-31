@@ -12,6 +12,7 @@ class RecoveryDialog extends ConsumerStatefulWidget {
 
 class _RecoveryState extends ConsumerState<RecoveryDialog> {
   late final email = TextEditingController(text: widget.email);
+  final otp = TextEditingController();
   final code = TextEditingController(),
       password = TextEditingController(),
       repeat = TextEditingController();
@@ -20,7 +21,7 @@ class _RecoveryState extends ConsumerState<RecoveryDialog> {
   String? message;
   @override
   void dispose() {
-    for (final c in [email, code, password, repeat]) {
+    for (final c in [email, code, password, repeat, otp]) {
       c.dispose();
     }
     super.dispose();
@@ -52,12 +53,16 @@ class _RecoveryState extends ConsumerState<RecoveryDialog> {
         final result = await api.call(
           'auth/recovery-code',
           method: 'POST',
-          body: {'password': password.text},
+          body: {
+            'password': password.text,
+            if (otp.text.trim().isNotEmpty) 'code': otp.text.trim(),
+          },
         );
         message = result['code'];
       }
       done = true;
     } catch (e) {
+      if (mounted) otp.clear();
       message = e is StateError
           ? e.message
           : 'Could not confirm the change. Check your connection.';
@@ -82,7 +87,7 @@ class _RecoveryState extends ConsumerState<RecoveryDialog> {
           Text(
             reset
                 ? 'Use the private code generated in Settings. Resetting removes the authenticator and signs out all sessions.'
-                : 'Keep this code outside FINsight. Anyone with it and your email can reset your password. A new code or password replaces the previous code.',
+                : 'Keep this code outside FINsight. Anyone with it and your email can reset your password. A new code, email change or password change invalidates your previous code.',
           ),
           if (!done)
             for (final (c, label) in [
@@ -90,6 +95,7 @@ class _RecoveryState extends ConsumerState<RecoveryDialog> {
               if (reset) (code, 'Recovery code'),
               (password, reset ? 'New password' : 'Current password'),
               if (reset) (repeat, 'Confirm new password'),
+              if (!reset) (otp, 'Authenticator code if enabled'),
             ])
               TextField(
                 controller: c,

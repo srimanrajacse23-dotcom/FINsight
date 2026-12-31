@@ -319,3 +319,23 @@ Use the payment receipt area to set optional limits or flag and resolve a succes
 ### Android 1.6.0 · build 8
 
 Build with `bash tool/android_demo.sh 1.6.0 8`. Verify upgrade compatibility with `bash tool/verify_android_update.sh ../FINsight-APK/FINsight-1.5.0.apk ../FINsight-APK/FINsight-1.6.0.apk`. Check the matching deployment with `python tool/watch_release.py 8 --commit "$(git rev-parse HEAD)"` from this release commit using the backend environment.
+
+### Critical reliability and recovery changes after 1.6.0
+
+With LIVE_DEMO enabled, the sign-in screen starts a bounded readiness check. Sign-in, registration, session refresh and code-based recovery share that check. Only anonymous GET requests to /ready repeat while the host wakes. A recent success is reused for 30 seconds. A gateway failure after form submission can still require manual review. For example, try signing in before repeating a registration whose outcome is uncertain.
+
+On Android, open Settings → One-time recovery code while signed in. Enter your password and a fresh authenticator code if enabled. Store the generated code outside the app. The Authenticator app settings show whether a recovery code exists. Generate another after changing your email or password. On the login screen, choose Use a recovery code. A successful reset consumes the code, revokes sessions and clears the authenticator. Set it up again after signing in. FINsight does not send recovery emails or verify mailbox ownership.
+
+Save pending worksheet drafts before explicitly signing out on Android. This clears the current workspace's local worksheet drafts, cached worksheets and Money Centre overviews. Account preferences, opt-in notes and the separate transaction draft queue have their own retention rules.
+
+### Physical Android acceptance checklist
+
+Use three phones, three distinct fictional accounts and different networks on the same candidate version. Record the commit, device models, Android versions, timing, outcomes and any discrepancies. Keep passwords, codes, tokens and personal details out of reports.
+
+1. After an idle period, launch on all phones. Measure time to sign-in. Check that one submission creates one session and that an unavailable service allows a retry.
+2. Use Personal on A, Merchant on B and Business on C. Record the starting simulated totals. Pay a Merchant request and a Business invoice from A, then switch C to Freelancer and settle a separate invoice. Reconcile each balance, receipt and outstanding amount exactly once.
+3. Disconnect B and reconnect after the next simulated payment. Check that the latest total appears without a duplicate. Verify A and C cannot view B's private worksheets.
+4. On a disposable account, generate a recovery code with the authenticator enabled. Change the email, confirm that the old recovery code fails, then generate a replacement and reset the password. Confirm other sessions end, replay fails and the new password works.
+5. Test a pending worksheet draft on a shared device. Explicitly sign out and verify the draft is absent after re-entry. Check a different account's local data remains isolated.
+
+The isolated Chrome launcher accepts `--cold-start` with `--isolated` to simulate a single 502 before the Personal login. This is a local rehearsal only.

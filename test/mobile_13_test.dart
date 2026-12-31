@@ -86,7 +86,7 @@ void main() {
       await t.tap(find.text('Generate code'));
       await t.pumpAndSettle();
       expect(api.submitted, isNull);
-      await t.enterText(find.byType(TextField), 'test-password-for-qa');
+      await t.enterText(find.byType(TextField).first, 'test-password-for-qa');
       await t.tap(find.text('Generate code'));
       await t.pumpAndSettle();
       expect(find.byType(SelectableText), findsOneWidget);
