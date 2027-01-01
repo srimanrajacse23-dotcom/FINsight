@@ -1,5 +1,7 @@
 # FINsight development roadmap
 
+Extended the illustrated dashboard design to authentication and workspace selection. Added Coach reading controls, privacy details and keyboard-aware composition.
+
 Implemented month navigation, day filtering, accessible activity markers and animated metric transitions in the connected app.
 
 Dashboard visual pass — profile-specific landscapes, motion-aware shortcuts, updated mobile navigation and compact-screen coverage for work balances.

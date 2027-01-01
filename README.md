@@ -1,5 +1,7 @@
 # FINsight — Unified Intelligent Financial Management Platform
 
+Tap the active profile name to switch workspaces. The gold check marks the current profile. In Coach chat, open Session privacy for sharing and history details, or use Latest reply to return to the end of a conversation. Groq sharing starts off.
+
 Open Money centre → Calendar to browse the schedule. Swipe or use the arrows to change months. Tap a marked date to see its entries, use Jump to month to find scheduled months, or choose All dates to restore the full list. The calendar uses India time.
 
 The dashboard balance cards feature a lakeside sunrise for Personal, a city skyline for Business, moonlit hills for Freelancer and a golden orchard for Merchant. Touch or hover over a card to move the scenery. The system’s reduced motion setting keeps the illustrations and shortcuts still.

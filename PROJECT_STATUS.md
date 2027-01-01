@@ -1,5 +1,7 @@
 # FINsight project status
 
+The sign-in banner and phone profile picker use the dashboard landscapes. Coach chat includes a motion-aware reply indicator, a compact keyboard layout and a return-to-latest control. Conversation retention and API consent rules are unchanged.
+
 Money Centre now includes a date grid with entry counts, selection and a compact scheduled-day view for larger text. Cash-flow charts highlight the selected period and reveal each metric with a reduced-motion alternative.
 
 Four Flutter-painted scenes now sit behind dashboard balances. Each uses a separate repaint boundary, capped pointer movement and a finite entrance. Controls retain their position. Action tiles use tinted gradient icons and a staggered entrance.
