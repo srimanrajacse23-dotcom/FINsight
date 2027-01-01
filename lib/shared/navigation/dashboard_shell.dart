@@ -130,12 +130,12 @@ class DashboardShell extends StatelessWidget {
                               ref.watch(sessionProvider).value?['name']
                                   as String?;
                           final trigger = Container(
-                            constraints: const BoxConstraints(minHeight: 46),
+                            constraints: const BoxConstraints(minHeight: 48),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (MediaQuery.sizeOf(context).width >=
-                                    365) ...[
+                                    385) ...[
                                   Container(
                                     width: 32,
                                     height: 32,
@@ -224,9 +224,16 @@ class DashboardShell extends StatelessWidget {
                         },
                       ),
                       actions: [
+                        if (isMobile)
+                          IconButton(
+                            tooltip: 'Search records',
+                            icon: const Icon(Icons.search_rounded),
+                            onPressed: () =>
+                                openCentre(context, profile, CentrePage.search),
+                          ),
                         IconButton(
                           style: IconButton.styleFrom(
-                            minimumSize: const Size.square(52),
+                            minimumSize: const Size.square(48),
                           ),
                           tooltip: 'Financial review',
                           icon: const Icon(Icons.insights),
@@ -238,7 +245,7 @@ class DashboardShell extends StatelessWidget {
                         ),
                         IconButton(
                           style: IconButton.styleFrom(
-                            minimumSize: const Size.square(52),
+                            minimumSize: const Size.square(48),
                           ),
                           tooltip: 'Money centre · Calendar, alerts and search',
                           icon: const Icon(Icons.calendar_month_outlined),
@@ -246,7 +253,7 @@ class DashboardShell extends StatelessWidget {
                         ),
                         IconButton(
                           style: IconButton.styleFrom(
-                            minimumSize: const Size.square(52),
+                            minimumSize: const Size.square(48),
                           ),
                           tooltip: labelFor(context, 'Account settings'),
                           icon: const Icon(Icons.manage_accounts_outlined),
@@ -254,34 +261,6 @@ class DashboardShell extends StatelessWidget {
                             MaterialPageRoute<void>(
                               builder: (_) => AccountSettings(profile: profile),
                             ),
-                          ),
-                        ),
-                        Consumer(
-                          builder: (context, ref, _) => TextButton.icon(
-                            icon: Icon(
-                              Icons.logout,
-                              semanticLabel: isMobile ? 'Log out' : null,
-                            ),
-                            label: isMobile
-                                ? const SizedBox.shrink()
-                                : const Text('Log out'),
-                            onPressed: () async {
-                              try {
-                                await ref
-                                    .read(sessionProvider.notifier)
-                                    .logout();
-                              } catch (_) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Could not log out. Reconnect and retry.',
-                                      ),
-                                    ),
-                                  );
-                                }
-                              }
-                            },
                           ),
                         ),
                       ],

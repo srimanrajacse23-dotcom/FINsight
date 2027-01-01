@@ -1,3 +1,4 @@
+import '../../shared/widgets/workspace_tools.dart';
 import '../../app/android_tools.dart' show deviceAction, androidTools;
 import '../../shared/widgets/fin_motion.dart';
 import '../../shared/widgets/fin_feedback.dart';
@@ -136,14 +137,8 @@ class _StudioState extends ConsumerState<StudioWorkspace> {
             child: ref
                 .watch(studioProvider(profile))
                 .when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (_, _) => Center(
-                    child: TextButton(
-                      onPressed: refresh,
-                      child: const Text('Workspace unavailable · Retry'),
-                    ),
-                  ),
+                  loading: () => const WorkspaceStatus('workspace'),
+                  error: (_, _) => WorkspaceStatus('workspace', retry: refresh),
                   data: (book) {
                     b = book;
                     final panels = ['Invoices', 'Sales'].contains(tab)

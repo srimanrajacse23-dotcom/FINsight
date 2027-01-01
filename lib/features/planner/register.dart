@@ -1,3 +1,4 @@
+import '../../shared/widgets/workspace_tools.dart';
 import 'market.dart';
 import '../../finance/domain/money.dart';
 
@@ -177,10 +178,10 @@ class _Register extends ConsumerWidget {
             child: ref
                 .watch(provider)
                 .when(
-                  loading: () => const CircularProgressIndicator(),
-                  error: (_, _) => TextButton(
-                    onPressed: () => ref.invalidate(provider),
-                    child: const Text('Could not load records · Retry'),
+                  loading: () => const WorkspaceStatus('records'),
+                  error: (_, _) => WorkspaceStatus(
+                    'records',
+                    retry: () => ref.invalidate(provider),
                   ),
                   data: (book) {
                     final g = book.gold;

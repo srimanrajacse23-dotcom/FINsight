@@ -1,5 +1,7 @@
 # FINsight project status
 
+The shared dashboard provides mobile search and confirmed sign-out in Account settings. Planning and work shortcuts adjust to text size. Money centre, planning and payments use theme-aware contrast. Loading and retry panels cover accounts, business books, studios, registers and profile activity.
+
 New connected simulations vary store visits, delayed returns, client jobs and costs, project stages and stock demand. The demo walkthrough offers monthly comparisons with totals hidden initially. Existing demo groups retain their records until the host chooses to reset.
 
 Development branch — `feature/payment-ecosystem`, tracking `origin/feature/payment-ecosystem`. The integrated Personal application checkpoint `5511f6c` builds on `f3b87c5`. Use `git log -1 --oneline` for the current tip.

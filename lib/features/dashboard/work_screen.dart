@@ -1,3 +1,4 @@
+import '../../shared/widgets/workspace_tools.dart';
 import 'personalise.dart';
 import '../../shared/widgets/fin_feedback.dart';
 import '../../finance/state/business.dart';
@@ -50,12 +51,10 @@ class _WorkState extends ConsumerState<WorkScreen> {
         .watch(provider)
         .when(
           skipLoadingOnRefresh: false,
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => Center(
-            child: TextButton(
-              onPressed: () => ref.invalidate(provider),
-              child: const Text('Profile unavailable · Retry'),
-            ),
+          loading: () => WorkspaceStatus('${profile.title} activity'),
+          error: (_, _) => WorkspaceStatus(
+            '${profile.title} activity',
+            retry: () => ref.invalidate(provider),
           ),
           data: (book) {
             final sales = book.entries.where((e) => (e.remaining ?? 0) > 0);

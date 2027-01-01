@@ -120,7 +120,7 @@ class _CentreState extends ConsumerState<MoneyCentre> {
                                 item.icon,
                                 size: 18,
                                 color: item == section
-                                    ? Colors.white
+                                    ? Theme.of(context).colorScheme.onPrimary
                                     : Theme.of(context).colorScheme.primary,
                               ),
                             ),
@@ -128,7 +128,7 @@ class _CentreState extends ConsumerState<MoneyCentre> {
                               labelFor(context, item.label),
                               style: TextStyle(
                                 color: item == section
-                                    ? Colors.white
+                                    ? Theme.of(context).colorScheme.onPrimary
                                     : Theme.of(context).colorScheme.primary,
                               ),
                             ),
@@ -530,6 +530,19 @@ class _SearchState extends ConsumerState<_Search> {
               labelText: 'Name, category or reference',
               helperText: 'Try “show transactions last month”',
               counterText: '',
+              prefixIcon: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: input,
+                builder: (_, value, _) => value.text.isEmpty
+                    ? const Icon(Icons.manage_search_rounded)
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          input.clear();
+                          submit();
+                        },
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+              ),
               suffixIcon: IconButton(
                 tooltip: 'Find records',
                 onPressed: submit,
@@ -587,7 +600,13 @@ class _SearchState extends ConsumerState<_Search> {
                   children: [
                     if (term.isNotEmpty) Text('Results for “$term”'),
                     if (result.items.isEmpty)
-                      const Text('No matching records.'),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: Text(
+                          term.isEmpty ? 'No records yet.' : 'No matching records. Try a shorter name or a different date.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
                     if (result.more || page > 0)
                       Row(
                         children: [

@@ -1,5 +1,7 @@
 # FINsight development roadmap
 
+Cross-profile usability pass — direct mobile search, safer sign-out, responsive task shortcuts, dark appearance fixes and shared loading and retry states.
+
 Implemented for connected simulations — scenario controls, four-profile activity counts and month selection in the walkthrough. Generated records stay fictional and use the existing isolated ledger.
 
 Milestone 01 delivers in-memory Personal income and expense creation, editing, confirmed reversal, details, search, filters, sorting and shared Home and Plan updates. The connected milestone preserves this mode.

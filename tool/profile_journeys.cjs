@@ -164,6 +164,9 @@ module.exports = async function exercise({p, profile, api}, origin) {
     console.log(profile,'operations opened');
     await press('Back');
   }
+  await press('Search records');
+  await control('button','Find records').waitFor();
+  await press('Back');
   await press(/^Money centre · Calendar/);
   await select(['Alerts','Search','Reports','Coach']);
   await press('Coach scenarios');
@@ -212,7 +215,9 @@ module.exports = async function exercise({p, profile, api}, origin) {
   await p.screenshot({path:'build/night-'+profile+'.png'});
   await press(/^Bahasa Melayu/,'switch');
   await press('Back');
-  await press('Back');
+  await press('Log out');
+  await press('Cancel');
+  await press('Log out');
   await press('Log out');
   await control('button','Log in').waitFor();
   console.log(profile,'signed out');

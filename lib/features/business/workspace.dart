@@ -1,3 +1,4 @@
+import '../../shared/widgets/workspace_tools.dart';
 import '../../shared/widgets/fin_motion.dart';
 import '../../shared/widgets/fin_feedback.dart';
 import '../dashboard/operations.dart';
@@ -61,14 +62,9 @@ class _Workspace extends ConsumerState<BusinessWorkspace> {
             child: ref
                 .watch(businessBooksProvider)
                 .when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (_, _) => Center(
-                    child: TextButton(
-                      onPressed: refresh,
-                      child: const Text('Books unavailable · Retry'),
-                    ),
-                  ),
+                  loading: () => const WorkspaceStatus('business books'),
+                  error: (_, _) =>
+                      WorkspaceStatus('business books', retry: refresh),
                   data: (b) {
                     books = b;
                     final items = switch (tab) {

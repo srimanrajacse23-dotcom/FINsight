@@ -1,3 +1,4 @@
+import '../../shared/widgets/workspace_tools.dart';
 import 'work_trend.dart';
 import 'operations.dart';
 
@@ -117,7 +118,11 @@ class WorkHighlights extends ConsumerWidget {
                         ('Stock value', workMoney(b.n('stock'))),
                         (
                           'Low stock',
-                          '${b.all("items").where((i) => i.n("units") <= i.n("minimum")).length} items',
+                          b
+                              .all("items")
+                              .where((i) => i.n("units") <= i.n("minimum"))
+                              .length
+                              .toString(),
                         ),
                       ]
                     : [
@@ -179,28 +184,39 @@ class WorkHighlights extends ConsumerWidget {
             ),
           ),
           if (!merchant) OfficeButton(p),
-          Wrap(
-            spacing: 6,
-            children: [
-              for (final section
-                  in business
-                      ? ['Invoices', 'People', 'Journal']
-                      : merchant
-                      ? ['Sales', 'Stock', 'Closing']
-                      : ['Projects', 'Time', 'Invoices'])
-                ActionChip(
-                  label: Text(section),
-                  onPressed: () => show(
-                    business
-                        ? BusinessWorkspace(initial: section)
-                        : StudioWorkspace(p, initial: section),
-                  ),
+          WorkspaceTools([
+            for (final (section, icon)
+                in business
+                    ? const [
+                        ('Invoices', Icons.receipt_long_outlined),
+                        ('People', Icons.people_outline),
+                        ('Journal', Icons.menu_book_outlined),
+                      ]
+                    : merchant
+                    ? const [
+                        ('Sales', Icons.point_of_sale),
+                        ('Stock', Icons.inventory_2_outlined),
+                        ('Closing', Icons.fact_check_outlined),
+                      ]
+                    : const [
+                        ('Projects', Icons.folder_outlined),
+                        ('Time', Icons.timer_outlined),
+                        ('Invoices', Icons.receipt_long_outlined),
+                      ])
+              (
+                section,
+                icon,
+                () => show(
+                  business
+                      ? BusinessWorkspace(initial: section)
+                      : StudioWorkspace(p, initial: section),
                 ),
-              ActionChip(
-                label: const Text('Accounts & budgets'),
-                onPressed: () => show(FundsScreen(p)),
               ),
-            ],
+          ]),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            label: const Text('Accounts & budgets'),
+            onPressed: () => show(FundsScreen(p)),
           ),
           if (alerts != null && alerts.isNotEmpty)
             ListTile(

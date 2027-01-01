@@ -465,7 +465,58 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
     return PopScope(
       canPop: !busy,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Account settings')),
+        appBar: AppBar(
+          title: const Text('Account settings'),
+          actions: [
+            IconButton(
+              tooltip: 'Log out',
+              icon: const Icon(Icons.logout_rounded),
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final yes = await showDialog<bool>(
+                        context: context,
+                        animationStyle: finModalMotion(context),
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Log out on this device?'),
+                          content: const Text(
+                            'Your other signed-in devices will stay connected.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: const Text('Cancel'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: const Text('Log out'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (!mounted || yes != true || busy) return;
+                      setState(() => busy = true);
+                      try {
+                        await account.logout();
+                        if (context.mounted) {
+                          Navigator.of(context).popUntil((r) => r.isFirst);
+                        }
+                      } catch (_) {
+                        if (context.mounted) {
+                          setState(() => busy = false);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Could not log out. Reconnect and retry.',
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                    },
+            ),
+          ],
+        ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(

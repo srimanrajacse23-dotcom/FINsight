@@ -1,5 +1,7 @@
 # FINsight — Unified Intelligent Financial Management Platform
 
+On connected phones, tap the magnifying glass in the dashboard header to search your current profile. Clear the query with × or enable **Include my other profiles**. To sign out, open **Account settings → Log out** and confirm.
+
 In the connected app, authorised hosts can open **Profile → Advanced Demo Tools** and choose 3, 6 or 12 months, a personal spending level and an income and demand trend. Open **Demo guide & health check → Present all four profiles** to compare months. The eye reveals the figures. Resetting replaces demo edits and ends guest access.
 
 FINsight is a Flutter engineering project for understanding spending, commitments and affordability. Choose a local demo or the authenticated four-profile app backed by FastAPI and PostgreSQL. Both modes simulate payments. Use fictional data only.

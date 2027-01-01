@@ -1,3 +1,5 @@
+import 'workspace_tools.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -38,12 +40,10 @@ class FinancialView extends ConsumerWidget {
                   ),
                 )
               : builder(data, demo),
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => Center(
-            child: TextButton(
-              onPressed: () => ref.invalidate(snapshotProvider),
-              child: const Text('Could not load financial data. Retry'),
-            ),
+          loading: () => const WorkspaceStatus('your accounts'),
+          error: (_, _) => WorkspaceStatus(
+            'your accounts',
+            retry: () => ref.invalidate(snapshotProvider),
           ),
         );
   }
