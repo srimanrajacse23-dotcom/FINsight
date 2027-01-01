@@ -479,3 +479,9 @@ Android 1.9.0 (11) pairs the faster Coach catalog with the updated session and f
 Optional server-side explanations are off by default and require separate user consent. No Groq key was available for a live provider test. Verification covered 184 backend tests including mocked provider calls, 235 Flutter tests, Flutter analysis, Ruff, Alembic and a release web build. Four isolated Chrome journeys checked default-off consent and the existing Coach fallback with no key. No hosted configuration was changed.
 
 Android 1.10.0 (12) includes optional Groq explanations. Activation requires the two documented backend settings and per-chat consent.
+
+## Streaming Coach chat
+
+Dedicated chat views for Personal, Business, Freelancer and Merchant keep up to twenty turns in session memory and forward up to six bounded recent cloud turns with explicit consent. The server streams screened Groq content, keeps ledger figures separate and replaces interrupted generations with Hybrid Coach answers. The existing shared Free plan limits apply.
+
+Local checks passed 239 Flutter tests, 190 backend tests, Flutter analysis, Ruff, Alembic and the release web build. Four isolated Chrome journeys opened chat, checked the displayed fallback and cleared chat. Streaming tests used synthetic provider events. Live Groq streaming, deployment and a matching signed Android release remain unverified.

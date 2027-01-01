@@ -24,6 +24,23 @@ module.exports = async function exercise({p, profile, api}, origin) {
     if(process.env.FINSIGHT_TEST_GROQ_FALLBACK)assert.equal(result.request().postDataJSON().groq,true);
     assert.match((await result.json()).source,/FLAN-T5/);
   }
+  async function checkChat() {
+    if(!process.env.FINSIGHT_TEST_CHAT)return;
+    await press('Open Coach chat');
+    await control('button','Clear chat').waitFor();
+    const result=p.waitForResponse(r=>r.url().endsWith('/coach/chat'));
+    await press('What is my forecast?', 'checkbox');
+    const response=await result;
+    assert.equal(response.request().postDataJSON().profile,profile);
+    assert.equal(response.request().postDataJSON().consent,false);
+    assert.equal(response.status(),200);
+    assert.match(response.headers()['content-type'],/ndjson/);
+    await p.locator('[aria-label*="FLAN-T5"]').or(p.getByText(/FLAN-T5/)).first().waitFor({state:'attached'});
+    await control('button','Send question').waitFor();
+    await press('Clear chat');
+    await press('Back');
+    console.log(profile,'chat opened, received fallback and cleared');
+  }
   const show = async tab => {
     const url = origin+'/#/dashboard/'+profile+'/'+tab;
     await p.goto(url);
@@ -103,6 +120,7 @@ module.exports = async function exercise({p, profile, api}, origin) {
     await press('Hide balances');
     await press('Show balances');
     await show('coach');
+    await checkChat();
     await optIn();
     const inference=process.env.FINSIGHT_COACH==='hybrid' && p.waitForResponse(r=>r.url().endsWith('/coach/query') && r.ok());
     await press('Analyse spending');
@@ -125,6 +143,7 @@ module.exports = async function exercise({p, profile, api}, origin) {
     console.log(profile,'account forms opened and cancelled');
     await show('coach');
     await press('Ask Coach & explore scenarios');
+    await checkChat();
     await optIn();
     const inference=process.env.FINSIGHT_COACH==='hybrid' && p.waitForResponse(r=>r.url().endsWith('/work-coach/'+profile)&&r.ok()&&r.request().postDataJSON()?.question==='Income');
     await press('Income','checkbox');

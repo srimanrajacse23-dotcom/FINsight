@@ -55,5 +55,6 @@ limits = {
     "auth/erase": 5,
     "auth/change-password": 5,
     "coach/query": 30,
+    "coach/chat": 12,
     "work/business/viewer": 15,
 }

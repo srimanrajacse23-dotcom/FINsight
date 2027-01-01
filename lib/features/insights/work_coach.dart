@@ -1,3 +1,4 @@
+import 'conversation.dart';
 import '../../shared/widgets/groq_consent.dart';
 import '../../shared/widgets/dashboard_design.dart';
 
@@ -162,6 +163,7 @@ class _CoachState extends ConsumerState<WorkCoach> {
                   child: Text(d.health),
                 ),
                 const SizedBox(height: 12),
+                if (phoneDemo) OpenConversation(widget.profile),
                 FinsightSectionCard(
                   title: 'Ask about your records',
                   child: Column(

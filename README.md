@@ -393,8 +393,18 @@ Use a dedicated Groq **Free** organization only. Confirm its plan in the Groq co
 2. On Personal, Business, Merchant or Freelancer, open Coach, enable Hybrid AI Coach and opt into Groq for the current chat. Ask “What is my forecast?” then “Break it down”. A successful explanation is labelled Groq GPT-OSS 120B. The prior Coach source remains visible on fallback. Exact ledger lookups and greetings can bypass Groq.
 3. Remove the server settings and restart to disable cloud explanations for everyone. Turn off the Groq switch to stop requests for an individual chat.
 
-FINsight sends a fixed instruction plus profile type, recognized topic and request type to Groq. The model sees no original wording, transaction amounts, identities or chat history. It generates educational text only. FINsight still calculates figures. Screening rejects certain unsafe or malformed replies but cannot guarantee accuracy.
+The optional short explanation mode sends a fixed instruction plus profile type, recognized topic and request type to Groq. The model sees no original wording, transaction amounts, identities or chat history. It generates educational text only. FINsight still calculates figures. Screening rejects certain unsafe or malformed replies but cannot guarantee accuracy.
 
 The single-process guard admits at most six calls per rolling minute and ninety per rolling day across all profiles. Attempts count even on failure. Provider errors pause calls for a minute. Process restarts reset the guard and separate replicas have separate counters. The provider's Free plan enforces the actual account limits. No automatic upgrade or retry is built in. Check https://console.groq.com/docs/rate-limits before changing configuration.
 
 Run pytest tests/test_groq.py from backend for synthetic HTTP transport tests. For isolated Chrome journeys set FINSIGHT_TEST_GROQ_FALLBACK=1 and FINSIGHT_COACH=hybrid with the FLAN catalog configured and no Groq credentials. This checks consent and fallback without provider traffic.
+
+### Streaming Coach chat
+
+Open Coach → Open Coach chat on Personal, or Coach → Ask Coach & explore scenarios → Open Coach chat on the work profiles. Try “I’m saving for a bicycle” and “How should I plan for that?”. The default Hybrid Coach uses the last topic. Turn on Chat with Groq separately for multi-turn conversation.
+
+With consent, the server sends the profile type, current wording and up to six completed Groq exchanges within a bounded context to GPT-OSS 120B. Numbers are masked. Some sensitive patterns block cloud use. Names and other details can still appear in free text, so omit personal information. FINsight calculates account figures separately and does not include ledger results in the model prompt. Generated explanations are educational and can be wrong.
+
+The app keeps up to twenty turns in memory per profile within the authenticated session. Clear chat resets history and consent. Closing the chat turns sharing off until re-enabled. Stopping a reply drops it from history. Reopening within the same session retains completed turns. No chat database or cross-device history is added.
+
+POST /api/v1/coach/chat returns newline-delimited JSON. A start event carries optional calculated context. Delta events contain screened text from the provider stream. Only done commits a generated reply. A fallback event replaces any partial draft if the model is unavailable, over quota, interrupted or rejected. The same Free-only settings and shared request budget apply to both Groq features. For Chrome testing set FINSIGHT_TEST_CHAT=1 alongside the isolated fallback test flags.

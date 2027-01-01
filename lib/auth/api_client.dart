@@ -295,6 +295,63 @@ class ApiClient {
     return true;
   }
 
+  Stream<Json> conversation(Json body, Future<void> cancel) async* {
+    final owner = user?['id'];
+    if (owner == null || _access == null) throw StateError('Sign in first.');
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final token = _access;
+      final request =
+          http.AbortableRequest(
+              'POST',
+              Uri.parse('$base/api/v1/coach/chat'),
+              abortTrigger: cancel,
+            )
+            ..headers.addAll({
+              'Content-Type': 'application/json',
+              if (credentials != null) 'X-Client': 'native',
+              if (demoActive) 'X-Finsight-Demo': owner as String,
+              'Authorization': 'Bearer $token',
+            })
+            ..bodyBytes = utf8.encode(jsonEncode(body));
+      final response = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 30));
+      if (owner != user?['id'] || _access == null) {
+        throw StateError('Session changed');
+      }
+      if (response.statusCode != 200) {
+        final failure = await http.Response.fromStream(response);
+        if (response.statusCode == 401 && attempt == 0) {
+          if (token == _access && !await restore()) {
+            throw StateError('Session expired');
+          }
+          if (owner != user?['id'] || _access == null) {
+            throw StateError('Session changed');
+          }
+          continue;
+        }
+        if (response.statusCode == 409 &&
+            failure.body.contains('Workspace changed. Reload FINsight.')) {
+          if (demoActive) await PrivateCache.purge(owner as String?);
+          await _clear();
+          expired?.call();
+        }
+        throw StateError('Coach unavailable');
+      }
+      await for (final line
+          in response.stream
+              .timeout(const Duration(seconds: 30))
+              .transform(utf8.decoder)
+              .transform(const LineSplitter())) {
+        if (owner != user?['id'] || _access == null) {
+          throw StateError('Session changed');
+        }
+        if (line.isNotEmpty) yield jsonDecode(line) as Json;
+      }
+      return;
+    }
+  }
+
   Future<Json> call(
     String path, {
     String method = 'GET',

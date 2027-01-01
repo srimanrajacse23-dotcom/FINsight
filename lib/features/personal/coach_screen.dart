@@ -1,3 +1,4 @@
+import '../insights/conversation.dart';
 import '../../shared/widgets/groq_consent.dart';
 import '../../shared/widgets/dictation.dart';
 import '../../finance/domain/profile.dart';
@@ -191,6 +192,8 @@ class _CoachState extends ConsumerState<CoachScreen> {
                             followUp = null;
                           }),
                   ),
+                if (backendMode && phoneDemo)
+                  const OpenConversation(ProfileType.personal),
                 if (backendMode && phoneDemo && local)
                   GroqConsent(
                     enabled: groq,

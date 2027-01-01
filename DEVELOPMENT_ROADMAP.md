@@ -188,3 +188,7 @@ The sign-in animation now runs for 350 ms instead of 1100 ms. Anonymous readines
 ### Optional Groq GPT-OSS 120B
 
 The four phone Coach views can request a short explanation from Groq. Activation requires a verified Free organization and an opt-in on the current Coach screen. Hosted activation, live provider testing and Android distribution are separate release tasks. Keep the hybrid catalog available for offline provider or quota failures.
+
+### Streaming financial conversations
+
+Added opt-in streaming, recent conversation context, cancellation and session-scoped profile history. Release validation still requires a matching backend rollout and live provider checks for streaming, then Android distribution. No new provider or paid tier is required.
