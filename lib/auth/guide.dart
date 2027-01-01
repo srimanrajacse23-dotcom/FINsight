@@ -1,3 +1,5 @@
+import 'simulation_ui.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -33,19 +35,7 @@ class Guide extends ConsumerWidget {
               ),
               data: (d) => Column(
                 children: [
-                  Text('Personal history · ${d.period}'),
-                  Text(
-                    [
-                          'personal',
-                          'business',
-                          'freelancer',
-                          'merchant',
-                        ].every((p) => (d.counts[p] ?? 0) > 0)
-                        ? 'Activity present in all four demo profiles'
-                        : 'Some profiles have no activity',
-                  ),
-                  for (final e in d.counts.entries)
-                    Text('${e.key} · ${e.value} records'),
+                  SimulationSummary(d.counts, d.period),
                   if (d.code != null) ...[
                     QrImageView(
                       data: d.code!,

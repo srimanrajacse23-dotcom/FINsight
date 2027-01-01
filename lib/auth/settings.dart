@@ -1,3 +1,4 @@
+import 'simulation_ui.dart';
 import '../features/insights/review_tools.dart';
 import 'api_client.dart' show Json;
 import '../app/preferences.dart';
@@ -385,32 +386,12 @@ class _AccountSettingsState extends ConsumerState<AccountSettings> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (!active || reset) ...[
-              DropdownButtonFormField(
-                initialValue: months,
-                items: [
-                  for (final m in [3, 6, 12])
-                    DropdownMenuItem(value: m, child: Text('$m months')),
-                ],
-                onChanged: (v) => months = v!,
-              ),
-              DropdownButtonFormField(
-                initialValue: pace,
-                items: [
-                  for (final p in ['Balanced', 'Conservative', 'High spending'])
-                    DropdownMenuItem(value: p, child: Text(p)),
-                ],
-                onChanged: (v) => pace = v!,
-              ),
-              DropdownButtonFormField(
-                initialValue: trend,
-                items: [
-                  for (final t in ['Growth', 'Seasonal', 'Declining'])
-                    DropdownMenuItem(value: t, child: Text(t)),
-                ],
-                onChanged: (v) => trend = v!,
-              ),
-            ],
+            if (!active || reset)
+              SimulationOptions((m, p, t) {
+                months = m;
+                pace = p;
+                trend = t;
+              }),
             Text(
               reset
                   ? 'Replaces all demo edits and ends guest access. Original records stay separate.'

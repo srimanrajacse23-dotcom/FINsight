@@ -127,8 +127,19 @@ def populate(s, months=6, pace="Balanced", trend="Seasonal"):
         created=start,
     ).id
 
-    def post(day, kind, amount, category, merchant, account=bank, **links):
-        when = stamp(day, 22 if kind == "refund" else rng.randrange(8, 21))
+    def post(
+        day,
+        kind,
+        amount,
+        category,
+        merchant,
+        account=bank,
+        *,
+        hour=None,
+        note=None,
+        **links,
+    ):
+        when = stamp(day, hour or (22 if kind == "refund" else rng.randrange(8, 21)))
         bill = links.get("bill")
         row = s.add(
             m.transactions,
@@ -139,7 +150,7 @@ def populate(s, months=6, pace="Balanced", trend="Seasonal"):
             amount=amount,
             category=category,
             merchant=merchant,
-            description=f"{merchant} · {category}",
+            description=note or f"{merchant} · {category}",
             kind=kind,
             source="recurring" if bill else "manual",
             **links,
@@ -168,15 +179,93 @@ def populate(s, months=6, pace="Balanced", trend="Seasonal"):
             )
         return row.id
 
+    # Category, weekday/weekend weights, price band in rupees, venue and typical hour.
     shops = [
-        ("Food & Dining", "Udupi Kitchen", 95, 380),
-        ("Transport", "Metro card", 40, 180),
-        ("Groceries", "Neighbourhood Fresh", 420, 1650),
-        ("Food & Dining", "Filter Coffee House", 65, 210),
-        ("Health", "Green Cross Pharmacy", 180, 930),
-        ("Shopping", "Paper & Pine", 480, 2900),
-        ("Entertainment", "City Cinema", 280, 760),
+        (
+            "Food & Dining",
+            21,
+            27,
+            95,
+            380,
+            [
+                ("Udupi Kitchen", "Lunch thali", 13),
+                ("Terrace Cafe", "Dinner with friends", 20),
+                ("Mango Leaf", "Takeaway dinner", 19),
+            ],
+        ),
+        (
+            "Transport",
+            23,
+            6,
+            40,
+            180,
+            [
+                ("Metro card", "Commute top-up", 8),
+                ("City Auto", "Ride home", 18),
+                ("Park Square", "Day parking", 9),
+            ],
+        ),
+        (
+            "Groceries",
+            15,
+            24,
+            420,
+            1650,
+            [
+                ("Neighbourhood Fresh", "Weekly groceries", 18),
+                ("Market Yard", "Fruit and vegetables", 9),
+                ("Pantry Mart", "Kitchen staples", 17),
+            ],
+        ),
+        (
+            "Food & Dining",
+            18,
+            12,
+            65,
+            210,
+            [
+                ("Filter Coffee House", "Morning coffee", 8),
+                ("Hilltop Bakery", "Breakfast", 9),
+                ("Chai Corner", "Tea and snacks", 16),
+            ],
+        ),
+        (
+            "Health",
+            6,
+            3,
+            180,
+            930,
+            [
+                ("Green Cross Pharmacy", "Pharmacy refill", 17),
+                ("Cedar Clinic", "Consultation", 11),
+            ],
+        ),
+        (
+            "Shopping",
+            6,
+            15,
+            480,
+            2900,
+            [
+                ("Paper & Pine", "Office supplies", 14),
+                ("Indigo Loom", "Clothing", 16),
+                ("Home Studio", "Household supplies", 18),
+            ],
+        ),
+        (
+            "Entertainment",
+            11,
+            13,
+            280,
+            760,
+            [
+                ("City Cinema", "Evening show", 19),
+                ("Stage Door", "Theatre tickets", 20),
+                ("Court Club", "Badminton booking", 17),
+            ],
+        ),
     ]
+    refunds = {}
 
     def capture(day):
         data = build(s, as_of=stamp(day, 23))
@@ -257,20 +346,20 @@ def populate(s, months=6, pace="Balanced", trend="Seasonal"):
                 created=stamp(d, 6),
             ).id
             post(d, "expense", value, cat, name, bill=bill)
-        for _ in range(
-            rng.choices([0, 1, 2, 3], [10, 49, 32, 9])[0] if d != today else 2
-        ):
-            cat, name, lo, hi = rng.choices(
-                shops,
-                [21, 23, 15, 18, 6, 6, 11]
-                if d.weekday() < 5
-                else [27, 6, 24, 12, 3, 15, 13],
+        available = shops.copy()
+        weekend = d.weekday() >= 5
+        weights = [7, 34, 42, 17] if weekend else [10, 49, 32, 9]
+        for _ in range(rng.choices([0, 1, 2, 3], weights)[0] if d != today else 2):
+            choice = rng.choices(
+                available, [item[2 if weekend else 1] for item in available]
             )[0]
-            amount = rng.randint(lo, hi) * {
-                "Balanced": 100,
-                "Conservative": 75,
-                "High spending": 128,
-            }[pace] + rng.choice([0, 0, 0, 50, 75])
+            available.remove(choice)
+            cat, _, _, lo, hi, venues = choice
+            name, note, hour = rng.choices(venues, [3] + [1] * (len(venues) - 1))[0]
+            scale = {"Balanced": 100, "Conservative": 75, "High spending": 128}[pace]
+            amount = (
+                round(rng.triangular(lo, hi, lo + (hi - lo) * 0.3) * scale / 100) * 100
+            )
             post(
                 d,
                 "expense",
@@ -278,6 +367,19 @@ def populate(s, months=6, pace="Balanced", trend="Seasonal"):
                 cat,
                 name,
                 cash if amount < 13000 and rng.random() < 0.6 else bank,
+                hour=hour,
+                note=note,
+            )
+        if offset in refunds:
+            retailer, credit, purchase = refunds.pop(offset)
+            post(
+                d,
+                "refund",
+                credit,
+                "Shopping",
+                retailer,
+                expense=purchase,
+                note="Partial return · " + retailer,
             )
         if offset in (26, 93, 162):
             retailer, price, credit = {
@@ -286,14 +388,14 @@ def populate(s, months=6, pace="Balanced", trend="Seasonal"):
                 162: ("Southbank Books", 164500, 39500),
             }[offset]
             purchase = post(d, "expense", price, "Shopping", retailer)
-            post(d, "refund", credit, "Shopping", retailer, expense=purchase)
+            refunds[offset + rng.randint(2, 5)] = retailer, credit, purchase
         if d.day == 12:
             plan(
                 "personal",
                 "buy",
                 d,
                 mg=rng.choice([200, 250, 350]),
-                price=870000 + offset * 510 + rng.randint(-12500, 12500),
+                price=982300 - (today - d).days * 510 + rng.randint(-12500, 12500),
             )
         if d.day in (7, 21):
             capture(d)
@@ -304,7 +406,8 @@ def populate(s, months=6, pace="Balanced", trend="Seasonal"):
                 d,
                 cash=sum(a.balance for a in s.rows(m.accounts)),
                 assets=24500000 + offset * 8500,
-                debts=7800000 - offset * 25000,
+                debts=7800000
+                - ((d.year - first.year) * 12 + d.month - first.month) * 425000,
             )
     plan("personal", "price", today, price=982300)
     for name, target, saved, months in [
@@ -464,7 +567,14 @@ def work_history(s, first, today, rng, stamp, plan, trend):
     biz, free, shop = "business", "freelancer", "merchant"
 
     def cash(p, day, kind, label, amount, key=None, **links):
-        when = stamp(day, 9 + ((day.toordinal() * 7) % 11) if kind == "sale" else 16)
+        when = stamp(
+            day,
+            9 + ((day.toordinal() * 7) % 11)
+            if kind == "sale"
+            else 21
+            if kind == "refund"
+            else 16,
+        )
         return s.add(
             m.work_entries,
             id=key or new_id(),
@@ -563,22 +673,29 @@ def work_history(s, first, today, rng, stamp, plan, trend):
     for n in range((today - first).days + 1):
         day = first + timedelta(days=n)
         if n % 7 == 0 or day == today:
+            client = rng.randrange(len(clients))
+            label_pair = rng.choice(
+                [
+                    [
+                        ("Menu redesign", "Laminated menu stock"),
+                        ("Hotel welcome kits", "Presentation folders"),
+                    ],
+                    [
+                        ("Book launch posters", "Poster paper"),
+                        ("Seasonal booklets", "Binding materials"),
+                    ],
+                    [
+                        ("Conference signage", "Display boards"),
+                        ("Research reports", "Report covers"),
+                    ],
+                ][client]
+            )
+            quote = rng.randint(460, 875) * (
+                10000 + 100 * movement(day, first, today, trend)
+            )
             for sale in (True, False):
-                label = (
-                    rng.choice(
-                        ["Packaging design", "Seasonal print run", "Store signage"]
-                    )
-                    if sale
-                    else rng.choice(
-                        ["Printing supplies", "Binding materials", "Courier service"]
-                    )
-                )
-                value = (
-                    rng.randint(460, 875)
-                    * (10000 + 100 * movement(day, first, today, trend))
-                    if sale
-                    else rng.randint(92, 315) * 10000
-                )
+                label = label_pair[0 if sale else 1]
+                value = quote if sale else quote // 100 * rng.randint(21, 36)
                 doc = plan(
                     biz,
                     "invoice" if sale else "payable",
@@ -586,7 +703,7 @@ def work_history(s, first, today, rng, stamp, plan, trend):
                     name=label,
                     amount=value,
                     due=str(day + timedelta(days=9)),
-                    party=rng.choice(clients) if sale else vendor,
+                    party=clients[client] if sale else vendor,
                     **({} if sale else dict(category="Direct costs")),
                 )
                 if day != today - timedelta(days=14) and not (
@@ -612,7 +729,20 @@ def work_history(s, first, today, rng, stamp, plan, trend):
                     )
         if n % 3 == 0 or day == today:
             party, parent, title = projects[(n // 3) % 3]
-            minutes = rng.choice([90, 120, 150, 180, 210, 240])
+            stages = {
+                "Editorial illustration": [
+                    "Thumbnail sketches",
+                    "Colour studies",
+                    "Final artwork",
+                ],
+                "Brand identity": [
+                    "Mood board",
+                    "Logo exploration",
+                    "Brand guidelines",
+                ],
+                "Product UX": ["User interviews", "Wireframes", "Prototype testing"],
+            }
+            minutes = 15 * rng.randint(6, 16 + movement(day, first, today, trend) // 2)
             task = plan(
                 free,
                 "x_time",
@@ -620,7 +750,7 @@ def work_history(s, first, today, rng, stamp, plan, trend):
                 parent=parent,
                 day=str(day),
                 minutes=minutes,
-                name=rng.choice(["Sketches", "Review revisions", "Final artwork"]),
+                name=stages[title][(n // 9) % 3],
                 billable=True,
             )
             if (today - day).days >= 6:
@@ -654,13 +784,15 @@ def work_history(s, first, today, rng, stamp, plan, trend):
         if day.weekday() != 6 or day == today:
             lines = []
             for key, name, sku, price in rng.sample(catalog, rng.choice([1, 2, 2, 3])):
-                if levels[key] < 12:
+                if levels[key] < 15:
                     order = plan(
                         shop, "x_order", day, parent=key, party=supplier, units=54
                     )
                     plan(shop, "x_receive", day, parent=order, units=54)
                     levels[key] += 54
-                qty = rng.randint(1, 5)
+                peak = day.weekday() == 5 or day.day <= 5
+                demand = 4 + int(peak) + round(movement(day, first, today, trend) / 8)
+                qty = rng.randint(1, demand)
                 levels[key] -= qty
                 lines.append(
                     dict(product=key, name=name, sku=sku, price=price, units=qty)

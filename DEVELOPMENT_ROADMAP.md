@@ -1,5 +1,7 @@
 # FINsight development roadmap
 
+Implemented for connected simulations — scenario controls, four-profile activity counts and month selection in the walkthrough. Generated records stay fictional and use the existing isolated ledger.
+
 Milestone 01 delivers in-memory Personal income and expense creation, editing, confirmed reversal, details, search, filters, sorting and shared Home and Plan updates. The connected milestone preserves this mode.
 
 The Personal milestone adds simulated Pay, editable monthly allocations, recurring commitments, goals, session policy images, account histories and deterministic Coach answers. These are in-memory workflows. No private records should be used.

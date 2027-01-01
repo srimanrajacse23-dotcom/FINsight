@@ -1,3 +1,5 @@
+import 'simulation_ui.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,35 +88,14 @@ class _PresentationState extends ConsumerState<DemoPresentation> {
                           child: const Text('Retry demo totals'),
                         ),
                         data: (d) {
-                          final m = d.report.months.first;
-                          return Card(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .primaryContainer,
-                            child: Padding(
-                              padding: const EdgeInsets.all(18),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(m.month),
-                                  Text(
-                                    hide
-                                        ? 'Totals hidden'
-                                        : 'Net ${workMoney(m.net)}',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .headlineSmall,
-                                  ),
-                                  if (!hide)
-                                    Text(
-                                      'In ${workMoney(m.incoming)} · Out ${workMoney(m.outgoing)}',
-                                    ),
-                                  Text(
-                                    '${d.alerts.length} alerts · ${d.calendar.length} calendar entries',
-                                  ),
-                                ],
+                          return Column(
+                            children: [
+                              if (d.report.months.isNotEmpty)
+                                DemoFlowCard(d.report.months, hide),
+                              Text(
+                                '${d.alerts.length} alerts · ${d.calendar.length} calendar entries',
                               ),
-                            ),
+                            ],
                           );
                         },
                       ),

@@ -1,4 +1,7 @@
+import 'package:finsight/auth/simulation_ui.dart';
+
 import 'dart:convert';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:finsight/auth/api_client.dart';
@@ -11,6 +14,63 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  testWidgets('Four profile summary and controls fit a narrow phone', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(320, 640);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                SimulationOptions((_, _, _) {}),
+                const SimulationSummary({
+                  'personal': 251,
+                  'business': 54,
+                  'freelancer': 62,
+                  'merchant': 152,
+                }, 'January – June'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final label in ['Personal', 'Business', 'Freelancer', 'Merchant']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Walkthrough can compare months and conceal figures', (t) async {
+    const months = [
+      (month: 'May', incoming: 40000, outgoing: 10000, net: 30000),
+      (month: 'April', incoming: 0, outgoing: 0, net: 0),
+    ];
+    Widget view(bool hidden) =>
+        MaterialApp(home: Scaffold(body: DemoFlowCard(months, hidden)));
+    await t.pumpWidget(view(true));
+    expect(find.text('Totals hidden'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await t.pumpWidget(view(false));
+    expect(
+      t
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value,
+      .8,
+    );
+    await t.tap(find.text('April'));
+    await t.pumpAndSettle();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await t.pumpWidget(view(true));
+    expect(find.textContaining('Net '), findsNothing);
+  });
+
   for (final admin in [false, true]) {
     testWidgets(
       'Demo permission, cancellation and scoped requests · admin $admin',
@@ -38,6 +98,7 @@ void main() {
             } else {
               expect(r.headers['X-Finsight-Demo'], active ? 'fictional' : null);
               if (end == 'start') {
+                expect(jsonDecode(r.body)['months'], 12);
                 starts++;
                 active = true;
                 reply = {'generation': 'fictional'};
@@ -88,6 +149,9 @@ void main() {
         expect(starts, 0);
         await t.tap(tools);
         await t.pumpAndSettle();
+        await t.tap(find.text('12'));
+        await t.pumpAndSettle();
+        expect(find.textContaining('Over 12 months'), findsOneWidget);
         await t.tap(find.text('Generate demo'));
         await t.pumpAndSettle();
         expect(starts, 1);

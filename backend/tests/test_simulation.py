@@ -61,6 +61,15 @@ def test_workspace(monkeypatch):
             if len(page) < 200:
                 break
         assert len(rows) > 200 and len({row["date"][:10] for row in rows}) > 130
+        purchases = {r["id"]: r for r in rows if r["kind"] == "expense"}
+        assert len({r["merchant"] for r in purchases.values()}) >= 18
+        credits = [r for r in rows if r["kind"] == "refund"]
+        assert len(credits) >= 3
+        for credit in credits:
+            purchase = purchases[credit["expense"]]
+            assert purchase["date"][:10] < credit["date"][:10]
+            assert purchase["merchant"] == credit["merchant"]
+            assert purchase["amount"] > credit["amount"]
         balances = {a["id"]: a["opening"] for a in snap["accounts"]}
         for row in rows:
             assert row["uid"] == result["generation"]
