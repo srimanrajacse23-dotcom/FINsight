@@ -90,7 +90,16 @@ void main() {
           case DashboardTab.track:
             expect(find.text('Six-month history'), findsOneWidget);
           case DashboardTab.plan:
-            expect(find.text('Set monthly target'), findsOneWidget);
+            final target = find.text('Set monthly target');
+            await tester.scrollUntilVisible(
+              target,
+              180,
+              scrollable: find.byType(Scrollable).first,
+            );
+            expect(target, findsOneWidget);
+            await tester.tap(target);
+            await tester.pumpAndSettle();
+            expect(find.text('Monthly target'), findsOneWidget);
           case DashboardTab.coach:
             expect(find.text(fixture(p).evidence), findsOneWidget);
         }

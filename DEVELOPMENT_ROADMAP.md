@@ -1,5 +1,7 @@
 # FINsight development roadmap
 
+Implemented interactive monthly comparisons for connected dashboards with drag and tap selection, reduced-motion support and card-level privacy controls.
+
 Cross-profile usability pass — direct mobile search, safer sign-out, responsive task shortcuts, dark appearance fixes and shared loading and retry states.
 
 Implemented for connected simulations — scenario controls, four-profile activity counts and month selection in the walkthrough. Generated records stay fictional and use the existing isolated ledger.

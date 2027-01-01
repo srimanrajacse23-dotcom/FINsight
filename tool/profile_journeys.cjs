@@ -59,6 +59,10 @@ module.exports = async function exercise({p, profile, api}, origin) {
   await control('button','Financial review').waitFor();
   assert.equal(await p.locator('input[type=password]').count(),0,'Dormant sign-in field');
   await p.screenshot({path:'build/journey-'+profile+'.png'});
+  await press('Trends');
+  await select(['Money in','Money out','Net']);
+  await p.screenshot({path:'build/flow-'+profile+'.png'});
+  await press('Close');
   if(profile==='personal'){
     const before=await api('wallet/home');
     const total=data=>data.accounts.reduce((n,a)=>n+a.balance,0);

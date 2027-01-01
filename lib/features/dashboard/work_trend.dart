@@ -1,3 +1,4 @@
+import 'flow_explorer.dart';
 import '../../shared/widgets/fin_feedback.dart';
 
 import 'dart:math' as math;
@@ -11,29 +12,17 @@ import '../../finance/domain/work.dart';
 import '../../shared/widgets/engraved_surface.dart';
 import '../../shared/widgets/fin_motion.dart';
 
-String _month(String key, {bool year = false}) {
-  final d = DateTime.tryParse('$key-01');
-  if (d == null) return key;
-  const names = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return '${names[d.month - 1]}${year ? " ${d.year}" : ""}';
-}
-
-class WorkBalance extends StatelessWidget {
+class WorkBalance extends StatefulWidget {
   const WorkBalance(this.book, {super.key});
   final WorkBook book;
+  @override
+  State<WorkBalance> createState() => _WorkBalanceState();
+}
+
+class _WorkBalanceState extends State<WorkBalance> {
+  bool visible = true;
+  WorkBook get book => widget.book;
+  String display(int n) => visible ? workMoney(n) : '₹ ••••••';
   @override
   Widget build(BuildContext context) {
     final p = book.profile;
@@ -56,6 +45,16 @@ class WorkBalance extends StatelessWidget {
                         .copyWith(color: AppColors.textOnDarkMuted),
                   ),
                 ),
+                IconButton(
+                  tooltip: visible ? 'Hide card amounts' : 'Show card amounts',
+                  color: Colors.white,
+                  icon: Icon(
+                    visible
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                  onPressed: () => setState(() => visible = !visible),
+                ),
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: Colors.white12,
@@ -67,7 +66,7 @@ class WorkBalance extends StatelessWidget {
                       vertical: 5,
                     ),
                     child: Text(
-                      _month(m.month, year: true),
+                      monthLabel(m.month, year: true),
                       style: const TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
@@ -78,15 +77,23 @@ class WorkBalance extends StatelessWidget {
                 ),
               ],
             ),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                workMoney(book.progress),
-                style: AppTypography.amount,
-              ),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    display(book.progress),
+                    style: AppTypography.amount,
+                  ),
+                ),
+                if (visible) TrendsButton(p),
+              ],
             ),
-            if (goal != null && goal > 0) ...[
+            if (visible && goal != null && goal > 0) ...[
               Text(
                 book.goalStatus,
                 style: const TextStyle(fontSize: 13, color: Colors.white),
@@ -127,7 +134,7 @@ class WorkBalance extends StatelessWidget {
                         ],
                       ),
                       Text(
-                        workMoney(value),
+                        display(value),
                         style: AppTypography.subtitle
                             .onSurface(context)
                             .copyWith(color: Colors.white),
@@ -186,7 +193,7 @@ class _WorkTrendState extends State<WorkTrend> {
           ],
         ),
         Text(
-          '${_month(active.month, year: true)}   ·   Net ${workMoney(active.net)}',
+          '${monthLabel(active.month, year: true)}   ·   Net ${workMoney(active.net)}',
           style: AppTypography.title.onSurface(context),
         ),
         const SizedBox(height: 10),
@@ -227,7 +234,7 @@ class _WorkTrendState extends State<WorkTrend> {
                   selected: active == m,
                   button: true,
                   label:
-                      '${_month(m.month, year: true)}, ${p.credit}s ${workMoney(m.incoming)}, ${p.debit}s ${workMoney(m.outgoing)}',
+                      '${monthLabel(m.month, year: true)}, ${p.credit}s ${workMoney(m.incoming)}, ${p.debit}s ${workMoney(m.outgoing)}',
                   child: FinPress(
                     child: InkWell(
                       borderRadius: BorderRadius.circular(12),
@@ -294,7 +301,7 @@ class _WorkTrendState extends State<WorkTrend> {
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                _month(m.month),
+                                monthLabel(m.month),
                                 style: AppTypography.caption
                                     .onSurface(context)
                                     .copyWith(

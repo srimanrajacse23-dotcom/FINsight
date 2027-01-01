@@ -1,3 +1,5 @@
+import '../../dashboard/flow_explorer.dart';
+import '../../../finance/domain/profile.dart';
 import '../../../shared/widgets/engraved_surface.dart';
 
 import 'package:flutter/material.dart';
@@ -156,11 +158,18 @@ class _BalanceCardState extends State<BalanceCard> {
             ),
             const SizedBox(height: AppSpacing.md),
             if (widget.explain != null && _isBalanceVisible)
-              TextButton.icon(
-                onPressed: widget.explain,
-                style: TextButton.styleFrom(foregroundColor: Colors.white),
-                icon: const Icon(Icons.info_outline, size: 18),
-                label: const Text('See calculation'),
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton.icon(
+                    onPressed: widget.explain,
+                    style: TextButton.styleFrom(foregroundColor: Colors.white),
+                    icon: const Icon(Icons.info_outline, size: 18),
+                    label: const Text('See calculation'),
+                  ),
+                  if (!widget.demo) const TrendsButton(ProfileType.personal),
+                ],
               ),
             if (widget.demo || widget.explain == null)
               Text(

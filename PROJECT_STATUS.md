@@ -1,5 +1,7 @@
 # FINsight project status
 
+Dashboard Trends uses Money Centre monthly reports on demand across all four profiles. Merchant outflows include refunds and operating costs. Card masking hides the target, progress and Trends entry on work cards while other dashboard sections stay visible.
+
 The shared dashboard provides mobile search and confirmed sign-out in Account settings. Planning and work shortcuts adjust to text size. Money centre, planning and payments use theme-aware contrast. Loading and retry panels cover accounts, business books, studios, registers and profile activity.
 
 New connected simulations vary store visits, delayed returns, client jobs and costs, project stages and stock demand. The demo walkthrough offers monthly comparisons with totals hidden initially. Existing demo groups retain their records until the host chooses to reset.

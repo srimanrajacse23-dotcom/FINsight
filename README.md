@@ -1,5 +1,7 @@
 # FINsight — Unified Intelligent Financial Management Platform
 
+In a connected dashboard, tap **Trends** on the balance card to explore six months of cash flow. Choose Net, Money in or Money out, then tap a month or drag across the line. The latest month is partial. The eye hides figures on this card only.
+
 On connected phones, tap the magnifying glass in the dashboard header to search your current profile. Clear the query with × or enable **Include my other profiles**. To sign out, open **Account settings → Log out** and confirm.
 
 In the connected app, authorised hosts can open **Profile → Advanced Demo Tools** and choose 3, 6 or 12 months, a personal spending level and an income and demand trend. Open **Demo guide & health check → Present all four profiles** to compare months. The eye reveals the figures. Resetting replaces demo edits and ends guest access.
