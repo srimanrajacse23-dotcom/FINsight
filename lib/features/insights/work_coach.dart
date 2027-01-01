@@ -1,3 +1,4 @@
+import '../../shared/widgets/groq_consent.dart';
 import '../../shared/widgets/dashboard_design.dart';
 
 import '../../finance/state/wallet.dart' show phoneDemo;
@@ -29,6 +30,7 @@ class _CoachState extends ConsumerState<WorkCoach> {
   final outgoing = TextEditingController(text: '0');
   final history = <(String, WorkAdvice)>[];
   bool busy = false, local = phoneDemo, failed = false;
+  bool groq = false;
   String? model;
   int latency = 0;
   bool remember = false;
@@ -66,6 +68,7 @@ class _CoachState extends ConsumerState<WorkCoach> {
             history.firstOrNull?.$2.topic,
             local,
             model,
+            groq,
           );
       if (!mounted) return;
       setState(() {
@@ -225,9 +228,17 @@ class _CoachState extends ConsumerState<WorkCoach> {
                             ? null
                             : (v) => setState(() {
                                 local = v;
+                                if (!v) groq = false;
                                 model = null;
                               }),
                       ),
+                      if (phoneDemo && local)
+                        GroqConsent(
+                          enabled: groq,
+                          onChanged: busy
+                              ? null
+                              : (v) => setState(() => groq = v),
+                        ),
                       if (local && !phoneDemo)
                         ref
                             .watch(localModelsProvider)

@@ -473,3 +473,7 @@ The phone build generates 104 reviewed FLAN-T5 selections once. No raw question 
 Local checks passed 235 Flutter tests, 172 backend tests, a focused rerun of 15 hybrid tests, four isolated Chrome journeys, Flutter analysis, Ruff, Alembic checks and Android preview compilation. Three alternating forecast request pairs per synthetic profile gave median TestClient times in milliseconds (direct inference → catalog): Personal 421 → 13, Business 410 → 11, Freelancer 484 → 9, Merchant 407 → 9. These exclude network, host wake-up and device rendering. Deployment and phone distribution are separate from the Git push.
 
 Android 1.9.0 (11) pairs the faster Coach catalog with the updated session and follow-up controls. Release checks cover the 104-entry catalog and 15 hybrid tests.
+
+## Groq GPT-OSS 120B integration
+
+Optional server-side explanations are off by default and require separate user consent. No Groq key was available for a live provider test. Verification covered 184 backend tests including mocked provider calls, 235 Flutter tests, Flutter analysis, Ruff, Alembic and a release web build. Four isolated Chrome journeys checked default-off consent and the existing Coach fallback with no key. No hosted configuration was changed.

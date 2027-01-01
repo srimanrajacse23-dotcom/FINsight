@@ -184,3 +184,7 @@ The four conversational Coach views combine ledger facts, topic routing, bounded
 ### Startup and Coach response time
 
 The sign-in animation now runs for 350 ms instead of 1100 ms. Anonymous readiness and secure credential reads overlap. The phone build preselects reviewed suggestions using FLAN-T5. Conversational follow-ups use the current profile’s last topic and fresh totals. Remaining validation includes physical device startup and hosted response times after rollout.
+
+### Optional Groq GPT-OSS 120B
+
+The four phone Coach views can request a short explanation from Groq. Activation requires a verified Free organization and an opt-in on the current Coach screen. Hosted activation, live provider testing and Android distribution are separate release tasks. Keep the hybrid catalog available for offline provider or quota failures.

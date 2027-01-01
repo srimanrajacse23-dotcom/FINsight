@@ -10,6 +10,7 @@ from ..ledger import shift, zone
 from ..models import insight_history
 from ..repository import Store
 from ..schemas import Amount, Input
+from . import groq
 from .analytics import group, money, summary
 from .backtest import Evaluation, evaluate
 from .coach import simulate
@@ -125,6 +126,7 @@ class Report(BaseModel):
 
 
 class Question(Input):
+    groq: bool = Field(default=False, strict=True)
     local_ai: bool = Field(default=False, strict=True)
     previous: Topic | None = None
     question: str = Field(min_length=1, max_length=200)
@@ -297,7 +299,15 @@ def query(body: Question, s: Store = Depends()):
     data = build(s)
     data["days_left"] = (shift(today.replace(day=1), 1, 1) - today).days
     s.db.rollback()  # release read locks before local inference
-    return respond(data, body.question, body.local_ai, body.previous)
+    reply = respond(data, body.question, body.local_ai, body.previous)
+    if body.groq and body.local_ai:
+        tip = groq.explain("personal", reply.get("topic"), body.question)
+        if tip:
+            reply["explanation"] = (
+                (reply.get("explanation") or "").split("\n\n")[0] + "\n\n" + tip
+            )
+            reply["source"] = groq.SOURCE
+    return reply
 
 
 @router.get("/analytics/backtest", response_model=Evaluation)

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field, StrictBool
 
 from . import business, insights, studio, work
-from .intelligence import embedded, hybrid
+from .intelligence import embedded, groq, hybrid
 from .intelligence.analytics import money
 from .intelligence.local import LocalCoach
 from .planner import records
@@ -49,6 +49,7 @@ class WorkRouter(LocalCoach):
 class Question(Input):
     question: str = Field(default="", max_length=240)
     previous: Topic | None = None
+    groq: StrictBool = False
     local: StrictBool = False
     model: str | None = Field(default=None, max_length=80)
 
@@ -320,6 +321,12 @@ def coach(profile: work.Profile, q: Question, s: Store = Depends()):
         )
         if suggestion:
             reply += "\n\n" + suggestion
+    if q.groq and q.local and not greeting and topic in hybrid.HINTS:
+        s.db.rollback()
+        tip = groq.explain(profile, topic, q.question)
+        if tip:
+            reply = reply.split("\n\n")[0] + "\n\n" + tip
+            source = groq.SOURCE
     return dict(
         month=current["month"],
         income=current["income"],

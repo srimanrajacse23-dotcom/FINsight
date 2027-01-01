@@ -10,6 +10,20 @@ module.exports = async function exercise({p, profile, api}, origin) {
     await control(role,name).evaluate(node => node.click());
     await wait(520);
   }
+  async function optIn() {
+    if (!process.env.FINSIGHT_TEST_GROQ_FALLBACK) return;
+    const toggle = p.getByRole('switch', {name:/Groq/}).or(p.getByRole('checkbox',{name:/Groq/})).first();
+    await toggle.waitFor();
+    assert.equal(await toggle.getAttribute('aria-checked'),'false');
+    await toggle.evaluate(node=>node.click());
+    await wait(520);
+    assert.equal(await toggle.getAttribute('aria-checked'),'true');
+  }
+  async function verifyCoach(response) {
+    const result=await response;
+    if(process.env.FINSIGHT_TEST_GROQ_FALLBACK)assert.equal(result.request().postDataJSON().groq,true);
+    assert.match((await result.json()).source,/FLAN-T5/);
+  }
   const show = async tab => {
     const url = origin+'/#/dashboard/'+profile+'/'+tab;
     await p.goto(url);
@@ -89,9 +103,10 @@ module.exports = async function exercise({p, profile, api}, origin) {
     await press('Hide balances');
     await press('Show balances');
     await show('coach');
+    await optIn();
     const inference=process.env.FINSIGHT_COACH==='hybrid' && p.waitForResponse(r=>r.url().endsWith('/coach/query') && r.ok());
     await press('Analyse spending');
-    if(inference)assert.match((await (await inference).json()).source,/FLAN-T5/);
+    if(inference)await verifyCoach(inference);
   }else{
     await show('pay');
     await select({
@@ -110,9 +125,10 @@ module.exports = async function exercise({p, profile, api}, origin) {
     console.log(profile,'account forms opened and cancelled');
     await show('coach');
     await press('Ask Coach & explore scenarios');
+    await optIn();
     const inference=process.env.FINSIGHT_COACH==='hybrid' && p.waitForResponse(r=>r.url().endsWith('/work-coach/'+profile)&&r.ok()&&r.request().postDataJSON()?.question==='Income');
     await press('Income','checkbox');
-    if(inference)assert.match((await (await inference).json()).source,/FLAN-T5/);
+    if(inference)await verifyCoach(inference);
     await press('Back');
   }
   await show('home');

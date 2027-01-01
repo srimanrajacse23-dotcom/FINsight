@@ -384,3 +384,17 @@ The image downloads the [quantized FLAN-T5 Small export](https://huggingface.co/
 For a local server, install onnxruntime==1.32.0 and tokenizers==0.22.2 in the backend environment. Set FINSIGHT_FLAN_DIR to an absolute private model directory and run python app/intelligence/install_flan.py "$FINSIGHT_FLAN_DIR" from backend. Set FINSIGHT_COACH=hybrid. To reproduce the fast phone path, set FINSIGHT_GUIDANCE to a private output file, run python -m app.intelligence.hybrid "$FINSIGHT_GUIDANCE" and restart the server. Rebuild the catalog together with any guidance changes. For a separate server with loopback Ollama installed, choose FINSIGHT_COACH=ollama-hybrid and configure OLLAMA_MODEL. This allows Ollama to classify supported questions using the existing masked prompt and falls back to built-in routing if Ollama fails. Work profiles use direct rules first. Never expose Ollama to the public network.
 
 Run pytest tests/test_hybrid.py with FINSIGHT_FLAN_DIR configured to include four real CPU inference tests. Set FINSIGHT_COACH=hybrid on both the isolated browser runner and the test backend to require a FLAN-T5 source in each profile journey.
+
+### Optional Groq explanations on the phone service
+
+Use a dedicated Groq **Free** organization only. Confirm its plan in the Groq console before enabling this integration. Never enable billing or use a paid organization for this setup. FINsight cannot independently verify the plan behind a key. Leave both settings unset if the plan is uncertain.
+
+1. In the backend secret settings only, set FINSIGHT_GROQ_FREE_KEY to the Free organization key and FINSIGHT_GROQ_FREE_ONLY to 1. Do not put the key in Flutter, Git, logs or chat. Restart the backend with the existing hybrid configuration.
+2. On Personal, Business, Merchant or Freelancer, open Coach, enable Hybrid AI Coach and opt into Groq for the current chat. Ask “What is my forecast?” then “Break it down”. A successful explanation is labelled Groq GPT-OSS 120B. The prior Coach source remains visible on fallback. Exact ledger lookups and greetings can bypass Groq.
+3. Remove the server settings and restart to disable cloud explanations for everyone. Turn off the Groq switch to stop requests for an individual chat.
+
+FINsight sends a fixed instruction plus profile type, recognized topic and request type to Groq. The model sees no original wording, transaction amounts, identities or chat history. It generates educational text only. FINsight still calculates figures. Screening rejects certain unsafe or malformed replies but cannot guarantee accuracy.
+
+The single-process guard admits at most six calls per rolling minute and ninety per rolling day across all profiles. Attempts count even on failure. Provider errors pause calls for a minute. Process restarts reset the guard and separate replicas have separate counters. The provider's Free plan enforces the actual account limits. No automatic upgrade or retry is built in. Check https://console.groq.com/docs/rate-limits before changing configuration.
+
+Run pytest tests/test_groq.py from backend for synthetic HTTP transport tests. For isolated Chrome journeys set FINSIGHT_TEST_GROQ_FALLBACK=1 and FINSIGHT_COACH=hybrid with the FLAN catalog configured and no Groq credentials. This checks consent and fallback without provider traffic.

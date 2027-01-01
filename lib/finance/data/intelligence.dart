@@ -87,11 +87,21 @@ class IntelligenceRepository {
   Future<Backtest> backtest() async =>
       Backtest(await client.call('analytics/backtest'));
   Future<({String answer, String? topic, String? followUp, Evidence? evidence})>
-  askLocal(String question, String? previous, {bool local = true}) async {
+  askLocal(
+    String question,
+    String? previous, {
+    bool local = true,
+    bool groq = false,
+  }) async {
     final r = await client.call(
       'coach/query',
       method: 'POST',
-      body: {'question': question, 'local_ai': local, 'previous': previous},
+      body: {
+        'question': question,
+        'local_ai': local,
+        if (groq && local) 'groq': true,
+        'previous': previous,
+      },
     );
     final evidence = r['evidence'];
     return (

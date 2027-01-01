@@ -27,6 +27,7 @@ class FakeCoach extends Fake implements WorkCoachRepository {
     String? previous,
     bool local, [
     String? model,
+    bool groq = false,
   ]) async {
     prompts.add((text, previous, local));
     return advice;

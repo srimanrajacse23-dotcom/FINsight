@@ -1,3 +1,4 @@
+import '../../shared/widgets/groq_consent.dart';
 import '../../shared/widgets/dictation.dart';
 import '../../finance/domain/profile.dart';
 import '../insights/centre.dart';
@@ -66,6 +67,7 @@ class _CoachState extends ConsumerState<CoachScreen> {
   }
 
   bool local = phoneDemo;
+  bool groq = false;
   String? previous, followUp;
   Evidence? evidence;
   bool busy = false;
@@ -83,7 +85,7 @@ class _CoachState extends ConsumerState<CoachScreen> {
       if (backendMode) {
         final result = await ref
             .read(intelligenceProvider)
-            .askLocal(value.trim(), previous, local: local);
+            .askLocal(value.trim(), previous, local: local, groq: groq);
         response = result.answer;
         evidence = result.evidence;
         previous = result.topic;
@@ -184,9 +186,15 @@ class _CoachState extends ConsumerState<CoachScreen> {
                         ? null
                         : (v) => setState(() {
                             local = v;
+                            if (!v) groq = false;
                             previous = null;
                             followUp = null;
                           }),
+                  ),
+                if (backendMode && phoneDemo && local)
+                  GroqConsent(
+                    enabled: groq,
+                    onChanged: busy ? null : (v) => setState(() => groq = v),
                   ),
                 const DashboardBanner(
                   'Hello there!',

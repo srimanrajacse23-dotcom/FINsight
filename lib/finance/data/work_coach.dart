@@ -19,6 +19,7 @@ class WorkCoachRepository {
     String? previous,
     bool local, [
     String? model,
+    bool groq = false,
   ]) async {
     final d = await api.call(
       'work-coach/${p.name}',
@@ -26,6 +27,7 @@ class WorkCoachRepository {
       body: {
         'question': text,
         'local': local,
+        if (groq && local && text.trim().isNotEmpty) 'groq': true,
         'previous': previous,
         'model': ?model,
       },
