@@ -11,8 +11,8 @@ from .models import sessions, users, wallet
 from .repository import Store
 
 router = APIRouter()
-ANDROID_BUILD = 12
-ANDROID_VERSION = "1.10.0"
+ANDROID_BUILD = 13
+ANDROID_VERSION = "1.11.0"
 
 
 def published_hash():
