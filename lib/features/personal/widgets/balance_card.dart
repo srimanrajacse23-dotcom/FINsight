@@ -1,6 +1,6 @@
 import '../../dashboard/flow_explorer.dart';
 import '../../../finance/domain/profile.dart';
-import '../../../shared/widgets/engraved_surface.dart';
+import '../../../shared/widgets/landscape_card.dart';
 
 import 'package:flutter/material.dart';
 
@@ -44,7 +44,8 @@ class _BalanceCardState extends State<BalanceCard> {
 
   @override
   Widget build(BuildContext context) {
-    return EngravedSurface(
+    return LandscapeCard(
+      ProfileType.personal,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
         child: Column(
@@ -86,16 +87,20 @@ class _BalanceCardState extends State<BalanceCard> {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            FittedBox(
-              fit: BoxFit.scaleDown,
+            FractionallySizedBox(
+              widthFactor: .73,
               alignment: Alignment.centerLeft,
-              child: Text(
-                _displayAmount(widget.totalBalance),
-                maxLines: 1,
-                style: AppTypography.display.copyWith(
-                  color: AppColors.textOnDark,
-                  fontSize: 36,
-                  fontWeight: FontWeight.w700,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _displayAmount(widget.totalBalance),
+                  maxLines: 1,
+                  style: AppTypography.display.copyWith(
+                    color: AppColors.textOnDark,
+                    fontSize: 36,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),

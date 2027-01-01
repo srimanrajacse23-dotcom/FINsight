@@ -1,5 +1,7 @@
 # FINsight project status
 
+Four Flutter-painted scenes now sit behind dashboard balances. Each uses a separate repaint boundary, capped pointer movement and a finite entrance. Controls retain their position. Action tiles use tinted gradient icons and a staggered entrance.
+
 Dashboard Trends uses Money Centre monthly reports on demand across all four profiles. Merchant outflows include refunds and operating costs. Card masking hides the target, progress and Trends entry on work cards while other dashboard sections stay visible.
 
 The shared dashboard provides mobile search and confirmed sign-out in Account settings. Planning and work shortcuts adjust to text size. Money centre, planning and payments use theme-aware contrast. Loading and retry panels cover accounts, business books, studios, registers and profile activity.

@@ -1,5 +1,7 @@
 # FINsight — Unified Intelligent Financial Management Platform
 
+The dashboard balance cards feature a lakeside sunrise for Personal, a city skyline for Business, moonlit hills for Freelancer and a golden orchard for Merchant. Touch or hover over a card to move the scenery. The system’s reduced motion setting keeps the illustrations and shortcuts still.
+
 In a connected dashboard, tap **Trends** on the balance card to explore six months of cash flow. Choose Net, Money in or Money out, then tap a month or drag across the line. The latest month is partial. The eye hides figures on this card only.
 
 On connected phones, tap the magnifying glass in the dashboard header to search your current profile. Clear the query with × or enable **Include my other profiles**. To sign out, open **Account settings → Log out** and confirm.

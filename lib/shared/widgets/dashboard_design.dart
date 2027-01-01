@@ -25,6 +25,17 @@ class BrandHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
+      DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: AppColors.heroGradient,
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: const Padding(
+          padding: EdgeInsets.all(3),
+          child: FinMark(size: 28),
+        ),
+      ),
+      const SizedBox(width: 9),
       Expanded(
         child: Text(
           'FINsight',
@@ -37,7 +48,7 @@ class BrandHeader extends StatelessWidget {
               ),
         ),
       ),
-      IconButton(
+      IconButton.filledTonal(
         tooltip: 'Things to review',
         icon: Badge(
           isLabelVisible: hasReviews,
@@ -144,57 +155,47 @@ class ActionTiles extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final (icon, label, run) in actions)
-            FinPress(
-              child: Container(
-                constraints: BoxConstraints(
-                  minHeight:
-                      57 + MediaQuery.textScalerOf(context).scale(12) * 2.5,
-                ),
-                width: (box.maxWidth - 8 * (columns - 1)) / columns,
-                decoration: BoxDecoration(boxShadow: AppShadows.card),
-                child: Material(
-                  color: mint
-                      ? Theme.of(context).colorScheme.secondaryContainer
-                      : Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: run,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 3,
-                        vertical: 12,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        spacing: 7,
-                        children: [
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: mint ? Colors.white : AppColors.mint,
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Icon(
-                                icon,
-                                color: AppColors.forest,
-                                size: 22,
+          for (final (i, (icon, label, run)) in actions.indexed)
+            ActionEntrance(
+              i,
+              child: FinPress(
+                child: Container(
+                  constraints: BoxConstraints(
+                    minHeight:
+                        57 + MediaQuery.textScalerOf(context).scale(12) * 2.5,
+                  ),
+                  width: (box.maxWidth - 8 * (columns - 1)) / columns,
+                  decoration: BoxDecoration(boxShadow: AppShadows.card),
+                  child: Material(
+                    color: mint
+                        ? Theme.of(context).colorScheme.secondaryContainer
+                        : Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: run,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3,
+                          vertical: 12,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          spacing: 7,
+                          children: [
+                            ActionEmblem(icon, i),
+                            Text(
+                              label,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                height: 1.25,
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                          ),
-                          Text(
-                            label,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              height: 1.25,
-                              color: Theme.of(context).colorScheme.onSurface,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

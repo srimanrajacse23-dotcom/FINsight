@@ -1,3 +1,5 @@
+import 'fin_motion.dart';
+
 import 'package:flutter/material.dart';
 
 /// Three primary tools share a row when the labels fit. Larger text
@@ -28,34 +30,47 @@ class WorkspaceTools extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final (title, icon, open) in tools)
-            SizedBox(
-              width: stacked ? box.maxWidth : width,
-              child: FilledButton.tonal(
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 12,
+          for (final (i, (title, icon, open)) in tools.indexed)
+            ActionEntrance(
+              i,
+              child: FinPress(
+                child: SizedBox(
+                  width: stacked ? box.maxWidth : width,
+                  child: FilledButton.tonal(
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      backgroundColor: colors.surfaceContainerLow,
+                      side: BorderSide(color: colors.outlineVariant),
+                      foregroundColor: colors.onSecondaryContainer,
+                    ),
+                    onPressed: open,
+                    child: Flex(
+                      direction: stacked ? Axis.horizontal : Axis.vertical,
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 6,
+                      children: [
+                        if (stacked)
+                          Icon(icon, size: 23)
+                        else
+                          ActionEmblem(icon, i),
+                        if (stacked)
+                          Flexible(child: Text(title))
+                        else
+                          Text(
+                            title,
+                            textAlign: TextAlign.center,
+                            style: style,
+                          ),
+                      ],
+                    ),
                   ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  backgroundColor: colors.secondaryContainer,
-                  foregroundColor: colors.onSecondaryContainer,
-                ),
-                onPressed: open,
-                child: Flex(
-                  direction: stacked ? Axis.horizontal : Axis.vertical,
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 6,
-                  children: [
-                    Icon(icon, size: 23),
-                    if (stacked)
-                      Flexible(child: Text(title))
-                    else
-                      Text(title, textAlign: TextAlign.center, style: style),
-                  ],
                 ),
               ),
             ),

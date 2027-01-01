@@ -9,7 +9,7 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
 import '../../finance/domain/profile.dart';
 import '../../finance/domain/work.dart';
-import '../../shared/widgets/engraved_surface.dart';
+import '../../shared/widgets/landscape_card.dart';
 import '../../shared/widgets/fin_motion.dart';
 
 class WorkBalance extends StatefulWidget {
@@ -28,7 +28,8 @@ class _WorkBalanceState extends State<WorkBalance> {
     final p = book.profile;
     final m = book.current;
     final goal = book.target;
-    return EngravedSurface(
+    return LandscapeCard(
+      p,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -38,13 +39,30 @@ class _WorkBalanceState extends State<WorkBalance> {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    p == ProfileType.merchant ? 'Sales after refunds' : p.goal,
-                    style: AppTypography.subtitle
-                        .onSurface(context)
-                        .copyWith(color: AppColors.textOnDarkMuted),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p == ProfileType.merchant
+                            ? 'Sales after refunds'
+                            : p.goal,
+                        style: AppTypography.subtitle
+                            .onSurface(context)
+                            .copyWith(color: Colors.white),
+                      ),
+                      Text(
+                        monthLabel(m.month, year: true),
+                        style: const TextStyle(
+                          color: AppColors.textOnDarkMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                if (visible) const SizedBox(width: 6),
+                if (visible)
+                  Flexible(fit: FlexFit.loose, child: TrendsButton(p)),
                 IconButton(
                   tooltip: visible ? 'Hide card amounts' : 'Show card amounts',
                   color: Colors.white,
@@ -55,43 +73,19 @@ class _WorkBalanceState extends State<WorkBalance> {
                   ),
                   onPressed: () => setState(() => visible = !visible),
                 ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Colors.white12,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    child: Text(
-                      monthLabel(m.month, year: true),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
               ],
             ),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    display(book.progress),
-                    style: AppTypography.amount,
-                  ),
+            FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: .71,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  display(book.progress),
+                  style: AppTypography.amount,
                 ),
-                if (visible) TrendsButton(p),
-              ],
+              ),
             ),
             if (visible && goal != null && goal > 0) ...[
               Text(

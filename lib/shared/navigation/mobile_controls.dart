@@ -53,7 +53,7 @@ class MobileDock extends StatelessWidget {
                       -1 + 2 * index / (destinations.length - 1),
                       0,
                     ),
-                    curve: Curves.easeOutCubic,
+                    curve: Curves.easeInOutCubicEmphasized,
                     duration: duration,
                     child: FractionallySizedBox(
                       widthFactor: 1 / destinations.length,
@@ -62,9 +62,26 @@ class MobileDock extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .secondaryContainer,
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Theme.of(context)
+                                    .colorScheme
+                                    .secondaryContainer,
+                                Color.alphaBlend(
+                                  Theme.of(context).colorScheme.primary
+                                      .withValues(alpha: .09),
+                                  Theme.of(context)
+                                      .colorScheme
+                                      .secondaryContainer,
+                                ),
+                              ],
+                            ),
+                            border: Border.all(
+                              color: Theme.of(context).colorScheme.primary
+                                  .withValues(alpha: .12),
+                            ),
                             borderRadius: BorderRadius.circular(26),
                           ),
                         ),

@@ -1,5 +1,7 @@
 # FINsight development roadmap
 
+Dashboard visual pass — profile-specific landscapes, motion-aware shortcuts, updated mobile navigation and compact-screen coverage for work balances.
+
 Implemented interactive monthly comparisons for connected dashboards with drag and tap selection, reduced-motion support and card-level privacy controls.
 
 Cross-profile usability pass — direct mobile search, safer sign-out, responsive task shortcuts, dark appearance fixes and shared loading and retry states.
