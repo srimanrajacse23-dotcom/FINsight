@@ -8,7 +8,7 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, ConfigDict
 
-from . import embedded
+from . import embedded, hybrid
 from .analytics import money
 from .coach import answer
 
@@ -78,7 +78,9 @@ class LocalCoach:
                 signals=signals,
             )
         )
-        with httpx.Client(trust_env=False, timeout=12) as client:
+        with httpx.Client(
+            trust_env=False, timeout=7 if hybrid.enabled() else 12
+        ) as client:
             result = client.post(
                 "http://127.0.0.1:11434/api/chat",
                 json={
@@ -115,10 +117,18 @@ def respond(data, question, consent=False, previous=None, provider=None):
         and estimates["Monthly expenses"]["value"] > data["limit"]
     ):
         signals.append("projected overrun")
+    offline = False
     try:
         plan = (provider or LocalCoach()).plan(question, previous, signals)
     except (httpx.HTTPError, ValueError, KeyError, TypeError, RuntimeError):
-        return dict(answer=fallback, source="Local AI unavailable · calculated reply")
+        if not hybrid.enabled():
+            return dict(
+                answer=fallback, source="Local AI unavailable · calculated reply"
+            )
+        offline = True
+        plan = Plan(
+            topic=embedded.predict(question), perspective="next", follow_up="budget"
+        )
     topic = plan.topic
     if re.search(r"daily allowance|per day|daily spending", question, re.I):
         return dict(
@@ -175,11 +185,21 @@ def respond(data, question, consent=False, previous=None, provider=None):
         if plan.follow_up != topic
         else ("bills" if topic != "bills" else "budget")
     )
+    source = (
+        "FINsight intent model · ledger-calculated figures"
+        if embedded.enabled()
+        else "Local Ollama · ledger-calculated figures"
+    )
+    if offline:
+        source = "Ollama unavailable · built-in routing"
+    suggestion, source = hybrid.guide(
+        "personal", topic, question, data["summary"]["net"], source
+    )
+    if suggestion:
+        detail += "\n\n" + suggestion
     return dict(
         answer=embedded.monthly_reply(question, topic, data["summary"]) or fact,
-        source="FINsight intent model · ledger-calculated figures"
-        if embedded.enabled()
-        else "Local Ollama · ledger-calculated figures",
+        source=source,
         topic=topic,
         explanation=detail,
         follow_up=PROMPTS[follow],

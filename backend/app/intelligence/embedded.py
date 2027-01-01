@@ -26,7 +26,7 @@ WORK = {
 
 
 def enabled():
-    return os.getenv("FINSIGHT_COACH") == "embedded"
+    return os.getenv("FINSIGHT_COACH") in ("embedded", "hybrid")
 
 
 def features(s):

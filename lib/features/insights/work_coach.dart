@@ -209,13 +209,11 @@ class _CoachState extends ConsumerState<WorkCoach> {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text(
-                          phoneDemo
-                              ? 'FINsight topic matching'
-                              : 'Use local Ollama',
+                          phoneDemo ? 'Hybrid AI Coach' : 'Use local Ollama',
                         ),
                         subtitle: const Text(
                           phoneDemo
-                              ? 'Match questions about cash flow, work and forecasts on the FINsight server.'
+                              ? 'Get guided next steps from FLAN-T5 on our server. If busy, Coach uses built-in guidance. Turn off for calculated answers only.'
                               : 'For unmatched questions only. Sends your wording with numbers masked and the prior topic to the server’s local model. Omit private details.',
                         ),
                         value: local,

@@ -172,13 +172,11 @@ class _CoachState extends ConsumerState<CoachScreen> {
                 if (backendMode)
                   SwitchListTile(
                     title: const Text(
-                      phoneDemo
-                          ? 'FINsight topic matching'
-                          : 'Local AI · Ollama',
+                      phoneDemo ? 'Hybrid AI Coach' : 'Local AI · Ollama',
                     ),
                     subtitle: const Text(
                       phoneDemo
-                          ? 'Interpret financial questions on the FINsight server using example phrases. Avoid personal details.'
+                          ? 'FLAN-T5 on our server suggests next steps. Built-in guidance takes over if unavailable. Avoid personal details.'
                           : 'For this session, share your question with digits masked, the last topic and summary labels with Ollama on the server. Avoid personal details.',
                     ),
                     value: local,
@@ -313,7 +311,7 @@ class _CoachState extends ConsumerState<CoachScreen> {
                             ? 'Rule-based answers from the demo ledger.'
                             : local
                             ? phoneDemo
-                                  ? 'Questions are matched to topics. Figures come from your records.'
+                                  ? 'Your ledger supplies every figure. Direct lookups skip AI. Check the source below each reply.'
                                   : 'Ollama interprets questions. Your ledger supplies the figures.'
                             : 'Rule-based answers from your ledger.',
                         style: AppTypography.caption.onSurface(context),

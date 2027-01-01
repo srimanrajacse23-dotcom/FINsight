@@ -176,3 +176,7 @@ See the README for operating instructions. The medium-priority work remains sepa
 Implemented portfolio concentration and observed gold ranges, April–March statement snapshots and worksheet GST summaries, account-based contract acceptance, exact product scans and Android paired receipt output, Vault extraction and warranty dates, selectable cross-profile cash scenarios and English/Malay review controls. See README for entry points and assumptions.
 
 Remaining acceptance work covers camera and physical printer tests on supported phones, assistive technology and translation review, deployment of matching client and server builds, and historical price coverage on the target host. Certified signing, statutory filings, hard ledger locks and live securities pricing are outside this simulation.
+
+### Android 1.8.0 · hybrid guidance
+
+The four conversational Coach views combine ledger facts, topic routing, bounded CPU language-model guidance and built-in fallback. A self-hosted variant can also use local Ollama. This scope excludes general-purpose chat, execution of financial instructions and autonomous money movement. Monitor host memory and latency under concurrent demonstration sessions.

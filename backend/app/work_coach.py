@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field, StrictBool
 
 from . import business, insights, studio, work
-from .intelligence import embedded
+from .intelligence import embedded, hybrid
 from .intelligence.analytics import money
 from .intelligence.local import LocalCoach
 from .planner import records
@@ -241,6 +241,10 @@ def route(q):
                 return plan.topic, "Local Ollama classification"
             return "unknown", "Local Ollama · unsupported topic"
         except (httpx.HTTPError, ValueError, KeyError, TypeError, RuntimeError):
+            if hybrid.enabled():
+                return embedded.predict(
+                    text, work=True
+                ), "Ollama unavailable · built-in routing"
             return "unknown", "Local Ollama unavailable"
     return "unknown", "Calculated"
 
@@ -282,6 +286,13 @@ def coach(profile: work.Profile, q: Question, s: Store = Depends()):
                 else "Use the open records in this profile to review exceptions."
             )
         )
+    if q.local and hybrid.enabled() and topic != "unknown":
+        s.db.rollback()
+        suggestion, source = hybrid.guide(
+            profile, topic, q.question, current["net"], source
+        )
+        if suggestion:
+            reply += "\n\n" + suggestion
     return dict(
         month=current["month"],
         income=current["income"],

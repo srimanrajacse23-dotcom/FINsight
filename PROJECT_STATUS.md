@@ -459,3 +459,9 @@ Portfolio analysis, business close snapshots and GST estimates, account-based co
 Verification passed 234 Flutter tests and 157 backend tests, Flutter analysis, Ruff, an Android ARM64 debug build and a release web build. Four isolated Chrome journeys exercised the profiles on disposable local data. A separate three-account Chrome run verified settlement, refresh and reconnect. The narrow layout comparison control was moved above the forecast and covered by Flutter regression tests.
 
 No deployment or signed release in this batch. Physical barcode capture, paper output and assistive technology still need device testing. See README for operational limits.
+
+## Android 1.8.0 (10) — Hybrid AI Coach
+
+The phone backend runs a pinned quantized FLAN-T5 Small model for constrained next-step suggestions. Ledger calculations stay deterministic. All four profiles support opt-out and fallback. The hosted path needs internet access and can experience a free-tier cold start. Ollama is optional for local routing only.
+
+Local verification passed 168 backend and 234 Flutter tests, static checks, migration checks, four isolated Chrome journeys with model responses, and signing and version checks against Android build 9.

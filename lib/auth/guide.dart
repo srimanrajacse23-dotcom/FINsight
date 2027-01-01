@@ -84,7 +84,7 @@ class Guide extends ConsumerWidget {
         ),
         (
           'Methods & limitations',
-          'Coach calculates figures from records. The hosted demo matches questions to supported topics. Local installations can use Ollama. Short histories weaken forecasts. Demo records are fictional. Estimates are for exploration only.',
+          'Coach calculates figures from records. Hybrid Coach uses FLAN-T5 on the FINsight server for guided next steps and falls back to built-in explanations. Local servers can use Ollama. Short histories weaken forecasts. Demo records are fictional. Estimates are for exploration only.',
         ),
       ])
         ListTile(title: Text(item.$1), subtitle: Text(item.$2)),

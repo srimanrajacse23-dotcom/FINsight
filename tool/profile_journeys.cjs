@@ -89,7 +89,9 @@ module.exports = async function exercise({p, profile, api}, origin) {
     await press('Hide balances');
     await press('Show balances');
     await show('coach');
+    const inference=process.env.FINSIGHT_COACH==='hybrid' && p.waitForResponse(r=>r.url().endsWith('/coach/query') && r.ok());
     await press('Analyse spending');
+    if(inference)assert.match((await (await inference).json()).source,/FLAN-T5/);
   }else{
     await show('pay');
     await select({
@@ -108,7 +110,9 @@ module.exports = async function exercise({p, profile, api}, origin) {
     console.log(profile,'account forms opened and cancelled');
     await show('coach');
     await press('Ask Coach & explore scenarios');
+    const inference=process.env.FINSIGHT_COACH==='hybrid' && p.waitForResponse(r=>r.url().endsWith('/work-coach/'+profile)&&r.ok()&&r.request().postDataJSON()?.question==='Income');
     await press('Income','checkbox');
+    if(inference)assert.match((await (await inference).json()).source,/FLAN-T5/);
     await press('Back');
   }
   await show('home');

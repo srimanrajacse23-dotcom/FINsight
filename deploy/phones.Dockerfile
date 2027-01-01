@@ -17,9 +17,15 @@ WORKDIR /srv/backend
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng libgomp1 && rm -rf /var/lib/apt/lists/*
 COPY backend/requirements.lock .
 RUN python -m pip install --no-cache-dir -r requirements.lock && python -m pip check
+# CPU-only FLAN-T5 Small (Apache 2.0). Only the tokenizer and ONNX runtime are used.
+RUN python -m pip install --no-cache-dir onnxruntime==1.32.0 tokenizers==0.22.2 && python -m pip check
+ENV FINSIGHT_FLAN_DIR=/opt/flan
+COPY backend/app/intelligence/install_flan.py /tmp/install_flan.py
+RUN python /tmp/install_flan.py /opt/flan
 COPY backend/alembic.ini backend/live_demo.py backend/cloud_demo.py ./
 COPY backend/app app
 COPY backend/migrations migrations
 COPY --from=client /src/build/web /srv/web
 USER 10001:10001
+RUN echo '{"prompt":"Select a check","choices":["Review bills","Compare income"]}' | python app/intelligence/flan_worker.py
 CMD ["python", "cloud_demo.py"]

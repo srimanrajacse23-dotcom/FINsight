@@ -55,7 +55,7 @@ def configure():
         FINSIGHT_DEMO_ADMINS="",
         FINSIGHT_PHONE_SANDBOX="1",
         FINSIGHT_ROOMS="1",
-        FINSIGHT_COACH="embedded",
+        FINSIGHT_COACH="hybrid",
     )
     return passwords
 
