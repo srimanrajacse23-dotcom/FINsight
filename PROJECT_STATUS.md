@@ -1,5 +1,7 @@
 # FINsight project status
 
+Money Centre now includes a date grid with entry counts, selection and a compact scheduled-day view for larger text. Cash-flow charts highlight the selected period and reveal each metric with a reduced-motion alternative.
+
 Four Flutter-painted scenes now sit behind dashboard balances. Each uses a separate repaint boundary, capped pointer movement and a finite entrance. Controls retain their position. Action tiles use tinted gradient icons and a staggered entrance.
 
 Dashboard Trends uses Money Centre monthly reports on demand across all four profiles. Merchant outflows include refunds and operating costs. Card masking hides the target, progress and Trends entry on work cards while other dashboard sections stay visible.

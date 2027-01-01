@@ -1,5 +1,7 @@
 # FINsight development roadmap
 
+Implemented month navigation, day filtering, accessible activity markers and animated metric transitions in the connected app.
+
 Dashboard visual pass — profile-specific landscapes, motion-aware shortcuts, updated mobile navigation and compact-screen coverage for work balances.
 
 Implemented interactive monthly comparisons for connected dashboards with drag and tap selection, reduced-motion support and card-level privacy controls.

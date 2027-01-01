@@ -210,16 +210,29 @@ class _FlowExplorerState extends State<FlowExplorer> {
                         tween: Tween(end: index.toDouble()),
                         duration: duration,
                         curve: AppMotion.standard,
-                        builder: (_, position, _) => CustomPaint(
-                          size: Size(box.maxWidth, 128),
-                          painter: _FlowPlot(
-                            values,
-                            position,
-                            tone,
-                            colors.outlineVariant,
-                            colors.surface,
-                          ),
-                        ),
+                        builder: (_, position, _) =>
+                            TweenAnimationBuilder<double>(
+                              key: ValueKey(metric),
+                              tween: Tween(
+                                begin: duration == Duration.zero ? 1 : 0,
+                                end: 1,
+                              ),
+                              duration: duration == Duration.zero
+                                  ? Duration.zero
+                                  : AppMotion.slow,
+                              curve: AppMotion.standard,
+                              builder: (_, reveal, _) => CustomPaint(
+                                size: Size(box.maxWidth, 144),
+                                painter: _FlowPlot(
+                                  values,
+                                  position,
+                                  tone,
+                                  colors.outlineVariant,
+                                  colors.surface,
+                                  reveal,
+                                ),
+                              ),
+                            ),
                       ),
                     );
                   },
@@ -308,9 +321,10 @@ class _FlowPlot extends CustomPainter {
     this.tone,
     this.grid,
     this.surface,
+    this.reveal,
   );
   final List<int> values;
-  final double position;
+  final double position, reveal;
   final Color tone, grid, surface;
 
   @override
@@ -333,6 +347,18 @@ class _FlowPlot extends CustomPainter {
         ..color = grid
         ..strokeWidth = 1.5,
     );
+    final rule = Paint()
+      ..color = grid.withValues(alpha: .55)
+      ..strokeWidth = 1;
+    for (final fraction in [.25, .5, .75]) {
+      final row = size.height * fraction;
+      if ((row - zero).abs() < 5) continue;
+      for (double x = 0; x < size.width; x += 7) {
+        canvas.drawLine(Offset(x, row), Offset(x + 2, row), rule);
+      }
+    }
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, size.width * reveal, size.height));
     final area = Path.from(line)
       ..lineTo(points.last.dx, zero)
       ..lineTo(points.first.dx, zero)
@@ -358,12 +384,21 @@ class _FlowPlot extends CustomPainter {
       canvas.drawCircle(point, 4, Paint()..color = tone);
       canvas.drawCircle(point, 2, Paint()..color = surface);
     }
+    canvas.restore();
     final cursor = position.clamp(0.0, points.length - 1.0);
     final dot = Offset.lerp(
       points[cursor.floor()],
       points[cursor.ceil()],
       cursor - cursor.floor(),
     )!;
+    if (dot.dx > size.width * reveal) return;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(dot.dx - step * .36, 0, step * .72, size.height),
+        const Radius.circular(12),
+      ),
+      Paint()..color = tone.withValues(alpha: .065),
+    );
     canvas.drawLine(
       Offset(dot.dx, 0),
       Offset(dot.dx, size.height),
@@ -376,6 +411,7 @@ class _FlowPlot extends CustomPainter {
 
   @override
   bool shouldRepaint(_FlowPlot old) =>
+      old.reveal != reveal ||
       old.position != position ||
       old.values != values ||
       old.tone != tone ||

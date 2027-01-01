@@ -7,7 +7,7 @@ import 'household.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/theme/app_colors.dart';
+import 'month_board.dart';
 import '../../app/theme/app_typography.dart';
 import '../../finance/domain/centre.dart';
 import '../../finance/domain/profile.dart';
@@ -323,7 +323,7 @@ class _Entry extends StatelessWidget {
                 workMoney(amount),
                 style: AppTypography.subtitle
                     .onSurface(context)
-                    .copyWith(color: AppColors.forest),
+                    .copyWith(color: Theme.of(context).colorScheme.primary),
               ),
           ],
         ),
@@ -342,67 +342,127 @@ class _Agenda extends StatefulWidget {
 }
 
 class _AgendaState extends State<_Agenda> {
-  String filter = 'All dates';
+  DateTime? month;
+  String? selected;
   int limit = 20;
   @override
   Widget build(BuildContext context) {
     final rows = widget.data.calendar;
-    final months = {for (final e in rows) e.day.substring(0, 7)};
-    if (!months.contains(filter)) filter = "All dates";
-    final visible = rows
-        .where((e) => filter == 'All dates' || e.day.startsWith(filter))
-        .toList();
     final today = widget.data.today;
+    final counts = <String, int>{};
+    for (final row in rows) {
+      counts.update(row.day, (n) => n + 1, ifAbsent: () => 1);
+    }
+    final current = month ?? DateTime.parse(today);
+    final prefix = current.toIso8601String().substring(0, 7);
+    final day = counts.containsKey(selected) ? selected : null;
+    final visible = rows
+        .where(
+          (e) => day != null
+              ? e.day == day
+              : month == null || e.day.startsWith(prefix),
+        )
+        .toList();
+    void pickMonth(DateTime? value) => setState(() {
+      month = value;
+      selected = null;
+      limit = 20;
+    });
     return FinsightSectionCard(
       title: 'Financial calendar',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('Today · $today · India time'),
-          if (rows.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 16),
-              child: Text('No open commitments in this profile.'),
-            )
-          else ...[
-            DropdownButton<String>(
-              isExpanded: true,
-              value: filter,
-              items: [
-                for (final month in ['All dates', ...months])
-                  DropdownMenuItem(value: month, child: Text(month)),
-              ],
-              onChanged: (m) => setState(() {
-                filter = m!;
-                limit = 20;
-              }),
-            ),
-            for (int i = 0; i < visible.length && i < limit; i++) ...[
-              if (i == 0 || visible[i].day != visible[i - 1].day)
-                Padding(
-                  padding: const EdgeInsets.only(top: 14),
-                  child: Text(
-                    visible[i].day == today
-                        ? 'Today'
-                        : '${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(visible[i].day))} · ${visible[i].day.substring(0, 4)}',
-                    style: AppTypography.title
-                        .onSurface(context)
-                        .copyWith(
-                          color: visible[i].day.compareTo(today) < 0
-                              ? AppColors.warningText
-                              : Theme.of(context).colorScheme.primary,
-                        ),
-                  ),
-                ),
-              _Entry(visible[i], showDay: false),
-              const Divider(height: 1),
-            ],
-            if (limit < visible.length)
-              TextButton(
-                onPressed: () => setState(() => limit += 20),
-                child: const Text('Show more dates'),
+          const SizedBox(height: 12),
+          MonthBoard(
+            month: current,
+            today: today,
+            counts: counts,
+            selected: day,
+            onMove: pickMonth,
+            onSelect: (value) => setState(() {
+              selected = value;
+              limit = 20;
+            }),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ChoiceChip(
+                label: const Text('All dates'),
+                selected: day == null && month == null,
+                onSelected: (_) => pickMonth(null),
               ),
+              TextButton.icon(
+                icon: const Icon(Icons.date_range_outlined),
+                label: const Text('Jump to month'),
+                onPressed: () async {
+                  final options = {
+                    today.substring(0, 7),
+                    for (final e in rows) e.day.substring(0, 7),
+                  }.toList()..sort();
+                  final picked = await showModalBottomSheet<DateTime>(
+                    context: context,
+                    showDragHandle: true,
+                    useSafeArea: true,
+                    builder: (ctx) => SafeArea(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          for (final key in options)
+                            ListTile(
+                              title: Text(
+                                MaterialLocalizations.of(ctx)
+                                    .formatMonthYear(DateTime.parse('$key-01')),
+                              ),
+                              selected: key == prefix,
+                              onTap: () =>
+                                  Navigator.pop(ctx, DateTime.parse('$key-01')),
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                  if (mounted && picked != null) pickMonth(picked);
+                },
+              ),
+            ],
+          ),
+          if (rows.isEmpty)
+            const Text('No open commitments in this profile.')
+          else if (visible.isEmpty)
+            const Text(
+              'No entries this month. Choose All dates to see the full schedule.',
+            ),
+          for (int i = 0; i < visible.length && i < limit; i++) ...[
+            if (i == 0 || visible[i].day != visible[i - 1].day)
+              Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Text(
+                  visible[i].day == today
+                      ? 'Today'
+                      : '${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(visible[i].day))} · ${visible[i].day.substring(0, 4)}',
+                  style: AppTypography.title
+                      .onSurface(context)
+                      .copyWith(
+                        color: visible[i].day.compareTo(today) < 0
+                            ? Theme.of(context).colorScheme.error
+                            : Theme.of(context).colorScheme.primary,
+                      ),
+                ),
+              ),
+            _Entry(visible[i], showDay: false),
+            const Divider(height: 1),
           ],
+          if (limit < visible.length)
+            TextButton(
+              onPressed: () => setState(() => limit += 20),
+              child: const Text('Show more dates'),
+            ),
         ],
       ),
     );
