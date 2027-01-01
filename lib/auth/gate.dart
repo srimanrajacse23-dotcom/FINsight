@@ -78,7 +78,7 @@ class AuthGate extends ConsumerWidget {
               tween: Tween(begin: reduced ? 1 : 0, end: 1),
               duration: reduced
                   ? Duration.zero
-                  : const Duration(milliseconds: 1100),
+                  : const Duration(milliseconds: 350),
               curve: Curves.easeOutQuart,
               builder: (_, t, child) =>
                   CustomPaint(painter: Horizon(reduced ? 1 : t), child: child),

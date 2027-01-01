@@ -465,3 +465,9 @@ No deployment or signed release in this batch. Physical barcode capture, paper o
 The phone backend runs a pinned quantized FLAN-T5 Small model for constrained next-step suggestions. Ledger calculations stay deterministic. All four profiles support opt-out and fallback. The hosted path needs internet access and can experience a free-tier cold start. Ollama is optional for local routing only.
 
 Local verification passed 168 backend and 234 Flutter tests, static checks, migration checks, four isolated Chrome journeys with model responses, and signing and version checks against Android build 9.
+
+## Faster startup and conversational follow-ups
+
+The phone build generates 104 reviewed FLAN-T5 selections once. No raw question or account enters catalog generation. API requests use fresh ledger figures, one prior topic and the appropriate selection. Local direct model inference remains available without the catalog. Anonymous readiness overlaps credential reads and the sign-in animation runs for 350 ms. Emulator trials did not establish faster Android cold starts. The experimental native and Flutter replacement loading screens were removed.
+
+Local checks passed 235 Flutter tests, 172 backend tests, a focused rerun of 15 hybrid tests, four isolated Chrome journeys, Flutter analysis, Ruff, Alembic checks and Android preview compilation. Three alternating forecast request pairs per synthetic profile gave median TestClient times in milliseconds (direct inference → catalog): Personal 421 → 13, Business 410 → 11, Freelancer 484 → 9, Merchant 407 → 9. These exclude network, host wake-up and device rendering. Deployment and phone distribution are separate from the Git push.

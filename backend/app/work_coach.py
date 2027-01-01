@@ -198,6 +198,8 @@ def route(q):
     text = q.question.strip().lower()
     if re.search(r"\b(send|delete|pay|transfer|buy|sell|approve|issue|cancel)\b", text):
         return "unknown", "Read only"
+    if q.previous and q.local and hybrid.enabled() and hybrid.follow_mode(text):
+        return q.previous, "Follow-up"
     if q.previous and re.fullmatch(
         r"(why|more|explain|tell me more|what next|how so|what about that)[?.! ]*", text
     ):
@@ -275,7 +277,10 @@ def coach(profile: work.Profile, q: Question, s: Store = Depends()):
         comparison=f"Month to date {money(current['net'])} vs {money(previous['net'])} for the entire previous month. Difference {money(current['net'] - previous['net'])}.",
         unknown="I can explain net cash flow, spending, income, health, operations and forecasts. I cannot change records.",
     )
-    topic, source = route(q)
+    greeting = q.local and hybrid.enabled() and hybrid.small_talk(profile, q.question)
+    topic, source = (
+        (q.previous or "unknown", "FINsight conversation") if greeting else route(q)
+    )
     reply = embedded.monthly_reply(q.question, topic, current) or answers[topic]
     if source == "Follow-up" and topic != "unknown":
         reply += (
@@ -286,7 +291,29 @@ def coach(profile: work.Profile, q: Question, s: Store = Depends()):
                 else "Use the open records in this profile to review exceptions."
             )
         )
-    if q.local and hybrid.enabled() and topic != "unknown":
+    if greeting:
+        reply = greeting
+    elif (
+        q.local
+        and hybrid.enabled()
+        and q.previous == topic
+        and topic in hybrid.HINTS
+        and hybrid.follow_mode(q.question)
+    ):
+        suggestion = ""
+        source = "Calculated follow-up"
+        if hybrid.follow_mode(q.question) == "next":
+            s.db.rollback()
+            suggestion, source = hybrid.guide(
+                profile, topic, q.question, current["net"], source
+            )
+        reply = hybrid.conversation(profile, topic, q.question, current, suggestion)
+        if (
+            topic in ("health", "operations")
+            and hybrid.follow_mode(q.question) == "explain"
+        ):
+            reply += " " + detail
+    elif q.local and hybrid.enabled() and topic != "unknown":
         s.db.rollback()
         suggestion, source = hybrid.guide(
             profile, topic, q.question, current["net"], source

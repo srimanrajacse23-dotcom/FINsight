@@ -180,3 +180,7 @@ Remaining acceptance work covers camera and physical printer tests on supported 
 ### Android 1.8.0 · hybrid guidance
 
 The four conversational Coach views combine ledger facts, topic routing, bounded CPU language-model guidance and built-in fallback. A self-hosted variant can also use local Ollama. This scope excludes general-purpose chat, execution of financial instructions and autonomous money movement. Monitor host memory and latency under concurrent demonstration sessions.
+
+### Startup and Coach response time
+
+The sign-in animation now runs for 350 ms instead of 1100 ms. Anonymous readiness and secure credential reads overlap. The phone build preselects reviewed suggestions using FLAN-T5. Conversational follow-ups use the current profile’s last topic and fresh totals. Remaining validation includes physical device startup and hosted response times after rollout.

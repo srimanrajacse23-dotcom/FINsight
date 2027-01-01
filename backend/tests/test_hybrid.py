@@ -111,3 +111,37 @@ def test_action_does_not_reach_model(monkeypatch):
         "",
         "Read only",
     )
+
+
+@pytest.mark.parametrize("profile", profiles)
+def test_fast_conversation(profile, monkeypatch, tmp_path):
+    import json
+
+    monkeypatch.setenv("FINSIGHT_COACH", "hybrid")
+    path = tmp_path / "tips.json"
+    path.write_text(json.dumps({hybrid.options(profile, "forecast", 0)[0]: 0}))
+    monkeypatch.setenv("FINSIGHT_GUIDANCE", str(path))
+    monkeypatch.setattr(hybrid, "infer", lambda *_: pytest.fail("started inference"))
+    c, _ = person()
+    endpoint, flag = (
+        ("coach/query", "local_ai")
+        if profile == "personal"
+        else ("work-coach/" + profile, "local")
+    )
+
+    def turn(text, previous=None):
+        return ok(
+            c.post(endpoint, json={"question": text, flag: True, "previous": previous})
+        )
+
+    assert "Hi!" in str(turn("Hello coach!"))
+    first = turn("What is my forecast?")
+    assert turn("Thanks!", first["topic"])["topic"] == "forecast"
+    assert "preselected" in first["source"]
+    why = turn("Can you explain that?", first["topic"])
+    assert "one-off payment" in why.get("answer", why.get("reply"))
+    next_step = turn("What should I do next?", why["topic"])
+    assert hybrid.CHECKS[profile][0] in next_step.get("answer", next_step.get("reply"))
+    assert next_step["topic"] == "forecast"
+    assert hybrid.follow_mode("what next transfer money") is None
+    assert "fallback" in hybrid.guide(profile, "income", "income", 0, "")[1]

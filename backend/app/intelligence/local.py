@@ -105,6 +105,25 @@ def respond(data, question, consent=False, previous=None, provider=None):
     fallback = answer(data, question)
     if not consent:
         return dict(answer=fallback, source="Calculated from posted records")
+    if hybrid.enabled() and (greeting := hybrid.small_talk("personal", question)):
+        return dict(answer=greeting, topic=previous, source="FINsight conversation")
+    mode = hybrid.follow_mode(question)
+    if mode and previous in hybrid.HINTS and hybrid.enabled():
+        suggestion, source = (
+            hybrid.guide(
+                "personal", previous, question, data["summary"]["net"], "Follow-up"
+            )
+            if mode == "next"
+            else ("", "Calculated follow-up")
+        )
+        return dict(
+            answer=hybrid.conversation(
+                "personal", previous, question, data["summary"], suggestion
+            ),
+            topic=previous,
+            source=source,
+            follow_up=PROMPTS["bills" if previous != "bills" else "budget"],
+        )
     estimates = data["forecast"]["estimates"]
     signals = [
         "forecast available" if estimates else "limited history",

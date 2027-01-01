@@ -46,6 +46,11 @@ class Session extends AsyncNotifier<Json?> {
   @override
   Future<Json?> build() async {
     final api = ref.watch(apiProvider);
+    // Overlap the anonymous wake-up with secure storage. restore() joins
+    // the same readiness future and still verifies credentials before use.
+    if (api.waitForHost) {
+      api.ensureReady().catchError((Object _) {});
+    }
     final restored = await api.restore();
     api.expired = () {
       if (ref.mounted) state = const AsyncData(null);

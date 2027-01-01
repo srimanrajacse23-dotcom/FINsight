@@ -24,6 +24,8 @@ COPY backend/app/intelligence/install_flan.py /tmp/install_flan.py
 RUN python /tmp/install_flan.py /opt/flan
 COPY backend/alembic.ini backend/live_demo.py backend/cloud_demo.py ./
 COPY backend/app app
+ENV FINSIGHT_GUIDANCE=/srv/backend/guidance.json
+RUN python -m app.intelligence.hybrid "$FINSIGHT_GUIDANCE"
 COPY backend/migrations migrations
 COPY --from=client /src/build/web /srv/web
 USER 10001:10001

@@ -176,7 +176,7 @@ class _CoachState extends ConsumerState<CoachScreen> {
                     ),
                     subtitle: const Text(
                       phoneDemo
-                          ? 'FLAN-T5 on our server suggests next steps. Built-in guidance takes over if unavailable. Avoid personal details.'
+                          ? 'FLAN-T5 helps select tips. Your figures are calculated fresh. Avoid private details.'
                           : 'For this session, share your question with digits masked, the last topic and summary labels with Ollama on the server. Avoid personal details.',
                     ),
                     value: local,
@@ -269,6 +269,24 @@ class _CoachState extends ConsumerState<CoachScreen> {
                               ),
                             ],
                           ],
+                          if (local &&
+                              previous != null &&
+                              previous != 'unknown')
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                for (final prompt in [
+                                  'Break it down',
+                                  'What should I do next?',
+                                ])
+                                  ActionChip(
+                                    label: Text(prompt),
+                                    onPressed: busy
+                                        ? null
+                                        : () => ask(service, prompt),
+                                  ),
+                              ],
+                            ),
                           if (followUp != null)
                             TextButton.icon(
                               onPressed: busy

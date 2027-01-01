@@ -174,6 +174,10 @@ class _CoachState extends ConsumerState<WorkCoach> {
                             'Operations',
                             'Forecast',
                             if (history.isNotEmpty) 'Tell me more',
+                            if (local &&
+                                history.isNotEmpty &&
+                                history.first.$2.topic != 'unknown')
+                              'What should I do next?',
                           ])
                             ActionChip(
                               label: Text(topic),
@@ -213,7 +217,7 @@ class _CoachState extends ConsumerState<WorkCoach> {
                         ),
                         subtitle: const Text(
                           phoneDemo
-                              ? 'Get guided next steps from FLAN-T5 on our server. If busy, Coach uses built-in guidance. Turn off for calculated answers only.'
+                              ? 'FLAN-T5 helps select tips. Your figures are calculated fresh. Turn off for calculations only.'
                               : 'For unmatched questions only. Sends your wording with numbers masked and the prior topic to the server’s local model. Omit private details.',
                         ),
                         value: local,

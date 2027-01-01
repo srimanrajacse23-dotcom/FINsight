@@ -3,11 +3,12 @@
 import json
 import os
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 
-def generate(prompt, choices):
-    import numpy as np
+@lru_cache(maxsize=1)
+def sessions():
     import onnxruntime as ort
     from tokenizers import Tokenizer
 
@@ -28,12 +29,19 @@ def generate(prompt, choices):
             providers=["CPUExecutionProvider"],
         )
 
+    return tokens, session("encoder"), session("decoder")
+
+
+def generate(prompt, choices):
+    import numpy as np
+
+    tokens, encoder, decoder = sessions()
     ids = np.array([tokens.encode(prompt).ids[:160]], dtype=np.int64)
     mask = np.ones_like(ids)
-    hidden = session("encoder").run(
+    hidden = encoder.run(
         ["last_hidden_state"], dict(input_ids=ids, attention_mask=mask)
     )[0]
-    decoder = session("decoder")
+
     # Greedy decoding over a prefix tree. Forced spans need no model call.
     paths = [(i, tokens.encode(choice).ids) for i, choice in enumerate(choices)]
     prefix = []
