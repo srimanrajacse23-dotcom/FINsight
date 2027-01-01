@@ -477,3 +477,5 @@ Android 1.9.0 (11) pairs the faster Coach catalog with the updated session and f
 ## Groq GPT-OSS 120B integration
 
 Optional server-side explanations are off by default and require separate user consent. No Groq key was available for a live provider test. Verification covered 184 backend tests including mocked provider calls, 235 Flutter tests, Flutter analysis, Ruff, Alembic and a release web build. Four isolated Chrome journeys checked default-off consent and the existing Coach fallback with no key. No hosted configuration was changed.
+
+Android 1.10.0 (12) includes optional Groq explanations. Activation requires the two documented backend settings and per-chat consent.
