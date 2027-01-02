@@ -1,10 +1,12 @@
-# FINsight research generator · R2
+# FINsight research generator · R1–R3
 
 This standalone experiment produces reproducible users and transaction histories for the FINsight paper. Every record is fictional. The dataset is synthetic and does
 not represent real customer financial records. No Flutter installation,
 database, service credentials or production modules are required.
 
-## Run locally
+**For R3 on an existing baseline, go directly to [the R3 instructions](#r3-controlled-anomaly-study).**
+
+## Run R2 locally
 
 Use CPython 3.11–3.14. The reference run used Python 3.14.5. From this directory
 on macOS or Linux, create an isolated environment and install the pinned packages.
@@ -86,3 +88,21 @@ For seed 20270102 the default 1,000-row CSV has SHA-256
 The reference test guards against accidental changes to this protocol.
 The balanced cohort is an experimental design choice and does not estimate
 real population prevalence. Research experiments remain out of scope.
+
+## R3 controlled anomaly study
+
+**With the verified R2 exports already present, start here.** Do not invoke
+the R2 generator when reproducing R3 on an existing baseline. From this
+directory with the same Python environment, run
+
+```sh
+python -m generator.anomaly.pipeline --config config/r3.yaml
+```
+
+Read the [R3 protocol](documentation/R3.md), [intervention taxonomy](documentation/anomaly_taxonomy.md)
+and [data dictionary](documentation/anomaly_data_dictionary.md). Results go to
+exports/r3_anomaly/study in three independent prevalence directories. Use
+`--run another_name` to repeat without overwriting a completed result.
+The separate truth table identifies constructed interventions only. For model
+inputs, use features.csv excluding feature_key. Never train on IDs, labels,
+group references, dataset membership, row position or partition names.

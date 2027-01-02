@@ -1,0 +1,17 @@
+seed: 20270103
+prevalence_bp: [50, 100, 200]
+tolerance_bp: 1
+warmup_months: 3
+min_category_history: 5
+rare_max_bp: 750
+profile_weights:
+  personal: 1
+  business: 1
+  freelancer: 1
+  merchant: 1
+# Relative positive row weights within each profile.
+type_weights:
+  personal:   {amount: 25, frequency: 20, duplicate: 20, unusual_category: 15, merchant_activity: 0, recurring: 20}
+  business:   {amount: 25, frequency: 20, duplicate: 20, unusual_category: 15, merchant_activity: 0, recurring: 20}
+  freelancer: {amount: 30, frequency: 20, duplicate: 20, unusual_category: 10, merchant_activity: 0, recurring: 20}
+  merchant:   {amount: 20, frequency: 10, duplicate: 15, unusual_category: 0, merchant_activity: 40, recurring: 15}
