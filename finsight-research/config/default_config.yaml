@@ -1,0 +1,25 @@
+dataset:
+  name: finsight_research_v1
+  version: "1.0.0"
+  random_seed: 20270102
+  users: 1000
+  months: 24
+  currency: INR
+
+profiles:
+  personal: 250
+  business: 250
+  freelancer: 250
+  merchant: 250
+
+generation:
+  minimum_transactions: 500000
+
+split:
+  training: 16
+  validation: 4
+  testing: 4
+
+exports:
+  format: csv
+  include_metadata: true
