@@ -1,0 +1,128 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,graphicx,booktabs,url}
+\title{FINsight: An Integrated Intelligent Framework for Personal Financial Anomaly Detection, Forecasting and Decision Support}
+\author{\IEEEauthorblockN{Anonymous manuscript for independent review}}
+\begin{document}
+\maketitle
+\begin{abstract}
+A financial assistant can flag more unusual purchases while making its alert stream less useful. We study this trade-off alongside forecast uncertainty and numerical fidelity in FINsight, a reproducible ledger-based framework. Five synthetic populations of 100 users each yielded 2,116,889 transaction rows across three correlated injection conditions. Contextual specialists exceeded an adaptive baseline in F1 in all 15 comparisons. Adding an amount escalation increased mean amount recall from 0.172 to 0.426 while reducing mean F1 from 0.512 to 0.391. Lead-specific calibration more than halved mean six-month expenditure interval width with 89.35 percent coverage. An independent retail series favored seasonal prediction. Controlled interventions and local language-model probes expose further limits on recommendation priority and numerical reliability. These results characterize the simulator and a narrow forecasting transfer test. They establish neither fraud detection efficacy nor improved financial welfare.
+\end{abstract}
+\begin{IEEEkeywords}
+personal finance management, anomaly detection, machine learning, time-series forecasting, explainable AI, financial decision support
+\end{IEEEkeywords}
+\section{Introduction}
+A rent payment can be large, expected and consequential for next month's available cash. A duplicated payment of ordinary size can warrant immediate review. A single outlier score cannot answer both questions. Likewise, an accurate ledger balance offers little protection against an explanation that silently changes its sign. A shared record allows these failures to be examined separately under the same spending history.
+
+FINsight asks three questions. Does specialized evidence improve the alert stream across different injection rates? Can historical forecast errors yield narrower useful ranges without concealing missed outcomes? Which properties of a score, recommendation or explanation can be checked without human outcome labels? We contribute a paired simulation design, an investigation of a failed alert refinement, and linked evaluations that separate computational correctness from behavioral utility. The research pipeline is independent of the consumer application.
+\section{Related Work}
+Anomaly detection depends on the definition of normal context and the unit of analysis \cite{survey}. Robust dispersion measures reduce sensitivity to extremes \cite{robust}, while isolation forests exploit short partition paths \cite{forest}. Neither alone distinguishes recurring commitments from errors. Precision--recall analysis is particularly informative with rare positives \cite{pr}. We therefore report alert performance as well as ranking measures.
+
+Ridge regression stabilizes correlated predictors \cite{ridge}. Forecast evaluation requires consistent error scales \cite{forecast} and interval scoring that charges for both width and misses \cite{score}. Our behavioral model conditions cash-flow dynamics on occupation and payment history. It cannot identify perceived financial well-being, which includes subjective judgments \cite{health}.
+
+Work on local explanations \cite{explain} and financial personalization \cite{recs} motivates exposing the specific record behind a cue. FINsight exposes rule inputs directly. Numerical reasoning benchmarks such as FinQA \cite{finqa} and program-aided reasoning \cite{pal} motivate a separate comparison of computing an answer and verbalizing a supplied answer. Our experiment uses short ledger prompts rather than benchmark questions.
+\section{Research Methodology}
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figures/architecture.pdf}
+\caption{Research data flow. Alternative injection arms reuse a population.}\label{fig:arch}
+\end{figure}
+\subsection{From profiles to evidence}
+Figure~\ref{fig:arch} organizes the evaluation. R1 samples personal, business, freelancer and merchant profiles. R2 generates a dated ledger with income, category spending and recurring commitments. Differences in transaction intensity and timing create distinct reference distributions. R3 introduces amount changes, bursts, duplicates, unusual categories, merchant activity and recurring anomalies. We retain the event identities for evaluation. Multiple rows from a burst can correspond to a single intervention.
+
+R4 combines robust deviation, isolation, category-relative and frequency evidence using empirical upper tails and fixed weights. R5 adapts weights to profile reliability using validation average precision above prevalence and incorporates user history. R6 routes amount, frequency, duplication, recurrence, merchant, rarity and isolation evidence. Profile information stabilizes estimates with limited personal history. Validation isotonic maps convert specialist scores to comparable evidence. For active channels $A$ with evidence $e_j$, the context score is
+\begin{equation}
+S=1-\prod_{j\in A}(1-e_j).
+\end{equation}
+Correlated channels make this a ranking rule. We do not assume probability calibration of the product. Profile thresholds maximize validation F1. Daily evidence is available only at day close.
+
+\subsection{Testing the amount bottleneck}
+A legitimate large purchase and an injected amount can both be extreme within a category. We separate measurement, calibration and routing. Controls include median absolute deviation (MAD), interquartile range, category-relative log deviation and standalone calibrated evidence. For validation scores $v_i$ define
+\begin{equation}
+L(x)=-\log\frac{1+\sum_{i=1}^{n}{\bf1}\{v_i\ge x\}}{n+1}.
+\end{equation}
+We average three such tails for user deviation, relative category deviation and category MAD to obtain $T$. R9 alerts if $S\ge c_p$ or $T\ge b$, with profile cut $c_p$ and amount-specific validation cut $b$. This rule preserves R6 positives. It receives extra validation supervision from anomaly types. Its maximum normalized margin changes ranking, so an improvement in amount recall alone cannot justify adoption.
+
+\subsection{Forecasts and uncertainty}
+R7 fits direct profile-pooled ridge forecasts using scale-normalized histories, including recent levels, averages and dispersion. For each lead $h$ we refit on observations available at the forecast origin. A baseline uses a profile quantile of absolute one-step residuals multiplied by $\sqrt h$. We compare a flat radius, lead-specific rolling errors, relative errors scaled by first-year activity, and pooling across profiles. Rolling calibration uses the order statistic at rank $\min(n,\lceil0.9(n+1)\rceil)$ of absolute errors with observed outcomes before the origin boundary and before test. If lead-specific history is empty we use the historical one-step sample. For bounds $l,u$ and outcome $y$ we report coverage and the interval score
+\begin{equation}
+(u-l)+20[(l-y)_++(y-u)_+].
+\end{equation}
+Lower scores favor tight ranges that contain the outcome. Temporal dependence precludes a distribution-free coverage claim.
+
+\subsection{Health, actions and language}
+R7 can reward an emergency if relative variability falls. For the revised six-month score let $I$ be total income, $i_t$ monthly income and $d_t$ outflow less recorded saving. We penalize total spending, excess spending above $I/6$, peak spending, debt payments, recurring obligations and income range, each divided by $I$. Each component is one minus its penalty clipped to $[0,1]$. Eligible users receive a savings component capped at one at $0.1I$. We average available components on a 100-point scale, keeping eligibility fixed across scenarios. We compare equal weights with pooled and profile dispersion weights and a sensitivity variant.
+
+The action policy compares current pressures with a historical reference. The integrated policy also considers deterioration in projected cash. A minimum change of five percent of reference earnings limits responses to small fluctuations. We compare one selected cue against the known scenario family. Independent arithmetic supplies the coach reference in integer paise. We inspect whether the response reproduces the signed net, direction and month.
+\section{Experimental Design}
+Five seeds, 20270131 through 20270135, each generate 25 users per profile from January 2025 to December 2026. Nominal injection rates are 0.5, 1 and 2 percent. The arms share users within seed. There are 383,761 test rows across arms. We fit on months 1--16, validate on 17--20 and evaluate detection on 21--24. Held-out labels enter evaluation only. Same-day features rule out a transaction-time interpretation. We compare fusion alternatives on the same channels and refit validation thresholds. R4 has less contextual information, so differences between generations combine feature and decision changes.
+
+We report unweighted cell means. Within each arm, 2,000 paired bootstrap replicates resample users within profile, preserving all their rows. A maximum absolute centered contrast across six pairs and Bonferroni adjustment across 15 arms control the comparison family approximately. The extreme quantile has limited Monte Carlo resolution. Separate percentile intervals across five seed means are descriptive. Financial tests use the one-percent arm with 500 histories. Four target months yield 2,000 predictions per field and lead. Financial intervals resample users within seed and profile, holding fitted predictions fixed. They omit model refitting uncertainty.
+\section{Results and Discussion}
+\begin{table}[t]
+\caption{Mean test F1 and descriptive 95\% seed interval for R6}\label{tab:f}
+\centering\small
+\begin{tabular}{lrrrrl}\toprule
+Rate & R4 & R5 & R6 & R9 & R6 interval\\\midrule
+0.5\% & .075 & .291 & .460 & .296 & [.420,.501]\\
+1\% & .120 & .345 & .502 & .378 & [.461,.542]\\
+2\% & .173 & .351 & .573 & .501 & [.545,.598]\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figures/recall.pdf}
+\caption{Detection by injected event type. Differences in category recall motivate the amount experiment.}\label{fig:types}
+\end{figure}
+\subsection{Where alerts improve}
+Table~\ref{tab:f} shows the same ordering of R6 and R5 at each rate. All 15 paired differences favor R6, with 11 adjusted intervals excluding zero. At one percent R6 mean F1 was .461 for personal, .469 for business, .539 for freelancer and .523 for merchant accounts. Merchant false-positive rate was .0033 versus .0137 for freelancers. Differences in transaction intensity affect the burden of reviewing alerts.
+
+Figure~\ref{fig:types} highlights the uneven recovery of events. At one percent R6 recovered 96.2\% of recurring and 95.1\% of duplicate rows, compared with 18.2\% for amount, 31.3\% for unusual category, 39.8\% for frequency and 78.3\% for merchant activity. Repeated structure gives stronger evidence than size alone.
+
+Across arms standalone raw and calibrated R6 amount recall was .131 and .141. A relative deviation achieved .365. The new escalation increased fused amount recall by .254, yet at one percent the false-positive rate rose from .00695 to .01873. This corresponds to about 118 extra reviews per 10,000 ordinary transactions. Overall F1 fell in all 15 cells, with five adjusted intervals excluding zero. Table~\ref{tab:a} shows that removing amount evidence entirely improves aggregate F1 at the expense of amount recall (.075). We retain R6 as a reference for multi-type coverage. The best operating point would require explicit review costs.
+\begin{table}[t]
+\caption{Day-close fusion controls averaged across 15 cells}\label{tab:a}
+\centering\small
+\begin{tabular}{lr}\toprule
+Decision rule & F1\\\midrule
+Context with global cut & .478\\
+Masked maximum & .498\\
+All channels with profile cuts & .508\\
+Context with profile cuts (R6) & .512\\
+Masked mean & .514\\
+Context without amount & .545\\
+Context with amount escalation & .391\\\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Uncertainty and external transfer}
+Figure~\ref{fig:cov} shows why a high coverage value can be misleading. At six months, mean expense width fell from INR 287,668 to 128,861 and interval score from INR 298,859 to 196,645 with rolling calibration. Coverage fell from 98.70\% to 89.35\% (95\% interval 87.95--90.65\%). Point MAE stayed at INR 29,970. Rolling coverage was 88.65\% at three months and only 85.45\% at one month. Pooling yielded 90.10\% at six months with wider intervals.
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figures/coverage.pdf}
+\caption{Empirical coverage for expenditure forecasts. The nominal level is 90 percent.}\label{fig:cov}
+\end{figure}
+
+Prior R7 simulations favored profile ridge over last-value prediction on average. To check transfer, we aggregated Chen's Online Retail II \cite{uci} into monthly positive gross sales. From 1,067,371 lines we excluded overlapping or partial periods and nonpositive amounts, retaining 994,543 lines from December 2009 through November 2011. We refit the methods on this single series. Across four targets and three leads, seasonal naive achieved mean absolute error of GBP 61,462, compared with 284,029 for profile ridge and 351,436 for last value. The 12 errors overlap. This example challenges extrapolation of synthetic rankings and tests only gross-sales forecasting.
+\subsection{Sensitivity and prioritization}
+Emergency spending raised the original score for 3.4\% of histories. Smoothing earnings lowered it for 6.8\%. Neither reversal occurred under revised equal weights. A spending increase changed the revised score by $-2.92$ points on average (95\% interval $[-2.98,-2.86]$). These tests check directional behavior. They cannot select weights against an unobserved welfare outcome.
+
+Across 4,500 controlled cases, relevance rose from .583 for a constant cost cue to .672 with history and .762 with integrated cues. The paired gain over history was .089 (95\% interval .086--.093). Specificity was only .210 and priority agreement .125. A frequently correct cue can still fail to identify the most pressing action. The intervention distribution favors some constant policies. Single outputs exclude duplicates by construction.
+\subsection{Numerical checks and cost}
+Table~\ref{tab:l} reports local Ollama probes. Each cell reuses four accounts. JSON formatting failed to ensure arithmetic correctness. Supplying the net helped reproduction, although the smaller model omitted the period in all four tool cases. Even a matching number can accompany unsupported text.
+\begin{table}[t]
+\caption{Exact net / complete matches out of four per Gemma 3 model. Complete requires net, direction and period.}\label{tab:l}
+\centering\small
+\begin{tabular}{lcc}\toprule
+Prompt & 1B & 4B\\\midrule
+Natural & 0 / 0 & 2 / 2\\
+JSON & 0 / 0 & 0 / 0\\
+Schema & 0 / 0 & 0 / 0\\
+Supplied tool result & 4 / 0 & 3 / 1\\
+Grounded explanation & 2 / 1 & 4 / 3\\\bottomrule
+\end{tabular}
+\end{table}
+
+On an 8 GB Apple M1 the recorded core stages summed to 390.54 s, including 135.84 s for generation. Detection averaged 6.03 s per arm including loading. Forecasts averaged 1.65 s per population. Mean prompt times ranged from 0.81 to 8.54 s by condition. Peak recorded Python process memory was 420 MiB, excluding the model server. These timings exclude replay and publication.
+\section{Limitations}
+Fresh seeds vary users within one generator. Shared injection assumptions may reward matching rules. Small seed counts, validation reuse for calibration and cuts, and selection after earlier experiments limit inference. A single retailer supplies no independent anomaly or household labels. Health scores are experimental indicators without credit or clinical standing. Scenario relevance cannot measure human preference, behavioral change or safety. The language checks use literal tokens on four examples per condition and can accept contradictory text. Future regimes can break interval calibration.
+\section{Conclusion and Future Work}
+R6 improved on the adaptive reference, but a targeted amount rule worsened the alert stream. Lead-specific intervals reduced long-horizon width while short-horizon misses persisted. Next steps are independent labeled ledgers with consent, prospective review budgets, additional seasonal series, blinded user evaluation and deterministic validation before presenting generated figures.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
