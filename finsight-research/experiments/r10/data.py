@@ -14,6 +14,7 @@ if __name__ == "__main__":
         assert not d.exists()
         start = time.perf_counter()
         cfg, plan = settings(C, s)
+        plan["tolerance_bp"] = C["tolerance_bp"]
         generate_dataset(cfg, d)
         ref = baseline(d, cfg)
         for rate in C["rates"]:

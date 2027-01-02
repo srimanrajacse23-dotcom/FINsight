@@ -1,6 +1,8 @@
 """Read-only inventory and arithmetic reconstruction."""
 
-import csv, hashlib, subprocess
+import csv
+import hashlib
+import subprocess
 from pathlib import Path
 from statistics import mean
 from experiments.shared.data import write
