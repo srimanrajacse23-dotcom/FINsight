@@ -1,0 +1,78 @@
+{
+  "completed": 40,
+  "config": {
+    "context": 2048,
+    "models": [
+      "gemma3:1b",
+      "gemma3:4b"
+    ],
+    "per_profile": 25,
+    "rates": [
+      50,
+      100,
+      200
+    ],
+    "replicates": 2000,
+    "seed": 20270136,
+    "seeds": [
+      20270131,
+      20270132,
+      20270133,
+      20270134,
+      20270135
+    ],
+    "threads": 1,
+    "timeout": 150
+  },
+  "gemma3:1b": {
+    "capabilities": [
+      "completion"
+    ],
+    "details": {
+      "context_length": 32768,
+      "embedding_length": 1152,
+      "families": [
+        "gemma3"
+      ],
+      "family": "gemma3",
+      "format": "gguf",
+      "parameter_size": "999.89M",
+      "parent_model": "",
+      "quantization_level": "Q4_K_M",
+      "runner": "ggml"
+    },
+    "digest": "8648f39daa8fbf5b18c7b4e6a8fb4990c692751d49917417b8842ca5758e7ffc",
+    "model": "gemma3:1b",
+    "modified_at": "2026-07-28T14:42:58.754576852+05:30",
+    "name": "gemma3:1b",
+    "size": 815319791
+  },
+  "gemma3:4b": {
+    "capabilities": [
+      "completion",
+      "vision"
+    ],
+    "details": {
+      "context_length": 131072,
+      "embedding_length": 2560,
+      "families": [
+        "gemma3"
+      ],
+      "family": "gemma3",
+      "format": "gguf",
+      "parameter_size": "4.3B",
+      "parent_model": "",
+      "quantization_level": "Q4_K_M",
+      "runner": "ggml"
+    },
+    "digest": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "model": "gemma3:4b",
+    "modified_at": "2026-07-28T09:58:22.077941664+05:30",
+    "name": "gemma3:4b",
+    "size": 3338801804
+  },
+  "runtime": {
+    "version": "0.40.26"
+  },
+  "temperature": 0
+}

@@ -1,0 +1,39 @@
+{
+  "config": {
+    "context": 2048,
+    "models": [
+      "gemma3:1b",
+      "gemma3:4b"
+    ],
+    "per_profile": 25,
+    "rates": [
+      50,
+      100,
+      200
+    ],
+    "replicates": 2000,
+    "seed": 20270136,
+    "seeds": [
+      20270131,
+      20270132,
+      20270133,
+      20270134,
+      20270135
+    ],
+    "threads": 1,
+    "timeout": 150
+  },
+  "machine": "arm64",
+  "os": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "packages": {
+    "matplotlib": "3.10.8",
+    "numpy": "2.3.5",
+    "pytest": "9.0.2",
+    "pyyaml": "6.0.3",
+    "ruff": "0.14.10",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.18.1",
+    "threadpoolctl": "3.8.0"
+  },
+  "python": "3.14.5 (v3.14.5:5607950ef23, May 10 2026, 07:38:09) [Clang 21.0.0 (clang-2100.0.123.102)]"
+}
