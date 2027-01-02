@@ -1,0 +1,15 @@
+rates: [50, 100, 200]
+algorithms: [zscore, iqr, mad, isolation, lof, svm, hybrid]
+seed: 20270104
+features: [amount_paise, category, transaction_type, payment_method, is_recurring, weekday, month_day, weekend, prior_count, prior_mean_paise, prior_median_paise, prior_sd_paise, category_prior_count, category_prior_total_paise, previous_gap_days, previous_day_count, previous_7d_count, previous_30d_count, previous_30d_expense_paise, amount_minus_mean_paise]
+objective: f1
+iqr_k: 1.5
+forest: {n_estimators: 64, contamination: auto, max_samples: 256, max_features: 1.0}
+lof: {samples: 4096, neighbors: [15, 35]}
+svm: {samples: 8192, kernel: rbf, nu: 0.025, gamma: [scale, 0.01], scale: true}
+hybrid:
+  weights: [[1, 1, 1, 1], [3, 1, 1, 1], [1, 3, 1, 1], [1, 1, 3, 1], [1, 1, 1, 3]]
+  calibration_size: 20000
+bootstrap: {replicates: 2000, confidence: 0.95, seed: 20270105}
+limits: {batch: 4096, max_samples: 30000, cache_mb: 128, threads: 1}
+output: exports/r4_results

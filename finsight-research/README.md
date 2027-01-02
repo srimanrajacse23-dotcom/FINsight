@@ -1,4 +1,4 @@
-# FINsight research generator · R1–R3
+# FINsight research generator · R1–R4
 
 This standalone experiment produces reproducible users and transaction histories for the FINsight paper. Every record is fictional. The dataset is synthetic and does
 not represent real customer financial records. No Flutter installation,
@@ -106,3 +106,9 @@ exports/r3_anomaly/study in three independent prevalence directories. Use
 The separate truth table identifies constructed interventions only. For model
 inputs, use features.csv excluding feature_key. Never train on IDs, labels,
 group references, dataset membership, row position or partition names.
+
+## R4 comparative anomaly detection
+
+Run seven detectors on the pinned R3 study using [the replication guide](documentation/R4.md).
+Read the [methodology](documentation/R4_methodology.md) and [measured results](documentation/R4_results.md).
+Install requirements-r4.txt for the complete test suite. The earlier generators still use requirements.txt alone.
