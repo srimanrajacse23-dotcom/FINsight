@@ -1,0 +1,11 @@
+output: exports/r8_results/study
+as_of: 20
+budget_window: 3
+change_bp: 1000
+planned_paise: 500000
+emergency_paise: 1500000
+subscription_paise: 80000
+health_review: 60
+model: gemma3:1b
+timeout: 60
+per_profile: 1
