@@ -1,0 +1,31 @@
+id,section,claim,experiment,dataset,metric,result,interval,source,limitation,status
+C01,abstract,Ten synthetic populations yielded 600 user histories.,data,synthetic,populations and users,10 x 60,design,timing.csv,Rates share users,checked against snapshot
+C02,abstract,"At one percent nominal injection, mean population F1 was 0.480 for contextual fusion, 0.326 for adaptive scoring and 0.488 for a matched mean.",detect,100 bp,F1 R6 R5 mean,.480 .326 .488,"R6 [.442,.517]",intervals.csv,Population means,checked against snapshot
+C03,abstract,We found no clear advantage for product fusion over averaging.,detect,all arms,R6 minus mean,-.014 -.008 +.003,all simultaneous intervals cross zero,intervals.csv,No equivalence claim,checked against snapshot
+C04,abstract,"External amount-only probes exposed weak fraud precision on card transactions, while annual seasonal prediction beat ridge at long leads on electricity demand.",external,cards and electricity,precision and MAE,.010 and 21.94 vs 35.50,descriptive,fraud.csv power.csv,Distinct tasks,checked against snapshot
+C05,abstract,A controlled health indicator responded consistently to emergency expenses.,finance,synthetic,emergency reversals,0,"delta [-1.009,-.962]",health.csv,Construct only,checked against snapshot
+C06,abstract,"Generated explanations frequently omitted the reporting period, even with verified results.",coach,B,period matches,2/308 and 1/44,descriptive,language.csv,Literal match,checked against snapshot
+C07,body,"Seeds 20270141 through 20270150 provide 2,534,938 rows across arms including 459,157 test rows.",data,30 arms,rows and test,2534938 and 459157,census,timing.csv,Repeated controls,checked against snapshot
+C08,body,The previous one-percent result was .502254 using mean population F1 versus .497907 for equal profile weighting and .511031 for pooling all populations.,audit,R9,population macro micro,.502254 .497907 .511031,exact,arithmetic.csv,See numerical audit for count pooling,checked against snapshot
+C09,body,R6 exceeded R5 in all 30 paired cells.,detect,all,paired wins,30,see adjusted contrasts,intervals.csv,10 independent seeds,checked against snapshot
+C10,body,"At one percent the difference was .154 with simultaneous interval [.064,.244].",detect,100 bp,R6 minus R5,.154,"[.064,.244]",intervals.csv,Approximate simultaneous,checked against snapshot
+C11,body,"Against the matched mean it was $-.008$ with interval $[-.097,.082]$.",detect,100 bp,R6 minus mean,-.008,"[-.097,.082]",intervals.csv,Small seed count,checked against snapshot
+C12,body,"At one percent, personal, business, freelancer and merchant R6 F1 values were .522, .511, .579 and .303.",detect,100 bp,profile F1,.522 .511 .579 .303,descriptive,profiles.csv,Different volumes,checked against snapshot
+C13,body,"Recall was .924 for recurring, .907 for duplicate, .490 for frequency, .236 for category, .111 for amount and .100 for merchant activity.",detect,100 bp,type recall,.924 .907 .490 .236 .111 .100,descriptive,types.csv,Row labels,checked against snapshot
+C14,body,"Escalation raised overall recall from .521 to .597 while false positives per 10,000 ordinary rows rose from 68 to 189.",detect,100 bp,recall and FP per 10000,.521 to .597 and 68 to 189,descriptive,summary.csv,Extra type supervision,checked against snapshot
+C15,body,Simple amount ranking had higher average precision than isolation on PaySim.,external,PaySim,AP,.203 vs .090,descriptive,fraud.csv,Simulator,checked against snapshot
+C16,body,"Card isolation alerted on about 130 ordinary rows per 10,000 and recovered only a tenth of positives.",external,ULB,FP per 10000 and recall,130 and .102,descriptive,fraud.csv,Short period,checked against snapshot
+C17,body,Last value achieved 20.87 MWh one-month MAE versus 26.91 for ridge.,external,UCI power,one-month MAE,20.87 vs 26.91,descriptive,power.csv,MWh,checked against snapshot
+C18,body,At six months seasonal MAE was 21.94 MWh versus 35.50 for ridge.,external,UCI power,six-month MAE,21.94 vs 35.50,descriptive,power.csv,MWh,checked against snapshot
+C19,body,Seasonal and ridge intervals covered 96.5 and 91.0 percent with mean widths of 153.32 and 151.75 MWh.,external,UCI power,coverage and width,96.5 91.0 153.32 151.75,descriptive,power.csv,Correlated targets,checked against snapshot
+C20,body,Original emergency shocks increased the score for two percent of histories.,finance,synthetic,opposite,.02,descriptive,health.csv,Simulated shock,checked against snapshot
+C21,body,No equal-weight score increased under emergency expenditure.,finance,synthetic,opposite,0,descriptive,health.csv,Saturation,checked against snapshot
+C22,body,"Mean change was $-.986$ points with conditional interval $[-1.009,-.962]$.",finance,synthetic,delta,-.986,"[-1.009,-.962]",health.csv,User conditional,checked against snapshot
+C23,body,"Across 9,600 cases the historical and integrated policies tied at .707 family relevance and .677 highest-impact family agreement.",finance,controlled,relevance priority,.707 .677,"priority [.665,.689]",advice.csv,Fixed forecast,checked against snapshot
+C24,body,Generic cost advice achieved .609 and .578 respectively.,finance,controlled,relevance priority,.609 .578,fixed design,advice.csv,Family mix,checked against snapshot
+C25,body,Exact cause agreement for the integrated rule was .113.,finance,controlled,specificity,.113,descriptive,advice.csv,Granularity mismatch,checked against snapshot
+C26,body,Only one of 44 larger-model explanations passed all literal checks.,coach,Gemma 4B B,complete,1/44,"[.004,.118]",language.csv,Literal checks only,checked against snapshot
+C27,body,The smaller model retained the requested date in only two explanations.,coach,Gemma 1B B,date,2/308,descriptive,language.csv,Strict template,checked against snapshot
+C28,body,"On an 8 GB M1, generation took 325 s summed over populations.",report,local,generation seconds,325,single run,environment.json,Concurrent tasks,checked against snapshot
+C29,body,Feature extraction averaged 1.86 s per arm and detection process peak memory was 235.5 MiB.,report,local,seconds and MiB,1.86 and 235.5,single run,environment.json,Detection process only,checked against snapshot
+C30,body,Mean local request times ranged from .76 to 3.60 s by condition.,coach,local,seconds,.76 to 3.60,single run,language.csv,Hardware specific,checked against snapshot

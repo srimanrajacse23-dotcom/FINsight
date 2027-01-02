@@ -55,9 +55,17 @@ def f1(rows):
 def audit():
     allrows = []
     out = []
-    for d in sorted(Path("exports/r9_results/detection").glob("*/100")):
+    original = sorted(Path("exports/r9_results/detection").glob("*/100"))
+    for d in original or [Path(str(i)) / "100" for i in range(20270131, 20270136)]:
 
         def read(name):
+            if not original:
+                with (D / "r9_counts.csv").open() as f:
+                    return [
+                        r
+                        for r in csv.DictReader(f)
+                        if r["seed"] == d.parent.name and r["source"] == name
+                    ]
             with (d / (name + ".csv")).open() as f:
                 return [r for r in csv.DictReader(f) if r["model"] == "r6"]
 
@@ -73,6 +81,7 @@ def audit():
                 population=f1(rows),
             )
         )
+    assert len(out) == 5
     write(D / "arithmetic.csv", out)
     print({k: mean(r[k] for r in out) for k in out[0] if k != "seed"})
     print("macro", mean(f1([r]) for r in allrows), "micro", f1(allrows))
@@ -84,6 +93,7 @@ def audit():
 
 
 if __name__ == "__main__":
+    E.mkdir(exist_ok=True, parents=True)
     audit()
     write(D / "baseline.csv", sources())
     write(E / "history.csv", inventory())

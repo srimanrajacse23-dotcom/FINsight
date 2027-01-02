@@ -1,0 +1,147 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx,booktabs,amsmath,url}
+\title{FINsight: An Integrated Intelligent Framework for Personal Financial Anomaly Detection, Forecasting and Decision Support}
+\author{\IEEEauthorblockN{Anonymous manuscript for independent review}}
+\begin{document}
+\maketitle
+\begin{abstract}
+A detector can gain from a richer transaction history without gaining from a more complex decision rule. We separate these effects in FINsight by reserving different months for calibration, threshold selection and testing.
+Ten synthetic populations yielded 600 user histories.
+At one percent nominal injection, mean population F1 was 0.480 for contextual fusion, 0.326 for adaptive scoring and 0.488 for a matched mean.
+We found no clear advantage for product fusion over averaging. External amount-only probes exposed weak fraud precision on card transactions, while annual seasonal prediction beat ridge at long leads on electricity demand. A controlled health indicator responded consistently to emergency expenses. Generated explanations frequently omitted the reporting period, even with verified results. These tests quantify specific failure modes without establishing financial wellbeing, fraud prevention or user benefit.
+\end{abstract}
+\begin{IEEEkeywords}
+financial anomaly detection, time series, decision support, numerical grounding, reproducibility
+\end{IEEEkeywords}
+
+\section{Introduction}
+A payment can be unusual for one household and routine for a merchant. Its amount alone may give little evidence of a duplicate. Yet adding a same-day comparison changes the evidence available to a detector, making attribution to the aggregation rule difficult. Similar attribution problems arise when a coach receives an already computed answer or a recommendation receives a projected shortfall identical to the intervention under test.
+
+We revisit a ledger-based framework using fresh populations, explicit supervision boundaries and controls with matched inputs. We distinguish alert quality from burden, forecast error from interval calibration, and numerical fidelity from semantic usefulness. Our contribution is an experimental decomposition of an integrated system. The experiments have no connection to production accounts.
+
+\section{Related Work}
+Context affects anomaly definitions \cite{survey}. Median deviation offers a robust scale \cite{robust}, whereas isolation trees partition a multivariate space \cite{forest}. Rare positives motivate precision--recall reporting \cite{pr}. A detector of injected behavioral changes need not recognize labelled fraud, particularly without the history required by its rules.
+
+Ridge regularization stabilizes correlated lag features \cite{ridge}. Scale-dependent and scaled forecast errors answer different questions \cite{forecast}. Interval scores penalize misses and excess width \cite{score}. Sequential conformal work models changing residual quantiles \cite{xu}. Our empirical quantiles lack a corresponding coverage guarantee.
+
+Perceived financial wellbeing involves subjective judgments \cite{health,cfpb}. Financial personalization research raises questions about whose priorities a recommendation serves \cite{recs}. FinQA motivates checking numerical reasoning \cite{finqa}, and program-aided generation separates execution from language \cite{pal}. Literal checks cannot replace human evaluation of explanations \cite{human}.
+
+\section{Research Methodology}
+\subsection{Ledger and observation boundary}
+We generate 24 monthly periods beginning January 2025 with 15 users each in personal, business, freelancer and merchant profiles per seed. Recurring commitments, income and spending histories precede anomaly injection. After three warm-up months, the generator allocates events by profile and type and rounds to complete groups. Amount, frequency, duplicate, unusual category, merchant activity and recurring interventions retain separate evaluation labels. Shared underlying ledgers make the three prevalence arms dependent.
+
+We fit on months 1--16, calibrate on 17--18, select cuts on 19--20 and score months 21--24. Historical references update only after a completed day. Duplicate and count features require the full current day. This is a retrospective daily review. Supervised stages use only the designated earlier labels.
+
+\subsection{Reference and adaptive detectors}
+For amount $a$ in category $c$, let $m_c$ be its training median and $d_c$ the median absolute deviation from $m_c$. R4 starts with $|a-m_c|/\max(1,1.4826d_c)$ in paise. Missing categories use pooled estimates. A 64-tree isolation forest uses 256 samples per tree, all features, seed 20270104 and one-hot categorical fields. Its anomaly signal is negative sample score. Third, take the absolute difference between $\log(1+a)$ and $\log(1+\bar a_c)$ using the earlier category mean, or zero for empty history. For seven- and thirty-day counts $w,m$ the fourth signal is
+\begin{equation}
+|w-7m/30|/\sqrt{1+(7m/30)(23/30)}.
+\end{equation}
+Transform each signal using $-\log[(1+\#\{v_i\ge x\})/(1+n)]$ on up to 20,000 training rows sampled without replacement. The frozen R4 weighted mean uses weights $(1,1,3,1)$.
+
+R5 uses the last 48 log amounts by user, category and direction. After five observations it uses a median distance divided by scaled MAD floored at .08. Otherwise it falls back through profile and global references. Daily counts, spending, calendar deviations, matches and sales activity expand the vector. Reliability is positive excess of average precision over prevalence for each calibration-tail signal. Mix global and local reliabilities using local fractions zero, one half or one. Normalize over retained features and choose the best calibration F1, discarding the internal search cut. Select the actual operating threshold in the next fold.
+
+\subsection{Specialists and controls}
+R6 takes the larger user and profile distance for amount. Frequency takes the larger count excess and log-transformed spending burst. Daily expectations use the larger trailing 30-day and available 84-day means. An additional weekly comparison scales the last 30 days by $7/30$. Duplicate matching requires equal same-day expense amounts. Agreement on amount, category, party, method and recurrence has weights $(4,2,2,1,1)/10$ with a .85 factor for recurring rows. After four recurring observations, compare log amount and interval departure beyond four days using robust scales. Reject irregular cycles with scaled gap MAD above six days. Merchant activity combines sales, refunds and cash-share deviations. Category evidence adds log smoothed prior count ratio to relative amount deviation. The seventh signal is forest novelty.
+
+Each specialist uses 20 equally spaced levels on the calibration log-one-plus scale. In bin $j$, shrink $k_j$ positives among $n_j$ observations toward prevalence $\pi$ as $(k_j+12\pi)/(n_j+12)$. Fit increasing isotonic regression weighted by bin count with clipped extrapolation. Let $e_j$ be mapped evidence, set to zero when ineligible. Merchant evidence requires a merchant profile, duplication an expense, cycle an expense flagged recurring and category evidence a prior category count below total count. The other channels remain active.
+\begin{equation}
+S=1-\prod_{j=1}^{7}(1-e_j).
+\end{equation}
+Dependence between channels prevents interpreting $S$ as a calibrated posterior. Matched controls use the same masked vector with arithmetic mean or maximum. An unmasked product checks routing.
+
+At each distinct threshold include ties and maximize $2TP/(2TP+FP+FN)$, choosing the highest cut among equal optima. Use a global fallback below three profile positives or without negatives. R4 uses a global cut with a separate profile control. R9 also accepts an alert when the mean tail evidence of user, relative and category MAD signals reaches an amount-specific validation cut. This gives R9 additional type supervision.
+
+\subsection{Forecasts and decisions}
+For each lead $h$ train direct ridge regressions with penalty one on prefixes of at least four months whose targets are observed. Divide last value, historical mean, trailing three-month mean, population standard deviation and target by mean absolute prefix level floored at 10,000 internal units. Restore the current scale at prediction. Compare last value, annual seasonal, mean, three-month mean, exponential smoothing (.35) and drift. Use the higher empirical 90th percentile of observed absolute same-lead errors at each origin. For width $W$ and distance $D$ outside the interval, score $W+20D$.
+
+For six-month income $I>0$, subtract recorded saving from outflows. Divide total adjusted spending, excess above $I/6$ summed monthly, peak spending, debt service, recurring outflows and income range by $I$. Clip one minus each ratio to $[0,1]$. Eligible histories add savings divided by $0.1I$, capped at one. The equal-weight score is 100 times the available-component mean. Freeze eligibility during interventions.
+
+An action policy selects the largest earnings, spending or savings deterioration beyond five percent of reference income. The integrated variant adds projected deterioration. We hold the projection fixed to test whether earlier gains persist without a direct future cue. Separately, a local coach calculates signed results or explains supplied results. These are isolated language tasks.
+
+\section{Experimental Design}
+Seeds 20270141 through 20270150 provide 2,534,938 rows across arms including 459,157 test rows. Two pilot attempts missed a one-basis-point injection tolerance through group rounding. Before scoring we fixed a four-basis-point limit across all arms. No earlier test population enters the primary estimate.
+
+Compute F1 from pooled confusion counts within each population and average populations equally at each rate. Resample ten intact seeds 4,000 times using seed 20270151, preserving all paired arms and methods. For simultaneous contrasts take the 95th percentile of maximum absolute centered differences across seven reference comparisons and three rates. Separately resample users within seed and profile, retaining all their rows, with identical draws across methods and rates. These conditional intervals omit refitting variation.
+
+For external checks we use European credit card transactions \cite{card} and simulated mobile transfers \cite{pay}. Only amount and elapsed time have a common interpretable mapping. Fit amount controls in the first 60 percent of elapsed time, set cuts in the next 20 percent and evaluate the remainder. No specialist system is transferred. We also evaluate 12 distinct electricity clients from Trindade \cite{power}, selected by positive activity in all first-year months, then source order. Convert quarter-hour kW to kWh and refit monthly through each origin for the final year. Clients can share seasonal shocks. This extends an earlier single-retailer exercise \cite{uci} to another domain.
+
+\section{Results and Discussion}
+\begin{table}[t]
+\caption{Population-mean F1 on fresh histories. Mean uses the same masked specialist inputs as R6.}\label{tab:det}
+\centering\small
+\begin{tabular}{lrrrrr}\toprule
+Rate&R4&R5&R6&Mean&R9\\\midrule
+0.5\%&.079&.192&.355&.369&.233\\
+1\%&.116&.326&.480&.488&.352\\
+2\%&.167&.391&.557&.554&.481\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figures/detection.pdf}
+\caption{Equal-population F1 and pointwise 95 percent seed bootstrap intervals. Rates share underlying ledgers.}\label{fig:det}
+\end{figure}
+\subsection{Attribution and aggregation}
+The previous one-percent result was .502254 using mean population F1 versus .497907 for equal profile weighting and .511031 for pooling all populations. Recomputing from the same counts reconciles the discrepancy. We use the first estimand throughout.
+
+Table~\ref{tab:det} and Fig.~\ref{fig:det} show the advantage over the adaptive model.
+R6 exceeded R5 in all 30 paired cells.
+At one percent the difference was .154 with simultaneous interval [.064,.244]. Against the matched mean it was $-.008$ with interval $[-.097,.082]$. All three matched-mean intervals included zero. The evidence favors specialist inputs with calibration as a package. It does not isolate a benefit of the product rule.
+
+At one percent, personal, business, freelancer and merchant R6 F1 values were .522, .511, .579 and .303. Recall was .924 for recurring, .907 for duplicate, .490 for frequency, .236 for category, .111 for amount and .100 for merchant activity. Escalation raised overall recall from .521 to .597 while false positives per 10,000 ordinary rows rose from 68 to 189.
+
+\subsection{External evidence}
+Table~\ref{tab:fraud} shows strong domain differences. Simple amount ranking had higher average precision than isolation on PaySim. Card isolation alerted on about 130 ordinary rows per 10,000 and recovered only a tenth of positives. Fraud labels and behavioral anomalies answer different questions.
+\begin{table}[t]
+\caption{External amount probes. AP denotes average precision and FP counts ordinary alerts per 10,000 negatives.}\label{tab:fraud}
+\centering\small
+\begin{tabular}{llrrrr}\toprule
+Domain&Rule&AP&Prec.&Recall&FP\\\midrule
+Cards&Amount&.002&.000&.000&19\\
+&MAD&.004&.000&.000&19\\
+&Isolation&.004&.010&.102&130\\
+PaySim&Amount&.203&.397&.206&43\\
+&MAD&.031&.040&.192&629\\
+&Isolation&.090&.173&.213&139\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figures/power.pdf}
+\caption{Monthly electricity demand. Identical target months give identical seasonal predictions across leads.}\label{fig:power}
+\end{figure}
+
+Figure~\ref{fig:power} compares three predictors. Last value achieved 20.87 MWh one-month MAE versus 26.91 for ridge.
+At six months seasonal MAE was 21.94 MWh versus 35.50 for ridge.
+Seasonal and ridge intervals covered 96.5 and 91.0 percent with mean widths of 153.32 and 151.75 MWh. Shared targets preclude treating overlapping errors as independent.
+
+\subsection{Stress tests and communication}
+Original emergency shocks increased the score for two percent of histories.
+No equal-weight score increased under emergency expenditure.
+Mean change was $-.986$ points with conditional interval $[-1.009,-.962]$. Saturation permits ties. A public wellbeing survey \cite{cfpb} provides subjective measurements without linked monthly study ledgers.
+
+Across 9,600 cases the historical and integrated policies tied at .707 family relevance and .677 highest-impact family agreement. Generic cost advice achieved .609 and .578 respectively. Exact cause agreement for the integrated rule was .113. Holding projection constant removes its extra signal. The design tests response to controlled changes and cannot infer user preference.
+
+\begin{table}[t]
+\caption{Local Gemma 3 responses. Value requires a single correct numeric token after date removal. Full adds period and unit, plus direction word and topic for explanations.}\label{tab:coach}
+\centering\small
+\begin{tabular}{llrrr}\toprule
+Model&Task&Cases&Value&Full\\\midrule
+1B&Calculate&308&5&0\\
+1B&Explain&308&76&0\\
+4B&Calculate&44&3&0\\
+4B&Explain&44&26&1\\\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:coach} separates calculation and supplied-value reproduction.
+Only one of 44 larger-model explanations passed all literal checks.
+The Wilson interval for this fraction is .004 to .118. The smaller model retained the requested date in only two explanations. The larger model saw a nested subset. Short response caps and strict formatting penalize otherwise meaningful prose. For example, repeating both operands and the correct total fails the single-number rule.
+
+On an 8 GB M1, generation took 325 s summed over populations. Feature extraction averaged 1.86 s per arm and detection process peak memory was 235.5 MiB. Mean local request times ranged from .76 to 3.60 s by condition. Concurrent workloads and separate model-server memory limit hardware comparisons.
+
+\section{Limitations}
+Ten seeds sample one generator. Profile-specific cuts have few positive examples. Synthetic interventions can favor matching rules. Card records span a short period, PaySim is simulated and electricity is neither retail revenue nor household expenditure. Health and advice lack linked outcomes or blinded review. Language probes use simple controlled templates with strict parsing. Units and topic words alone cannot establish factual support. Model versions, response caps and sampling units constrain all comparisons.
+\section{Conclusion and Future Work}
+Specialist evidence retained an advantage over adaptive scoring after separating supervision. Averaging remained competitive. External checks exposed weak card precision and strong seasonal baselines. Future work should link consented ledgers to independent survey measures, evaluate review costs prospectively and compare uncapped explanations with blinded raters. Until then, keep deterministic arithmetic independently verifiable.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
