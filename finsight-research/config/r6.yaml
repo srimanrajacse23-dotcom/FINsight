@@ -1,0 +1,13 @@
+seeds: [20270121, 20270122, 20270123]
+profiles: [personal, business, freelancer, merchant]
+per_profile: 25
+rate: 100
+datasets: exports/integrated/study
+output: exports/r6_results/study
+baseline: config/r5.yaml
+budgets: [5, 10, 20, 50]
+bins: 20
+prior: 12
+seed: 20270124
+replicates: 2000
+threads: 1
