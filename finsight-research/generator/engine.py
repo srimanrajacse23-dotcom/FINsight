@@ -1,4 +1,4 @@
-"""R1 creates only fictional user identities and profile assignments."""
+"""Generate a fictional user cohort or the R2 research dataset."""
 
 import argparse
 import csv
@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from .config import PROFILES, Config, ConfigError, load_config
+from .config import PROFILES, Config, load_config
 from .random_manager import RandomManager
 
 EXPORTS = Path(__file__).resolve().parents[1] / "exports"
@@ -77,16 +77,29 @@ def generate(config: Config, output: Path = EXPORTS) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--users-only", action="store_true")
     args = parser.parse_args()
     try:
-        manifest = generate(load_config(args.config))
-    except (ConfigError, OSError) as exc:
+        config = load_config(args.config)
+        full = config.behaviour and not args.users_only
+        if args.output is None:
+            args.output = EXPORTS if full else EXPORTS / "r1"
+        if full:
+            from .dataset import generate_dataset
+
+            manifest = generate_dataset(config, args.output)
+            print(json.dumps(manifest["validation"], indent=2))
+            print(manifest["performance"])
+        else:
+            manifest = generate(config, args.output)
+    except (ValueError, OSError, OverflowError) as exc:
         parser.error(str(exc))
     print(
-        f"R1 | {manifest['users']['rows']} fictional users | {manifest['assignment']['counts']}"
+        f"{manifest['milestone']} | {manifest['users']['rows']} fictional users | {manifest['assignment']['counts']}"
     )
-    print(f"exports/users.csv  SHA-256 {manifest['users']['sha256']}")
-    print("exports/manifest.json")
+    print(f"{args.output}/users.csv  SHA-256 {manifest['users']['sha256']}")
+    print(f"{args.output}/manifest.json")
 
 
 if __name__ == "__main__":

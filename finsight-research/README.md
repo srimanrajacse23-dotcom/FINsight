@@ -1,7 +1,6 @@
-# FINsight research generator · R1
+# FINsight research generator · R2
 
-This standalone experiment produces a reproducible synthetic cohort for the
-FINsight paper. Every record is fictional. The dataset is synthetic and does
+This standalone experiment produces reproducible users and transaction histories for the FINsight paper. Every record is fictional. The dataset is synthetic and does
 not represent real customer financial records. No Flutter installation,
 database, service credentials or production modules are required.
 
@@ -23,6 +22,23 @@ ruff format --check .
 NumPy supplies SeedSequence and PCG64. PyYAML parses the configuration with
 a SafeLoader subclass. Pytest and Ruff are used only for development checks.
 
+## R2 cash-flow histories
+
+This dataset is synthetically generated. It does not represent actual customer financial records or establish the statistical distribution of real-world Indian financial behaviour.
+
+The command above generates users.csv, transactions.csv, financial_events.csv,
+monthly_summary.csv, validation_report.json and manifest.json under exports/.
+For a second run add `--output exports/replay`. Use separate folders to avoid
+overwriting earlier results. Budget about 500 MB of disk per full run.
+To repeat just R1, add `--users-only` (defaults to exports/r1) or use the
+original generator.engine.generate Python function. A legacy configuration
+without behaviour also runs R1.
+
+See [the R2 protocol](documentation/R2.md) for parameters, reconciliation,
+chronological splits, file schemas and experimental limitations. R2 requires
+the behaviour section in the supplied configuration. Dates must start on
+the first of a month. Currency amounts are always integer paise.
+
 ## Configuration and scope
 
 The default dataset is finsight_research_v1, version 1.0.0, in INR. Edit a
@@ -36,13 +52,13 @@ are required. Duplicate, unknown and mistyped fields are rejected.
 - Training, validation and testing lengths are positive whole months summing
   to the duration. The default 24-month plan reserves months 1–16, 17–20
   and 21–24 respectively. R1 validates this plan without creating time series.
-- The nonnegative minimum_transactions value of 500000 is a future target.
+- R2 requires at least minimum_transactions rows (default 500000).
   R1 produces no transactions, financial amounts, anomalies, scores,
-  forecasts or AI evaluations. Future monetary values must use integer paise.
+  forecasts or AI evaluations. R2 uses integer paise.
 - CSV is the only export format. include_metadata controls optional runtime
   versions. The provenance manifest is always written.
 
-## Architecture and reproducibility
+## R1 cohort architecture and reproducibility
 
 1. generator/config.py validates YAML and reconstructs the effective configuration.
 2. generator/random_manager.py derives a fresh PCG64 generator from the master
@@ -57,7 +73,7 @@ are required. Duplicate, unknown and mistyped fields are rejected.
    keeping IDs stable. Changing cohort size or quotas can shift rank boundaries.
    Profile quotas deliberately constrain assignments across users.
 
-Each run replaces exports/users.csv and exports/manifest.json. Archive them
+Each R1 run replaces users.csv and manifest.json in its output folder. Archive them
 together before trying a new configuration. Avoid concurrent runs targeting
 the same folder. The CSV is UTF-8 with LF endings and columns user_id,
 profile and fictional. The manifest records configuration, assignment
@@ -69,5 +85,4 @@ For seed 20270102 the default 1,000-row CSV has SHA-256
 `55bbaeeb046bc311930b3dad4862c466271e0b9c9cc1e16ad800866b0b85aa1e`.
 The reference test guards against accidental changes to this protocol.
 The balanced cohort is an experimental design choice and does not estimate
-real population prevalence. The experiments and documentation folders are
-reserved for subsequent milestones.
+real population prevalence. Research experiments remain out of scope.

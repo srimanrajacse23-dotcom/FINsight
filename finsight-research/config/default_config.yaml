@@ -23,3 +23,86 @@ split:
 exports:
   format: csv
   include_metadata: true
+
+behaviour:
+  start_date: "2025-01-01"
+  inflation_bp: 35
+  seasonal_bp: 1500
+  peak_month: 11
+  user_scale_sigma_bp: 2100
+  purchase_sigma_bp: 5800
+  gamma_shape: 3
+  emergency_bp: 350
+  emergency_paise: 1200000
+  loan_bp: 5500
+  loan_day: 7
+  loan_paise: 480000
+  digital_bp: 7200
+  personal:
+    salary_paise: 6600000
+    salary_day: 2
+    variation_bp: 280
+    bonus_bp: 2000
+    bonus_paise: 800000
+    savings_bp: 1400
+    budget_paise: 4800000
+    bills:
+      rent: [1450000, 5]
+      utilities: [220000, 10]
+      subscriptions: [79900, 14]
+    purchases:
+      groceries: [85000, 8]
+      transportation: [18000, 13]
+      healthcare: [125000, 0.7]
+      entertainment: [65000, 3]
+      shopping: [140000, 3]
+      education: [200000, 0.6]
+  business:
+    growth_bp: 120
+    decline_bp: 85
+    decline_probability_bp: 3000
+    volatility_bp: 1600
+    revenue:
+      customer_revenue: [2750000, 12]
+      service_revenue: [4300000, 4]
+    bills:
+      payroll: [15500000, 28]
+      office_rent: [4400000, 5]
+      utilities: [1150000, 12]
+      taxes: [2850000, 20]
+    purchases:
+      supplier: [1750000, 6]
+      marketing: [900000, 2]
+      equipment: [3500000, 0.25]
+      operations: [225000, 12]
+  freelancer:
+    clients: 5
+    projects: 3.2
+    fee_paise: 2850000
+    advance_probability_bp: 4500
+    advance_bp: 2500
+    terms_days: 12
+    delay_bp: 3500
+    mean_delay_days: 10
+    bills:
+      software_subscriptions: [180000, 8]
+      internet: [99000, 11]
+      workspace: [650000, 5]
+      taxes: [550000, 20]
+    purchases:
+      equipment: [3300000, 0.15]
+      professional_services: [260000, 1]
+      personal_expenses: [110000, 16]
+  merchant:
+    daily_extra_sales: 2.5
+    ticket_paise: 185000
+    refund_bp: 320
+    reorder_days: 7
+    cost_bp: 5700
+    supplier_share_bp: 3000
+    bills:
+      rent: [1350000, 5]
+      salaries: [2350000, 27]
+      electricity: [345000, 15]
+    purchases:
+      operating_costs: [95000, 10]
