@@ -1,4 +1,4 @@
-# FINsight research generator · R1–R5
+# FINsight research generator · R1–R8
 
 This standalone experiment produces reproducible users and transaction histories for the FINsight paper. Every record is fictional. The dataset is synthetic and does
 not represent real customer financial records. No Flutter installation,
@@ -119,3 +119,9 @@ The [R5 replication guide](documentation/R5.md) covers independent populations,
 day-close modelling and frozen transfer. See the [methods](documentation/R5_methodology.md),
 [results](documentation/R5_results.md), [ablations](documentation/R5_ablation.md)
 and [limitations](documentation/R5_limitations.md). R5 reuses requirements-r4.txt.
+
+## R6–R8 integrated experiments
+
+Follow the [integrated replication guide](documentation/integrated_research.md).
+The new [specialist benchmark](documentation/R6.md), [rolling forecasts and health assessment](documentation/R7.md)
+and [Coach audit](documentation/R8.md) run entirely within the research tree.
