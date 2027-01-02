@@ -1,0 +1,18 @@
+seeds: [20270111, 20270112, 20270113]
+rates: [50, 100, 200]
+profiles: [personal, business, freelancer, merchant]
+per_profile: 50
+datasets: exports/r5_datasets/study
+results: exports/r5_results/study
+history: {window: 48, minimum: 5, days: 84, weekly: 7, monthly: 30, floor: 0.08, fallback: [profile, global]}
+duplicate: {fields: [amount, category, party, method, recurring], weights: [4, 2, 2, 1, 1], recurring_factor: 0.85}
+temporal: {min_cycles: 4, max_gap_mad: 6, tolerance_days: 4}
+methods: [global, profile, user, hierarchical]
+shrinkage: 250
+min_positives: 3
+weights: [0.0, 0.5, 1.0]
+budgets: [5, 10, 20, 50]
+model: config/r4.yaml
+seed: 20270114
+replicates: 2000
+threads: 1
