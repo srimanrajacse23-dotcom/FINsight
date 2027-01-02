@@ -1,6 +1,8 @@
 """Adapted probes only. No account or behavior inferred from PCA components."""
 
-import csv, io, time
+import csv
+import io
+import time
 from zipfile import ZipFile
 from datetime import datetime, timedelta
 from collections import defaultdict

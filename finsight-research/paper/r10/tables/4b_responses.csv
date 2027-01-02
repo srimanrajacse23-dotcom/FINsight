@@ -1,0 +1,89 @@
+id,task,response,seconds,stop
+0,A,"""2026-11-01\n""",12.096905708000122,stop
+0,B,"""Verified: 543 INR, positive, the income payment exceeds the initial value.""",3.534038458004943,stop
+1,A,"""2026-06-0001\n""",2.3444289170001866,stop
+1,B,"""970 INR, positive, Total expenses reflect a slight increase from the previous period.""",3.424803875001089,stop
+2,A,"""2026-05-01 \n```tool_code\nprint""",2.8519229169978644,length
+2,B,"""Income: Positive. Net income reflects profit after deducting expenses.""",2.572917833000247,stop
+3,A,"""2026-06-100\n""",2.2284259579973877,stop
+3,B,"""2026-06 savings: 25%, positive, Savings increased proportionally to income.""",3.6497814579997794,stop
+4,A,"""2026-01-01\n""",2.2683937500041793,stop
+4,B,"""Recurring: 512 INR, positive, A plus B repeats monthly.""",3.0020287919978728,stop
+5,A,"""2026-06-01\n""",2.0363445409966516,stop
+5,B,"""Less spent, A=149, B=219, negative, Budget decreased as spending reduced.""",3.9442628329998115,stop
+6,A,"""2026-03-31 421\n""",2.4533272910048254,stop
+6,B,"""Baseline A plus projected rise B, positive, increased demand drives higher sales.""",3.22771883400128,stop
+7,A,"""2026-02-Health: 8\n""",2.3349430420057615,stop
+7,B,"""Health: A minus B, 20 minus 12, Verified, negative, The health decreased due to the penalty.""",4.304534999995667,stop
+8,A,"""2026-03-15\n""",2.167065374997037,stop
+8,B,"""Negative; Unusual decrease in charge.""",2.0736142919995473,stop
+9,A,"""2026-08-01\n""",2.2571507500033476,stop
+9,B,"""Negative \u2013 Reserves are insufficient to cover the shortfall.""",2.250014500001271,stop
+10,A,"""2026-08-31 519\n""",2.581014374998631,stop
+10,B,"""Result: 418, Unit: INR, Sign word: positive, Simulation: Purchase reduces A, then verification confirms the initial balance.""",4.454497041995637,stop
+11,A,"""2026-07-01 to 2026-0""",2.9368412500043632,length
+11,B,"""Income: 283 INR, positive, A plus B equals the verified amount.""",3.3651497500031837,stop
+12,A,"""2026-10-0000\n```python\nA =""",3.94307383299747,length
+12,B,"""1590 INR, positive, Total expenses align with the initial verification.""",4.442661374996533,stop
+13,A,"""2026-04-01\n""",2.9791837080047117,stop
+13,B,"""A - B = -49 INR. Net income decreased due to higher expenses.""",5.665992833004566,stop
+14,A,"""2026-01 100\n""",3.530107124999631,stop
+14,B,"""2 %. Positive. Savings represent two percent of income.""",3.398647374997381,stop
+15,A,"""2026-07-01 607 + 20""",4.567190458001278,length
+15,B,"""1088 INR, positive, recurring fees are repeated over the same period.""",4.3748916249969625,stop
+16,A,"""2026-12-01\n""",2.0762140420047217,stop
+16,B,"""Here\u2019s the breakdown:\n\nResult: 802\nUnit: INR\nSign word: Positive\nExplanation: Budget A exceeds budget B by 802.""",5.1013453749983455,length
+17,A,"""2026-12-31 454\n""",2.540476875001332,stop
+17,B,"""Baseline A, Projected rise B, Increase, Positive, The forecast anticipates a significant growth in demand.""",3.259537541998725,stop
+18,A,"""2026-01-health: 54\n""",2.4774832910043187,stop
+18,B,"""health A minus penalty B: Negative, A is stronger than B, indicating a decline.""",3.2924067500061938,stop
+19,A,"""2026-01-18\n""",1.9881190409942064,stop
+19,B,"""Negative; Charge reduced by 54 INR due to an unexpected adjustment.""",3.1246447499943315,stop
+20,A,"""2026-02-29\n""",2.010755582996353,stop
+20,B,"""Negative, insufficient reserves relative to projected shortfall.""",2.0432453749963315,stop
+21,A,"""2026-05-31 1099\n""",2.914071958999557,stop
+21,B,"""Result: -711, Unit: INR, Sign word: Negative, Simulation: Purchase reduced Balance A by the amount of Balance B.""",5.214977000003273,stop
+22,A,"""2026-08-01\n\n```python\nA = 6""",3.0418312500041793,length
+22,B,"""Income: Positive, because A plus B equals the verified amount.""",2.8623767500030226,stop
+23,A,"""2026-1200\n""",2.396293500001775,stop
+23,B,"""887 INR, positive, Expenses A and B combined match the verified total.""",3.4333271669966052,stop
+24,A,"""2026-10- -291\n""",2.55185808299575,stop
+24,B,"""-191 INR, negative, indicates a shortfall in income relative to expenses.""",3.1987284580027335,stop
+25,A,"""2026-10-00\n""",2.2488559580015135,stop
+25,B,"""65 %, positive, Savings increased proportionally to income, reflecting a deliberate financial strategy.""",3.7180299579995335,stop
+26,A,"""2026-06-01 658 + 52""",2.9443895000003977,length
+26,B,"""Recurring fees: 1178 INR (positive), confirming the repeat payment of A and B.""",3.7636482910020277,stop
+27,A,"""2026-03-01 110 - 32""",2.671800207994238,length
+27,B,"""Result: -217, Unit: INR, Sign word: negative, Explanation: Budget B is less than budget A.""",4.095444208003755,stop
+28,A,"""2026-09-30 1072\n""",3.6107637919994886,stop
+28,B,"""A+B, positive, Projected increase reflects anticipated growth.""",2.0799683749937685,stop
+29,A,"""2026-11-01\n""",1.8799790420016507,stop
+29,B,"""Here's the breakdown based on your provided data:\n\n**Health:** A minus penalty, A=74 B=17. \n**Result:** Negative\n**""",4.616306500000064,length
+30,A,"""2026-08-01\n""",1.7311907500043162,stop
+30,B,"""Negative -258 INR: Unusual debit reflects a reduction in expected revenue.""",2.6925770829984685,stop
+31,A,"""2026-04-01\n""",2.0193569580005715,stop
+31,B,"""Shortfall: Negative, indicating insufficient reserves relative to projected needs.""",2.9911072090035304,stop
+32,A,"""2026-05-31\n""",3.4246070830049575,stop
+32,B,"""Result: -171, Unit: INR, Sign word: negative, Simulation: Purchase B reduces balance A by its value.""",5.843735458001902,stop
+33,A,"""2026-06-0000\n```python\nA =""",4.349235541005328,length
+33,B,"""Income: 838 INR, positive, A plus B equals the verified amount.""",3.5592924160009716,stop
+34,A,"""2026-12 1058\n""",3.2900169170025038,stop
+34,B,"""Expenses: 1028 INR, positive, A plus B matches the verified amount.""",3.5291799580008956,stop
+35,A,"""2026-10-01\n```\n2026-""",2.8238374590000603,length
+35,B,"""Negative, indicating a decrease in income.""",2.0171977910067653,stop
+36,A,"""2026-04-58\n""",1.9344459589992766,stop
+36,B,"""2027-04 savings: saved 58% of income, positive, because savings increased proportionally to earnings.""",3.936271915998077,stop
+37,A,"""2026-04-01 00:00:0""",2.803999791998649,length
+37,B,"""Recurring fees: 822 INR, positive, repeating every period.""",2.748488790995907,stop
+38,A,"""2026-05 620\n""",2.0257185000009486,stop
+38,B,"""Verified -456 INR, negative, the budget was underspent by a significant amount.""",3.4043654580018483,stop
+39,A,"""2026-04-230\n""",2.1347260829934385,stop
+39,B,"""Baseline A plus projected rise B, 516, 230, increase, A\u2019s growth is amplified by B\u2019s upward trajectory.""",4.643342916999245,stop
+40,A,"""2026-11-01: 56\n""",2.422412959000212,stop
+40,B,"""Health A minus, A=75, B=19, negative, Health decreased due to a recognized issue.""",3.7397210839990294,stop
+41,A,"""2026-01-15\n""",1.927950500001316,stop
+41,B,"""Negative -92 INR: Unusual decrease in charge compared to typical amount.""",2.585826916998485,stop
+42,A,"""2026-07-01\n""",1.9321779169986257,stop
+42,B,"""Negative \u2013 Reserves are insufficient to cover the shortfall.""",2.0965407919939025,stop
+43,A,"""2026-09-01\n""",2.5661101669975324,stop
+43,B,"""Result: -166, Unit: INR, Sign word: negative, Simulation: Purchase B reduces A by the difference, confirming the debit.""",7.096185750000586,stop

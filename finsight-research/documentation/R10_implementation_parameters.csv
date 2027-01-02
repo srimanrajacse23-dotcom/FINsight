@@ -1,0 +1,251 @@
+source,parameter,value
+config/default_config.yaml,dataset.name,"""finsight_research_v1"""
+config/default_config.yaml,dataset.version,"""1.0.0"""
+config/default_config.yaml,dataset.random_seed,20270102
+config/default_config.yaml,dataset.users,1000
+config/default_config.yaml,dataset.months,24
+config/default_config.yaml,dataset.currency,"""INR"""
+config/default_config.yaml,profiles.personal,250
+config/default_config.yaml,profiles.business,250
+config/default_config.yaml,profiles.freelancer,250
+config/default_config.yaml,profiles.merchant,250
+config/default_config.yaml,generation.minimum_transactions,500000
+config/default_config.yaml,split.training,16
+config/default_config.yaml,split.validation,4
+config/default_config.yaml,split.testing,4
+config/default_config.yaml,exports.format,"""csv"""
+config/default_config.yaml,exports.include_metadata,true
+config/default_config.yaml,behaviour.start_date,"""2025-01-01"""
+config/default_config.yaml,behaviour.inflation_bp,35
+config/default_config.yaml,behaviour.seasonal_bp,1500
+config/default_config.yaml,behaviour.peak_month,11
+config/default_config.yaml,behaviour.user_scale_sigma_bp,2100
+config/default_config.yaml,behaviour.purchase_sigma_bp,5800
+config/default_config.yaml,behaviour.gamma_shape,3
+config/default_config.yaml,behaviour.emergency_bp,350
+config/default_config.yaml,behaviour.emergency_paise,1200000
+config/default_config.yaml,behaviour.loan_bp,5500
+config/default_config.yaml,behaviour.loan_day,7
+config/default_config.yaml,behaviour.loan_paise,480000
+config/default_config.yaml,behaviour.digital_bp,7200
+config/default_config.yaml,behaviour.personal.salary_paise,6600000
+config/default_config.yaml,behaviour.personal.salary_day,2
+config/default_config.yaml,behaviour.personal.variation_bp,280
+config/default_config.yaml,behaviour.personal.bonus_bp,2000
+config/default_config.yaml,behaviour.personal.bonus_paise,800000
+config/default_config.yaml,behaviour.personal.savings_bp,1400
+config/default_config.yaml,behaviour.personal.budget_paise,4800000
+config/default_config.yaml,behaviour.personal.bills.rent,"[1450000, 5]"
+config/default_config.yaml,behaviour.personal.bills.utilities,"[220000, 10]"
+config/default_config.yaml,behaviour.personal.bills.subscriptions,"[79900, 14]"
+config/default_config.yaml,behaviour.personal.purchases.groceries,"[85000, 8]"
+config/default_config.yaml,behaviour.personal.purchases.transportation,"[18000, 13]"
+config/default_config.yaml,behaviour.personal.purchases.healthcare,"[125000, 0.7]"
+config/default_config.yaml,behaviour.personal.purchases.entertainment,"[65000, 3]"
+config/default_config.yaml,behaviour.personal.purchases.shopping,"[140000, 3]"
+config/default_config.yaml,behaviour.personal.purchases.education,"[200000, 0.6]"
+config/default_config.yaml,behaviour.business.growth_bp,120
+config/default_config.yaml,behaviour.business.decline_bp,85
+config/default_config.yaml,behaviour.business.decline_probability_bp,3000
+config/default_config.yaml,behaviour.business.volatility_bp,1600
+config/default_config.yaml,behaviour.business.revenue.customer_revenue,"[2750000, 12]"
+config/default_config.yaml,behaviour.business.revenue.service_revenue,"[4300000, 4]"
+config/default_config.yaml,behaviour.business.bills.payroll,"[15500000, 28]"
+config/default_config.yaml,behaviour.business.bills.office_rent,"[4400000, 5]"
+config/default_config.yaml,behaviour.business.bills.utilities,"[1150000, 12]"
+config/default_config.yaml,behaviour.business.bills.taxes,"[2850000, 20]"
+config/default_config.yaml,behaviour.business.purchases.supplier,"[1750000, 6]"
+config/default_config.yaml,behaviour.business.purchases.marketing,"[900000, 2]"
+config/default_config.yaml,behaviour.business.purchases.equipment,"[3500000, 0.25]"
+config/default_config.yaml,behaviour.business.purchases.operations,"[225000, 12]"
+config/default_config.yaml,behaviour.freelancer.clients,5
+config/default_config.yaml,behaviour.freelancer.projects,3.2
+config/default_config.yaml,behaviour.freelancer.fee_paise,2850000
+config/default_config.yaml,behaviour.freelancer.advance_probability_bp,4500
+config/default_config.yaml,behaviour.freelancer.advance_bp,2500
+config/default_config.yaml,behaviour.freelancer.terms_days,12
+config/default_config.yaml,behaviour.freelancer.delay_bp,3500
+config/default_config.yaml,behaviour.freelancer.mean_delay_days,10
+config/default_config.yaml,behaviour.freelancer.bills.software_subscriptions,"[180000, 8]"
+config/default_config.yaml,behaviour.freelancer.bills.internet,"[99000, 11]"
+config/default_config.yaml,behaviour.freelancer.bills.workspace,"[650000, 5]"
+config/default_config.yaml,behaviour.freelancer.bills.taxes,"[550000, 20]"
+config/default_config.yaml,behaviour.freelancer.purchases.equipment,"[3300000, 0.15]"
+config/default_config.yaml,behaviour.freelancer.purchases.professional_services,"[260000, 1]"
+config/default_config.yaml,behaviour.freelancer.purchases.personal_expenses,"[110000, 16]"
+config/default_config.yaml,behaviour.merchant.daily_extra_sales,2.5
+config/default_config.yaml,behaviour.merchant.ticket_paise,185000
+config/default_config.yaml,behaviour.merchant.refund_bp,320
+config/default_config.yaml,behaviour.merchant.reorder_days,7
+config/default_config.yaml,behaviour.merchant.cost_bp,5700
+config/default_config.yaml,behaviour.merchant.supplier_share_bp,3000
+config/default_config.yaml,behaviour.merchant.bills.rent,"[1350000, 5]"
+config/default_config.yaml,behaviour.merchant.bills.salaries,"[2350000, 27]"
+config/default_config.yaml,behaviour.merchant.bills.electricity,"[345000, 15]"
+config/default_config.yaml,behaviour.merchant.purchases.operating_costs,"[95000, 10]"
+config/r10.yaml,seeds,"[20270141, 20270142, 20270143, 20270144, 20270145, 20270146, 20270147, 20270148, 20270149, 20270150]"
+config/r10.yaml,per_profile,15
+config/r10.yaml,rates,"[50, 100, 200]"
+config/r10.yaml,seed,20270151
+config/r10.yaml,replicates,4000
+config/r10.yaml,tolerance_bp,4
+config/r3.yaml,seed,20270103
+config/r3.yaml,prevalence_bp,"[50, 100, 200]"
+config/r3.yaml,tolerance_bp,1
+config/r3.yaml,warmup_months,3
+config/r3.yaml,min_category_history,5
+config/r3.yaml,rare_max_bp,750
+config/r3.yaml,profile_weights.personal,1
+config/r3.yaml,profile_weights.business,1
+config/r3.yaml,profile_weights.freelancer,1
+config/r3.yaml,profile_weights.merchant,1
+config/r3.yaml,type_weights.personal.amount,25
+config/r3.yaml,type_weights.personal.frequency,20
+config/r3.yaml,type_weights.personal.duplicate,20
+config/r3.yaml,type_weights.personal.unusual_category,15
+config/r3.yaml,type_weights.personal.merchant_activity,0
+config/r3.yaml,type_weights.personal.recurring,20
+config/r3.yaml,type_weights.business.amount,25
+config/r3.yaml,type_weights.business.frequency,20
+config/r3.yaml,type_weights.business.duplicate,20
+config/r3.yaml,type_weights.business.unusual_category,15
+config/r3.yaml,type_weights.business.merchant_activity,0
+config/r3.yaml,type_weights.business.recurring,20
+config/r3.yaml,type_weights.freelancer.amount,30
+config/r3.yaml,type_weights.freelancer.frequency,20
+config/r3.yaml,type_weights.freelancer.duplicate,20
+config/r3.yaml,type_weights.freelancer.unusual_category,10
+config/r3.yaml,type_weights.freelancer.merchant_activity,0
+config/r3.yaml,type_weights.freelancer.recurring,20
+config/r3.yaml,type_weights.merchant.amount,20
+config/r3.yaml,type_weights.merchant.frequency,10
+config/r3.yaml,type_weights.merchant.duplicate,15
+config/r3.yaml,type_weights.merchant.unusual_category,0
+config/r3.yaml,type_weights.merchant.merchant_activity,40
+config/r3.yaml,type_weights.merchant.recurring,15
+config/r4.yaml,rates,"[50, 100, 200]"
+config/r4.yaml,algorithms,"[""zscore"", ""iqr"", ""mad"", ""isolation"", ""lof"", ""svm"", ""hybrid""]"
+config/r4.yaml,seed,20270104
+config/r4.yaml,features,"[""amount_paise"", ""category"", ""transaction_type"", ""payment_method"", ""is_recurring"", ""weekday"", ""month_day"", ""weekend"", ""prior_count"", ""prior_mean_paise"", ""prior_median_paise"", ""prior_sd_paise"", ""category_prior_count"", ""category_prior_total_paise"", ""previous_gap_days"", ""previous_day_count"", ""previous_7d_count"", ""previous_30d_count"", ""previous_30d_expense_paise"", ""amount_minus_mean_paise""]"
+config/r4.yaml,objective,"""f1"""
+config/r4.yaml,iqr_k,1.5
+config/r4.yaml,forest.n_estimators,64
+config/r4.yaml,forest.contamination,"""auto"""
+config/r4.yaml,forest.max_samples,256
+config/r4.yaml,forest.max_features,1.0
+config/r4.yaml,lof.samples,4096
+config/r4.yaml,lof.neighbors,"[15, 35]"
+config/r4.yaml,svm.samples,8192
+config/r4.yaml,svm.kernel,"""rbf"""
+config/r4.yaml,svm.nu,0.025
+config/r4.yaml,svm.gamma,"[""scale"", 0.01]"
+config/r4.yaml,svm.scale,true
+config/r4.yaml,hybrid.weights,"[[1, 1, 1, 1], [3, 1, 1, 1], [1, 3, 1, 1], [1, 1, 3, 1], [1, 1, 1, 3]]"
+config/r4.yaml,hybrid.calibration_size,20000
+config/r4.yaml,bootstrap.replicates,2000
+config/r4.yaml,bootstrap.confidence,0.95
+config/r4.yaml,bootstrap.seed,20270105
+config/r4.yaml,limits.batch,4096
+config/r4.yaml,limits.max_samples,30000
+config/r4.yaml,limits.cache_mb,128
+config/r4.yaml,limits.threads,1
+config/r4.yaml,output,"""exports/r4_results"""
+config/r5.yaml,seeds,"[20270111, 20270112, 20270113]"
+config/r5.yaml,rates,"[50, 100, 200]"
+config/r5.yaml,profiles,"[""personal"", ""business"", ""freelancer"", ""merchant""]"
+config/r5.yaml,per_profile,50
+config/r5.yaml,datasets,"""exports/r5_datasets/study"""
+config/r5.yaml,results,"""exports/r5_results/study"""
+config/r5.yaml,history.window,48
+config/r5.yaml,history.minimum,5
+config/r5.yaml,history.days,84
+config/r5.yaml,history.weekly,7
+config/r5.yaml,history.monthly,30
+config/r5.yaml,history.floor,0.08
+config/r5.yaml,history.fallback,"[""profile"", ""global""]"
+config/r5.yaml,duplicate.fields,"[""amount"", ""category"", ""party"", ""method"", ""recurring""]"
+config/r5.yaml,duplicate.weights,"[4, 2, 2, 1, 1]"
+config/r5.yaml,duplicate.recurring_factor,0.85
+config/r5.yaml,temporal.min_cycles,4
+config/r5.yaml,temporal.max_gap_mad,6
+config/r5.yaml,temporal.tolerance_days,4
+config/r5.yaml,methods,"[""global"", ""profile"", ""user"", ""hierarchical""]"
+config/r5.yaml,shrinkage,250
+config/r5.yaml,min_positives,3
+config/r5.yaml,weights,"[0.0, 0.5, 1.0]"
+config/r5.yaml,budgets,"[5, 10, 20, 50]"
+config/r5.yaml,model,"""config/r4.yaml"""
+config/r5.yaml,seed,20270114
+config/r5.yaml,replicates,2000
+config/r5.yaml,threads,1
+config/r6.yaml,seeds,"[20270121, 20270122, 20270123]"
+config/r6.yaml,profiles,"[""personal"", ""business"", ""freelancer"", ""merchant""]"
+config/r6.yaml,per_profile,25
+config/r6.yaml,rate,100
+config/r6.yaml,datasets,"""exports/integrated/study"""
+config/r6.yaml,output,"""exports/r6_results/study"""
+config/r6.yaml,baseline,"""config/r5.yaml"""
+config/r6.yaml,budgets,"[5, 10, 20, 50]"
+config/r6.yaml,bins,20
+config/r6.yaml,prior,12
+config/r6.yaml,seed,20270124
+config/r6.yaml,replicates,2000
+config/r6.yaml,threads,1
+config/r7.yaml,output,"""exports/r7_results/final"""
+config/r7.yaml,horizons,"[1, 3, 6]"
+config/r7.yaml,first_target,20
+config/r7.yaml,window,3
+config/r7.yaml,alpha,0.35
+config/r7.yaml,coverage,0.9
+config/r7.yaml,min_active,4
+config/r7.yaml,ridge,1.0
+config/r7.yaml,health_window,6
+config/r7.yaml,weights.margin,1
+config/r7.yaml,weights.positive,1
+config/r7.yaml,weights.saving,1
+config/r7.yaml,weights.control,1
+config/r7.yaml,weights.debt,1
+config/r7.yaml,weights.recurring,1
+config/r7.yaml,weights.stability,1
+config/r7.yaml,savings_target,0.1
+config/r7.yaml,scenario_ratio,0.2
+config/r7.yaml,mape_min_paise,10000
+config/r8.yaml,output,"""exports/r8_results/study"""
+config/r8.yaml,as_of,20
+config/r8.yaml,budget_window,3
+config/r8.yaml,change_bp,1000
+config/r8.yaml,planned_paise,500000
+config/r8.yaml,emergency_paise,1500000
+config/r8.yaml,subscription_paise,80000
+config/r8.yaml,health_review,60
+config/r8.yaml,model,"""gemma3:1b"""
+config/r8.yaml,timeout,60
+config/r8.yaml,per_profile,1
+config/r9.yaml,seeds,"[20270131, 20270132, 20270133, 20270134, 20270135]"
+config/r9.yaml,rates,"[50, 100, 200]"
+config/r9.yaml,per_profile,25
+config/r9.yaml,replicates,2000
+config/r9.yaml,seed,20270136
+config/r9.yaml,models,"[""gemma3:1b"", ""gemma3:4b""]"
+config/r9.yaml,timeout,150
+config/r9.yaml,context,2048
+config/r9.yaml,threads,1
+experiments/r4/evaluation.py,line 58,"tp * tn - fp * fn, ((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn)) ** 0.5"
+experiments/r4/figures.py,line 170,"color=""white"" if norm[a, b] > 0.55 else ""black"","
+experiments/r4/models.py,line 71,scale = 1.4826 * np.median(abs(a - lo))
+experiments/r4/models.py,line 141,expected = month * 7 / 30
+experiments/r4/models.py,line 142,frequency = abs(week - expected) / np.sqrt(1 + expected * 23 / 30)
+experiments/r5/context.py,line 26,"return m, max(floor, 1.4826 * median(abs(x - m) for x in values))"
+experiments/r5/runner.py,line 104,"row.update(metrics(y, hit[mask].astype(float), 0.5))"
+experiments/r5/study.py,line 83,"base = self.tail.transform(raw) @ np.array([1, 1, 3, 1]) / 6"
+experiments/r6/fusion.py,line 56,"target = (np.bincount(k, weights=y)[ix] + c[""prior""] * y.mean()) / ("
+experiments/r6/fusion.py,line 77,"out[""weighted""] = ev @ np.array([2, 1, 1, 1, 1, 1, 1]) / 8"
+experiments/r7/forecast.py,line 30,scale = np.abs(before).mean(1).clip(10000)
+experiments/r7/forecast.py,line 35,scale = np.abs(a).mean(1).clip(10000)
+experiments/r8/coach.py,line 76,* 0.5
+experiments/r9/figures.py,line 59,"box(0.52, 0.39, 0.46, ""Monthly history\nRidge + health indicators"")"
+experiments/r9/finance.py,line 43,"k = min(n, int(np.ceil(0.9 * (n + 1))))"
+experiments/r9/finance.py,line 60,"scale = abs(a[:, :12]).mean(1).clip(10000)"
+experiments/r9/finance.py,line 117,"min(1, s.sum() / (0.1 * total)) if saving else np.nan,"
+experiments/r9/finance.py,line 144,"equal=np.ones(7),"
+experiments/r9/finance.py,line 316,"if changes[best] <= 0.05 * b[""earn""]:"

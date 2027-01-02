@@ -1,6 +1,8 @@
 """Mechanical language checks. No inference about semantic truth."""
 
-import json, re, math
+import json
+import re
+import math
 from statistics import mean
 from experiments.shared.data import write, rows
 from .audit import D, E
