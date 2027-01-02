@@ -1,0 +1,5 @@
+# Reconstructing the R9 one-percent comparison
+
+For each of 20270131–35 select R6 in detection/{seed}/100/profiles.csv. Sum TP, FP and FN across profiles, compute 2TP/(2TP+FP+FN) and compare to metrics.csv within 1e-12. All five agree. The [full precision table](../paper/r10/tables/arithmetic.csv) includes every population and profile.
+
+Personal .460536101, business .468872627, freelancer .538872860 and merchant .523347697 give an equal-profile macro .497907321. Population scores .534328358, .433734940, .454128440, .547904192 and .541176471 give .502254480. This equal-population average of within-population pooled F1 is the primary statistic in both papers. Global pooled micro is .511030622. Weighting 20 profile cells by row count gives .506090563 and by positive support gives .500539340. F1 is nonlinear, and pooling implicitly weights by 2TP+FP+FN. Neither rounding nor a change in observations explains the difference. R9 omitted this distinction beside its table. We retain its primary value.

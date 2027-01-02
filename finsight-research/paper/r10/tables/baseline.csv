@@ -1,0 +1,133 @@
+path,lines,sha256,sections
+.gitignore,6,cdeceb777545cdd11b3b0a3001964246aacd2cdd027c1efb37944ecad27a219e,
+README.md,127,13f8e118a7e46c410f215f5fe94de61a8cfcfaf1b5bdc5f31067e1f064f063a3,# FINsight research generator · R1–R8 | ## Run R2 locally | ## R2 cash-flow histories | ## Configuration and scope | ## R1 cohort architecture and reproducibility | ## R3 controlled anomaly study | ## R4 comparative anomaly detection | ## R5 context-aware anomaly detection | ## R6–R8 integrated experiments
+config/default_config.yaml,108,fc8e748ea2cefb668a6276a218ae635330f0591efeb5968347d60b852a566771,
+config/r3.yaml,17,a75a648504bd4fc0898c71309cf157f751812d344e641af7eb66343556382d58,# Relative positive row weights within each profile.
+config/r4.yaml,15,f650c0d12627ac460d2040331177a80602b6e15206cc89e4a03c25e2f6a180ce,
+config/r5.yaml,18,29c9ae23ee69b99d42a978eeba4eb9cc4230084c123a548a15cf75d6d598581a,
+config/r6.yaml,13,e25e000a224b37513b68ac8bde49687c550306cf14a37adf65485a973cae49e8,
+config/r7.yaml,13,8ace721a33c01713fe2df5b874b6ce0265b559d3adc0aa7fda371a5d9f4b9563,
+config/r8.yaml,11,b30610157c0e809c0aada507851d0d7b33c87c02573ccbadf41bfe688ec4ae3b,
+config/r9.yaml,9,ed9688391045c7b6ec855c839d7ba3bdf35dcc06f1b5f2763c7740365222b7fc,
+documentation/.gitkeep,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+documentation/R2.md,172,04558f1774e39aee0d783f25e8aa6193ff32f41db71f1d15f0ba4ef021733bce,# R2 financial behaviour protocol | ## Reproduce the cohort | ## Architecture and ordering | ## Time and splits | ## Mathematical assumptions | ## Profile rules and financial semantics | ## Data dictionary | ## Verification and limitations
+documentation/R3.md,175,454ed6010416387fffe60287a1c9b91b798fea6a4abb1a68fe1bfe3507b68967,# R3 · Controlled synthetic financial anomalies | ## Reproduction | ## Procedure and safeguards | ## Prevalence and allocation | ## Chronology and limitations | ## Verified reference outputs
+documentation/R4.md,37,ba1d868b93ddfbb4dd4ffc660f3d22c69f858954715808b13bb5c6a0e5a010d0,# R4 · Comparing financial anomaly detectors | ## Reproduce the study | ## Implementation map | ## Reading a run
+documentation/R4_methodology.md,43,99fa843691cb92dff60b31bdcb1ce6c138fb56fdf4cf67bb3212a5c1c9bf21cd,# R4 · Experimental design | ## Unit and chronology | ## Scores | ## Hybrid evidence | ## Decisions and measures | ## Uncertainty
+documentation/R4_results.md,416,7289d5f193b8c07d2d25681be5b5bc47996b63275121894e2cbbf1f42f03954d,# R4 · Measured test results | ## Coverage | ## What changed across detectors? | ## Who and what was missed? | ## Cost and reproducibility | ## Figures and detailed tables | ## 0.5% target | ## 1% target | ## 2% target
+documentation/R5.md,41,5795ed4ec6605c1088755dfd4e7cb05322d293a59043ef0741e831ac0c19d214,# R5 · Context-aware financial anomaly detection | ## Replication | ## Implementation | ## Study files
+documentation/R5_ablation.md,33,792324b60225c0cf9c6f5ee61e993f826f2216a6a3806866f63c584aaab01f8c,# R5 · Component analysis | ## Equal-arm means
+documentation/R5_limitations.md,13,d3d44f58e1d72dbcf25bf2b7d6b952569b2d604b93e3c65a87abf6a12d5e8176,# R5 · Boundaries of the evidence | ## Next experiment
+documentation/R5_methodology.md,43,5095a6f0ee813b5839a9bb968963fd0dbe5d91eb8550428a9711716e399092a9,# R5 · Design and mathematics | ## Sampling and separation | ## Day-close information boundary | ## Signals | ## Adaptive evidence and selection | ## Evaluation
+documentation/R5_results.md,146,bcebb6b46dfe75c1b9493228daa5f425e3688b2db6cbc61c0ed5f0f9f92c7b3e,"# R5 · Held-out synthetic results | ## Research questions | ## Interpretation of the tables | ## Chronological means by target | ## F1 across independent fits | ## Paired F1 differences | ## Profiles | ## Interventions | ## Threshold alternatives | ## Frozen budgets per thousand, mean counts per arm | ## Duplicate specialist | ## Timing | ## Figure guide"
+documentation/R6.md,9,d761393e9040568348096a3358b8829ff5b8f91f7a3b4ea7f9416b441caa3031,# R6 · Multi-specialist anomaly detection
+documentation/R6_methodology.md,23,b573cf02fee86ff65a47515549047e400a87017fa3badad7ff763c7889031903,"# R6 · Model and evaluation | ## Signals in column order | ## Calibration, routing and aggregation"
+documentation/R6_results.md,81,79344763b1d66a49f0517c583e8f8732367a1befe3335aa8a679213d961cb102,# R6 · Measured results | ## Equal-seed means | ## profile · f1 | ## kind · recall | ## Paired F1 contrasts | ## Validation cuts versus exact retrospective workload
+documentation/R7.md,9,eae719493dc217f2729d71950af795eda199443524335e5329d59a048c7269dd,# R7 · Forecasts and financial health
+documentation/R7_methodology.md,35,e78639c2f95fe34467ebbefa0c326af5a8c94bf8bf52133cf60698e605213e8f,# R7 · Rolling origins and diagnostics | ## Prediction | ## Metrics | ## Health index
+documentation/R7_results.md,100,ca7623a595767393844e6b757243373532a25d7bb7b0d92d15026b5de040d568,# R7 · Observed forecasts and health behaviour | ## Mean forecast metrics in paise and fractions | ## Expenditure MAE in INR | ## Expenditure by lead | ## Controlled changes
+documentation/R8.md,9,904c68951d53b863c34a6d37c69206344ae5a29d21e8fd1fa843b8dbf64bada0,# R8 · Bounded financial Coach
+documentation/R8_methodology.md,17,3f04db5fea81ded3ba3f898d490c36a4b03c34665e24e4118c726819c92ddf19,# R8 · Evidence and arithmetic | ## Decision policy | ## Simulations and model stress test
+documentation/R8_results.md,48,f16f1ae88d827f001fbb08168f97eaa98671befaf3fa5103f13f899028b5ecb3,# R8 · Measured Coach results | ## local Ollama integer fields | ## schema Ollama integer fields | ## Pressure rule coverage | ## What-if scenarios
+documentation/R9_reproducibility.md,47,96b552eaea72e87bd7a68b4b7db73179f86949ac4c814b669ca60cbae1161034,# FINsight R9 replication protocol | ## Environment and resources | ## Output contract
+documentation/anomaly_data_dictionary.md,88,e6bbbc796655df6afba8da26d7da7d6a810976b031bff24495d1961e39297a01,# R3 data dictionary | ## transactions.csv | ## anomaly_labels.csv | ## features.csv | ## Audit artefacts
+documentation/anomaly_taxonomy.md,115,6f0989cb943b7187ca89ff22454b7d31a85ff11951d612d1ac91246485670593,# R3 anomaly taxonomy | ## Statistical reference | ## Severity and feasibility
+documentation/integrated_research.md,42,7535824be3a63d8730ce0dc2822914ad5470375f7bca92d4302c07f1b739be5f,# FINsight · Integrated research protocol | ## Study boundary | ## Contracts | ## Run locally
+experiments/.gitkeep,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+experiments/r4/__init__.py,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+experiments/r4/data_loader.py,230,f0413fab71e1f243daa8cb14ffb34f58f1abef8a3d0193906ffb39cc2383d599,"def inputs() -> dict: | def check_input(name: str, original: dict) -> dict: | def parse(tx: list, truth: list, fx: list) -> tuple: | def prepare(name: str, original: dict) -> None: | def load(name: str, part: str, truth: bool = False) -> np.ndarray: | def array_hashes(rates): | def verify_cache(rates): | def prepare_all(rates: list) -> None:"
+experiments/r4/evaluation.py,169,4e752a6e15a8a0047bd579fc2b8cfe464670010377c30ea2d4a7477c5814a1af,"def ratio(num, den): | def metrics(y: np.ndarray, scores: np.ndarray, cut: float) -> dict: | def breakdown(truth: np.ndarray, scores: np.ndarray, cut: float): | def compare("
+experiments/r4/figures.py,307,6a9683d6a21c89755cb7cc4a7e081e4592ea7201435039c1abc3f33f26c4a24e,"def rows(path): | def verify(folder, truth): | def draw(root):"
+experiments/r4/models.py,158,1d49e05dfbc447328e91cc851b9b553e06465b74a86dcdf702411079b5a3a723,"def select(names: list[str]) -> list[int]: | class Transform: | class Statistical: | class Novelty: | def components(x: np.ndarray, mad: np.ndarray, forest: np.ndarray) -> np.ndarray | class Tail:"
+experiments/r4/reporting.py,146,0e87a304721f2cd290cce6a4a30c8db72815e710d2f145fb30db68c8d0a9773e,"def read(path: Path): | def table(path: Path, rows: list): | def verify_scores(run: Path, replica: Path, methods: list): | def report(run: Path, name: str, c: dict, out: Path, replica: Path | None): | def main():"
+experiments/r4/runner.py,227,4837a8ca64a014f706c13ba889eb13b813b65a7ba81022c5cb0bd6e950fc8048,"def save(path: Path, data: dict): | def settings(path: Path) -> dict: | def peak_mib(): | def fit_scenario(name: str, c: dict, out: Path): | def main():"
+experiments/r4/selection.py,22,2bb21724d02cf047525e0f3cbb55fff04fc5b4b0046fb3f5e7a0f27de2494397,"def threshold(scores: np.ndarray, y: np.ndarray) -> dict: | def best(candidates: list, objective: str) -> dict:"
+experiments/r5/__init__.py,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+experiments/r5/adaptive.py,121,fd0234568088a5de8f4a809cebeedeab451d416fed1d9a673f2ac3c2e5ecf40b,"def budget(scores, b): | def cut(scores, y): | def calibrate(scores, y, p, u, c): | def limits(cuts, p, u, mode): | def reliability(x, y): | def mix(global_w, local_w, alpha, indices): | def combine(evidence, p, weights): | class Adaptive:"
+experiments/r5/context.py,190,09f19405f407f2bb8d563b8cecd07de31836bb7f915a0b51e170777db662965b,"class Event(NamedTuple): | def robust(values, floor): | def references(x, profiles, c): | def match(e, batch, c): | def cycle(e, hist, t, floor): | def history(events, p, refs, c, start, clock):"
+experiments/r5/datasets.py,99,5ff2f8c7044693928e2b98bebfb0d2a1fcfa10c27c0f81d85a44ee00d57685bb,"def config(path=ROOT / ""config/r5.yaml""): | def settings(c, seed): | def protected(): | def generate(c):"
+experiments/r5/diagnostics.py,102,f8e9fdda0295c77d6af1e8ffa04529072251cc9b2cbfdd5c4cc6868dce2ddcd7,"def notices(days, t, start, end): | def study(c, multipliers):"
+experiments/r5/figures.py,428,1d0033a913d117b2e5afd52a9e1a84e6e2568be5488c5f08e794478375e7237a,"def read(folder, key): | def avg(data, k, **filters): | def collect(c): | def draw(c):"
+experiments/r5/runner.py,298,ce68aa175e5768a0432dd73604b28e0dc31342b7f6b1fe957f20a7202ce4c28a,"def matrix(path, ids, header, values): | def train(base, v, p, u, kind, c): | def predict(base, t, p, u, frozen, c, transfer=False): | def summarize(truth, score, t): | def report(out, truth, results, frozen, c, cost, fit, elapsed): | def experiment(folder, out, c, source=None): | def run(c):"
+experiments/r5/study.py,109,1e4dc6fe395aa19c3d014f297b08be9869739f47519ca8effe5972046d43beed,def read(folder): | class Fit:
+experiments/r5/verify.py,128,436d633df4a0d22895ecb3f162d2eceb951511661ca2248c2d46103a2876d108,def replay(c): | def verify(c):
+experiments/r6/__init__.py,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+experiments/r6/fusion.py,102,e421f8f988286e5d5072dfe38aaa3e5191a47d88c39d1a94c95002f54ff26ed8,"def channels(z, x): | def route(x, p, policy): | def calibration(raw, y, c): | def evidence(raw, models): | def fuse(ev, x, p): | def pairs(events, users, c): | def workload(s, y, b):"
+experiments/r6/runner.py,242,afcc62504e41e11d9e2570d8a4bb5f905155e8d427635b345e0d122e0fcd0411,"def run(seed, c):"
+experiments/r7/__init__.py,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+experiments/r7/finance.py,116,6dcf7ea77a4ade11474a313fba2ce375109211a6e7cd2dade8b041f7122f4b33,"def ledger(seed, end=24): | def window(d, c): | def health(a, c, omit=None): | def scenarios(a, c):"
+experiments/r7/forecast.py,71,758b6b1c83c4fc07f0ac44415cd0f8a57e0ec9877e3d0a302bb1c3ad3ab46297,"def lag(a, c): | def forecast(a, p, h, c, nonnegative=True): | def metrics(y, pred, naive, width, c):"
+experiments/r7/runner.py,183,1c84f774def6cf7a39c87a63dc9c2a4db53291f666b8ebdd0a407023661ce630,"def run(seed, c):"
+experiments/r8/__init__.py,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+experiments/r8/coach.py,177,f237692e7887efbf9b77676c9ad7b569805017a25cf28471c3fba889b9cc29d0,"def inr(p): | def fraction(a, b): | def render(v, unit): | def answers(f): | def unit(k): | def advise(f, c): | def simulate(f, a, c, h):"
+experiments/r8/local.py,109,13fe17b81aa688e427bf84e98e638cc4672692a93ac012fd3581bb2d86e5ba8c,"def request(endpoint, timeout, payload=None): | def prompt(f): | def validate(raw, ref): | def run(strict=False):"
+experiments/r8/runner.py,249,cf70dc3ca01aa6c1ee948348ddf4b93f90d320df6d9f5a71c67dde11a5d5d40c,"def facts(seed, c): | def reference(seed, c): | def expected(t, cat, f, a): | def audit(topic, r, f): | def run(seed, c):"
+experiments/r9/__init__.py,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+experiments/r9/amount.py,52,9b546e9e65fc71769145db8475fe90e3b2201f4dfe89f56cbb85e14a63f8f58d,"def scores(x, user, part): | def rows():"
+experiments/r9/data.py,87,ba94ffa871f4b3ca9a482cbb00f404439495612cf2d693c620958b79ecf6e1dc,def inputs(): | def verify(): | def generate():
+experiments/r9/detection.py,183,af74523eb0e5de1a05efc2ad732ff009b249ef67e55ffe0ecd7637cf3e4653e9,"def rescue(s, t, a, h): | def clustered(y, p, u, pred): | def experiment(seed, rate, out): | def run(out):"
+experiments/r9/external.py,82,2b45525916e3c41d3cd33ef72495a67f5e58cfa632757fe0ae5d812b5743ba75,def extract(path): | def run():
+experiments/r9/figures.py,162,50d39f2ca8fa6d61b69251eef4bc7ae1def8c00a0b495a80c82e724014cc9f7d,"def export(f, name): | def art(): | def local():"
+experiments/r9/finance.py,341,6dbe9c3effd4fac741ccc4ef53bde432bacb29abf3d2115589577acf7fa0bd7e,"def ledger(seed): | def radius(errors): | def widths(a, p, origin, h, signed): | def forecasts(x, p): | def parts(a, saving): | def score(v, w): | def health_rows(x, p): | def pressure(x, p): | def policy(method, o, b, p): | def run(out):"
+experiments/r9/language.py,127,f85d916bf6a8671afcef9bd2327b8a6934cff1c2431a374eef5ef5e073c739a3,"def assess(text, net): | def run():"
+experiments/r9/replay.py,36,278c2fc72b8331c96bd6c5739baed8198a1f4cb184d8f477fabd34e3dd6fed83,def replay():
+experiments/r9/statistics.py,193,15ac38ba9808e3832ab25afff5a071f23f4db680c8b6c78ff839e73590394983,"def group(records, *fields): | def avg(records, key): | def summarize(records, fields, metrics): | def ci(records, metric): | def collect(file): | def aggregate():"
+experiments/shared/__init__.py,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+experiments/shared/audit.py,124,21b270f6e03684ef7a12aba1f3681e52996ab32e8742a10a6a3b00c86c6e5c07,def audit():
+experiments/shared/data.py,133,b945b7566c9df542c718e101a821be54116f10760b069fd394ea8933fd5d2941,"def cfg(n): | def snapshot(): | def arm(seed): | def dest(n, seed): | def write(path, rows): | def rows(path): | def save(path, d): | def finish(n, seed, **extra): | def verify(n, seed): | def interval(values, c): | def generate():"
+experiments/shared/report.py,597,03dfcc2b2d1508fa967c82de760dabe3367c7b8438661326471804e707ead7bb,"def load(n, file): | def vals(a, key, **kw): | def avg(a, key, **kw): | def distinct(a, k): | def root(n): | def table(path, heading, cols, lines): | def figure(n, name, title, labels, series, unit, caption, kind=""bar""): | def six(): | def seven(): | def eight():"
+experiments/shared/verify.py,58,52054073e1efc808fa8729ef5fd27c0495ea7bab9ee07eb6ada0b14efd48cf64,def integrity(): | def replay():
+experiments/verify_r3.py,107,6dc678b9c634d412d3de93a306f562211ab2e4d97466509e6ebd83590be977fd,"def verify(folder: Path, baseline_hashes: dict, replica: Path | None = None) ->  | def main() -> None:"
+exports/.gitkeep,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+generator/__init__.py,1,3f8fc248e33660ed21dd960d923102cab0585a0bdbf42646ba83dfe7295f1605,
+generator/anomaly/__init__.py,1,71abfd5700aaee50b61d5b0afe91a0c397e12e31b54b35fcb3452af04317eb5f,
+generator/anomaly/features.py,78,7e177ae602f6b6f73c3c0c865ce9db2ae15fb90e83bada823375f2ce47983bb4,def feature_key(tid: str) -> str: | def features(rows: Iterable[list[str]]) -> Iterator[list]:
+generator/anomaly/injection.py,188,3a9b41844943bde846a66152d541dd73b1cb18d6cfcc6dfb5afd7d817012d44e,"class Evidence(NamedTuple): | def quantile(values: list[int], percent: int) -> int: | def choose(rng: Generator, items: list): | def shifted( | def synthesize( | def enrich("
+generator/anomaly/pipeline.py,301,5e16193f9612dceb1ee498cd5025c29237b3af88e76cefb9341f9e707641eba2,"def hashes(folder: Path) -> dict: | def baseline(folder: Path, cfg: Config) -> dict: | def batches(base: Path, cfg: Config, plan: dict, rate: int, n: int) -> Iterator: | def transaction(row: list[str], bounds: dict) -> list[str]: | def label(row: list[str], evidence: Evidence | None, seed: int) -> list[str]: | def write(folder: Path, base: Path, cfg: Config, plan: dict, rate: int, n: int)  | def audit(folder: Path, base: Path, cfg: Config, plan: dict, rate: int, n: int)  | def save(path: Path, data: dict) -> None: | def run( | def main() -> None:"
+generator/anomaly/plan.py,102,f599c04d6f2083f66821e6ff8477fb7bece0aea7c7998e5c9f6e9ad1bf5da9f7,"def load_plan(path: Path) -> dict: | def quotas(count: int, weights: dict[str, int]) -> dict[str, int]: | def schedule("
+generator/behaviour.py,275,f9653da7c814ad4cf2614d8923815e164734c5a635c10ed17705bf582586e76b,"def scale(amount: int, *factors: int) -> int: | def month(start: date, offset: int) -> date: | class Movement(NamedTuple): | class Behaviour:"
+generator/config.py,221,bd02b6b5e83ab9978f8cc054f31861dad3faa1e7e32e0c2b5f4ea4c402db6733,"class ConfigError(ValueError): | class _Loader(yaml.SafeLoader): | class Config: | def _fields(data: object, path: str, names: str) -> dict: | def _number(value: object, path: str, minimum: int = 1) -> int: | def load_config(path: Path | str) -> Config: | def validate_behaviour(data: object, months: int) -> dict:"
+generator/dataset.py,162,eae9cecc6c85bc2e61a331045b9dad9aaa76e36b1be2150597bd45a2c8384446,"def ranges(config: Config) -> dict: | def write_tables(config: Config, users: list[tuple[str, str]], folder: Path) ->  | def checksum(path: Path) -> str: | def generate_dataset(config: Config, output: Path) -> dict:"
+generator/engine.py,106,9e5af224b1197a1e7f15f37d66fe41eb566ce90406543d57b74c11b20d8bb331,"def allocate(config: Config) -> list[tuple[str, str]]: | def generate(config: Config, output: Path = EXPORTS) -> dict: | def main() -> None:"
+generator/random_manager.py,19,6d53bd5789f81e006e7b1f65bb6997aec8aa41dd1f2a821f29e97e737b372e51,class RandomManager:
+generator/validation.py,223,557bd5649f41cbabe3e5df31e247ba5b0677dc86734cdba2a38c794cf60867ad,"def check(ok: bool, where: str) -> None: | def read(path: Path, header: list[str]) -> Iterator[list[str]]: | def validate(config: Config, folder: Path) -> dict:"
+paper/figures/architecture.pdf,478,a7d52076c246ae5fdd4bb63043786651310b80f0abcb0e268bf25cd3494711f3,
+paper/figures/coverage.pdf,473,e40565da6beca60bca3de6ab561e31d03a7f21b37573a3dea034cc44fcdd23b7,
+paper/figures/recall.pdf,440,ac12d93a49dedfc227266cb7ad8f4b8e89aaf526906380ce016e5ec4d667d5dd,
+paper/finsight_ieee_manuscript.pdf,3129,52237207afb2c965d75e7c7c50f24763ef1df2f4181864d8f61451c2d4bf412f,# GB�.��A�YX;�
+paper/finsight_ieee_manuscript.tex,128,b30d6af37bd37d4f76ab0b3c8012070b9766b4c05eb945062e5d683fd7a54869,\section{Introduction} | \section{Related Work} | \section{Research Methodology} | \section{Experimental Design} | \section{Results and Discussion} | \section{Limitations} | \section{Conclusion and Future Work}
+paper/paper_reproduction.md,15,748263f63fec90ff60eabe33f19f71c0fd86b119b8839431d728c11367765433,# Building the review copy
+paper/references.bib,110,f0657c055a02b39eef6628acdc11faf534d298ed30f9a572775e156e8f90e596,
+paper/supplementary_material.md,32,79c42ac9a8e78610dd61a524b5a57aca06471807012a3bfeb93681a8efd97fe2,# FINsight evidence register | ## Interpreting the evidence
+paper/tables/amount.csv,31,e6fc91433bbcd88b325f3a118864068c26fd995b83be981188f09786936496cd,
+paper/tables/contrasts.csv,31,16a08b34447a8d986c299d9ddf4ca83e916a3e4f23f75041e71c5ea21a661e32,
+paper/tables/datasets.csv,16,5e6f991d3002e25a9e818b3e994a26b3e97671b07edea672e22df50bdb4b8cc3,
+paper/tables/detection.csv,52,5d4246fafb883bdb39d26e0bf57b482f27619bf3cc68458ea614a8b582242cf8,
+paper/tables/environment.json,39,15cfc86aa823f2c5dba3c38fcd9e8da3f83355e50235f4ba833a81482a9e96dd,
+paper/tables/external.csv,19,c6f7a0818e2e8a64dd4d1e83129a0d8942e66cc022a4e299f15d82cc117efcbb,
+paper/tables/forecast.csv,61,1dd8f0c6e7a3a9663811c4f1333cf5b3b170adbc78d861d5f3111c01efd7e16b,
+paper/tables/forecast_profile.csv,241,358e91b67b86f9dcd268483082fbfc0b995ea6b71a06c2711cecf2eef34eac08,
+paper/tables/health.csv,46,51ec46492cc38a10fca2387d5d8550e3c7ad2212d5e218ae1856b9c7151dcf15,
+paper/tables/health_profile.csv,166,bc604f85a86a8dc429c868d136564aad365afcc19144e7bc0190964f54a6e5bb,
+paper/tables/language.csv,11,3f397d48ea8512029b649e3c04e49abb6603bf1433f353771bded4ea82f06b97,
+paper/tables/models.json,78,a47d1766d2d21c72c1e0f2533d543665fa20796c5c1f1ca5e1d01e0ef89ce4f7,
+paper/tables/profiles.csv,205,6f804dcbfb99d6c85d2eb991d310e60e7d904c822b59715f870d21f3afeed870,
+paper/tables/prompts.csv,41,ae6223864f5220d52869014bdf2e832b7bf73af6fef74882c8e06f52b7113803,
+paper/tables/recommend.csv,6,7ab7f49bce6f8a35266de51cae8527cf7640adff9c548f21b3faac64a644c2c4,
+paper/tables/recommend_profile.csv,21,18905e779ac2935a4d900574a4a3de0223b0533d15b020b20b23f9d14db69076,
+paper/tables/seed_intervals.csv,49,416e5532a32913adf5a94c20bfbb28dc9e93a1d3ae0f7d1461f10dc2a6714b99,
+paper/tables/timings.json,32,ac1392e658034d492e5705152aa4ab9210a1ade5e86a966e2a46cffe4314784e,
+paper/tables/types.csv,307,57791ed32f73342dabcd7c6b4dc678280b1fbf443097a7ea738ed6e296492746,
+pytest.ini,3,b160d82f7811555051f8966d8e02750a985227c1d022208c784e606946f2eada,
+requirements-r4.txt,3,1566c2961e187e8e837fe20b007afd309d7de0f2afc8a181a47aa130c339ec38,
+requirements.txt,4,58e0f4da498b785b87c203c59940790db89497bcb66d77ec43316a513749d6f8,
+tests/test_integrated_research.py,88,0c62e3d2cf984a550e57221c312f6721129cf2f868419b06f34b9e9971334226,"def test_versions(tmp_path, monkeypatch): | def test_intervals(): | def test_past_only(tmp_path, monkeypatch): | def test_no_label_prompt(): | def test_explain(): | def test_ollama_offline(tmp_path, monkeypatch): | def test_checked_context():"
+tests/test_r1.py,170,427471210e365fcb9beb60cf0cbc827b06fb71f6ebfdb37f4b12dad878fc42e3,"def test_default_config() -> None: | def test_invalid_config( | def test_bad_document(tmp_path: Path, content: str, message: str) -> None: | def test_allocation() -> None: | def test_streams() -> None: | def test_independent_draw_order() -> None: | def test_repeated_run(tmp_path: Path) -> None: | def test_csv_and_manifest(tmp_path: Path) -> None: | def test_custom_profiles(tmp_path: Path) -> None: | def test_r1_reference_checksum(tmp_path: Path) -> None:"
+tests/test_r2.py,272,097584820e2cb11a7010164e2be9a4be75d96cc87cf35bbb580bb73fbbc71a79,"def config() -> Config: | def records(config: Config, p: str, uid: str = ""SYN-00000001"") -> list: | def test_profiles(config: Config, profile: str, required: str) -> None: | def test_personal(config: Config) -> None: | def test_trend(config: Config, chance: int, scenario: str) -> None: | def test_due_dates(config: Config, delay: int) -> None: | def test_daily_sales_and_refunds(config: Config) -> None: | def test_stream_isolation(config: Config) -> None: | def test_export(config: Config, tmp_path: Path) -> None: | def test_minimum(config: Config, tmp_path: Path) -> None: | def test_reject_corruption( | def test_parameters(tmp_path: Path, key: str, value: object) -> None: | def test_legacy_config(tmp_path: Path) -> None: | def test_leap_calendar_and_short_months(config: Config, tmp_path: Path) -> None: | def test_replenishment(config: Config) -> None:"
+tests/test_r3.py,312,18450ad1df2517baac5ed62ae7f1a816b19b9f544d1a9c792e8a898552fe31bb,"def study(tmp_path_factory): | def read(path): | def test_replay(study, tmp_path): | def test_truth(study, tmp_path): | def test_corruption(study, tmp_path, file, column, value): | def test_causal_features(): | def test_statistical_mechanisms(study): | def test_invalid_plans(tmp_path, key, bad): | def test_reference_guard(study, tmp_path): | def test_controlled_rates(study): | def test_isolated_user_features(): | def test_rate_tolerance(study, tmp_path):"
+tests/test_r4.py,286,8579cc002f8105ba88073f1bc87facbbe9f93d23fd4ba48f558f657f0b91df8a,"def config(): | def fixture(): | def test_schemas(): | def test_bad_join(stream, column, bad): | def test_leaks(key): | def matrix(n=180): | def test_preprocessing(): | def test_statistics(method): | def test_novelty(config, key, param): | def test_thresholds_with_ties(): | def test_metrics(): | def test_profiles_groups_and_intervals(): | def test_hybrid(): | def test_config(config, tmp_path, key, value): | def test_frozen_and_label_isolation(monkeypatch, tmp_path, config): | def test_report_round_trip(tmp_path, config, monkeypatch):"
+tests/test_r5.py,228,03cb6de6cb60c87344f7674d13bb179242845793c3c5d78bb2d68e0cfa348f5b,"def event(day=1, amount=100, rec=False): | def features(rows): | def test_independent(): | def test_safety(tmp_path, key, value): | def test_no_same_day_in_baseline(): | def test_future_and_order(): | def test_day_burst(): | def test_matching(): | def test_recurring(): | def test_ablation(): | def test_budget(b): | def test_profile(): | def test_labels_and_frozen_predictions(): | def test_group_and_paired(): | def test_alignment(tmp_path): | def test_overdue_does_not_need_later_event(): | def test_protected_snapshot(monkeypatch, tmp_path): | def test_threshold_cut_and_model_do_not_use_truth_columns():"
+tests/test_r6.py,40,2069b16ad0ae80541937beaad5dd863880787213d90d63bb4cebd5887ee831e5,def test_pair(): | def test_route(): | def test_capacity(): | def test_frozen():
+tests/test_r7.py,47,b608286a946f0ce51fc9520b84e9fab961421a937a5e5c2ac9c4a65c7b611f26,def test_history(): | def test_metrics(): | def test_health(): | def test_user_month_count():
+tests/test_r8.py,48,f0579b82f8b31d8a884c833f052456797b02742a2f2db2b128511fdb630115d8,def test_inr(): | def test_claims(): | def test_advice(): | def test_what_if():
+tests/test_r9.py,72,75c3778faeeaab97e740db16c0ad248bb91cbc50920f9319af1527c3d27c6a98,def test_rescue_preserves_hits(): | def test_future_invariance(): | def test_pressure(): | def test_cues(): | def test_cluster(): | def test_publication(): | def test_amount_fit_ignores_future():
